@@ -2,7 +2,7 @@
 
 **In two sentences.** You'd love a week off, but would your house survive it? This agent copies its whole Sprite, takes you out of the copy, and lives a week there on the notes you left in Box; a window goes dark for every job only you knew how to do.
 
-This file is the contract between the parts. If you need to change something here, change it here first and say so in your report.
+This file is the contract between the parts.
 
 ## Ground rules
 
@@ -12,7 +12,6 @@ This file is the contract between the parts. If you need to change something her
 - **Code decides, never the model.** A window lights only when a lock opens and a real line of the notes was given for it.
 - **Never pretend.** Anything recorded says when it was recorded. Anything that ran against stand-ins for Fly.io, Box, Gemini or Deepgram is marked `"kind": "rehearsal"`, and the page says so.
 - No keys in files, logs, events or errors. Never.
-- Never name an AI coding tool or model vendor's assistant in code, comments or docs.
 
 ## Who is who
 
