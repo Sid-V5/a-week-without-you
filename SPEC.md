@@ -37,7 +37,7 @@ The copy runs `userdel -r you`. That is the whole trick, so it has to be real.
 /home/you/                 mode 0700
   told.jsonl               everything you told the agent: {"id","on","said"}
   answers.json             the answer to each job, and where you told it
-  settings.json            Box folder id, limits, next practice
+  settings.json            the Box folder's number
   weeks/ID/week.json       each practice week as recorded (format below)
   weeks/ID/calls/JOB.mp3   the voicemails
 /run/week-home             marker in memory, made when the home starts. Memory isn't copied by a fork,
@@ -167,7 +167,7 @@ Serves `web/` and:
 
 | Call | Gives |
 |---|---|
-| `GET /api/status` | `{ live: {left, running: ID\|null}, notes: {left}, next: "2027-03-27" }` |
+| `GET /api/status` | `{ live: {left, running: ID\|null}, notes: {left} }` |
 | `GET /recorded/first/week.json`, `/recorded/second/week.json` and their `calls/*.mp3` | the two recorded weeks (files under `web/recorded/`, so the page also works as plain files with no server) |
 | `POST /api/live {"wrote":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote}`, or `429 {left:0}` |
 | `GET /api/live/ID` | server-sent events: everything so far, then live. The last one is `record`: `{kind, started, ended, model, asked, wrote, questions}` |
@@ -179,6 +179,10 @@ Limits: one live week at a time, 20 a day, 120 notes a day, note at most 600 cha
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 
 Fly.io keeps this address private to you. You tell the agent things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Yes** writes the line to `If I'm away.txt` in Box. **No** leaves the window dark on purpose.
+
+After each practice it writes `How the practice went.txt` in the same Box folder: how many windows were lit, where Keith got stuck and why, and how many of the answers it was once told. It never repeats an answer there, and it never gives that file to Keith.
+
+A schedule runs `bin/due.mjs`, which asks the desk to start a week and ends at once, because Fly.io may refuse to save a Sprite while a command is still running in it.
 
 ## Rehearsing without accounts: `tools/pretend/`
 

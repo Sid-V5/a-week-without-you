@@ -149,9 +149,9 @@ export async function startPretend({ files = new Map(), realModel, trouble = {},
   /** The Sprites API. Gives [status, body, lines?], or writes to `res` itself and gives nothing. */
   async function api({ method, path, bytes, res }) {
     const url = new URL(path, 'http://pretend');
-    const [, name, part = '', item] = url.pathname.match(/^\/sprites(?:\/([^/]+)(?:\/(checkpoints?|fork|exec|services|automations|policy\/network|fs\/write|keep-awake)(?:\/([^/]+))?)?)?$/) ?? [];
+    const [, name, part = '', item, now = ''] = url.pathname.match(/^\/sprites(?:\/([^/]+)(?:\/(checkpoints?|fork|exec|services|automations|policy\/network|fs\/write|keep-awake)(?:\/([^/]+)(\/run)?)?)?)?$/) ?? [];
     const json = () => (bytes.length ? JSON.parse(bytes) : {});
-    const call = `${method} ${name ? 'sprite' : 'sprites'}${part && `/${part}`}${item ? '/item' : ''}`;
+    const call = `${method} ${name ? 'sprite' : 'sprites'}${part && `/${part}`}${item ? `/item${now}` : ''}`;
     if (call === 'GET sprites') {
       const wanted = [...sprites.values()].filter((sprite) => sprite.name.startsWith(url.searchParams.get('prefix') ?? ''));
       return [200, { sprites: wanted.map(view), has_more: false }];
@@ -199,6 +199,12 @@ export async function startPretend({ files = new Map(), realModel, trouble = {},
       case 'PUT sprite/automations/item':
         sprite.automations[item] = { name: item, enabled: true, ...json() };
         return [200, { data: sprite.automations[item] }];
+      case 'POST sprite/automations/item/run': {
+        const { argv } = sprite.automations[item].action;
+        await wake(sprite);
+        await docker('exec', '--detach', '--user', 'sprite', container(name), ...argv);
+        return [202, { data: sprite.automations[item] }];
+      }
       case 'DELETE sprite/automations/item':
         delete sprite.automations[item];
         return [204];

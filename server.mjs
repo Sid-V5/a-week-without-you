@@ -179,7 +179,7 @@ const text = (value, most) => typeof value === 'string' && value.trim().length >
  * week is the made-up house's week.json and files comes from fileList.
  */
 export function createPublicServer({
-  files, live, thinker, limits, week, next = '2027-03-27', viewersMost = 200, atOnce = 3, noteTime = 40_000,
+  files, live, thinker, limits, week, viewersMost = 200, atOnce = 3, noteTime = 40_000,
 }) {
   const viewers = new Set();
   let thinking = 0;
@@ -213,7 +213,7 @@ export function createPublicServer({
     only(req, 'GET');
     const weeks = await live.status().catch(() => ({ left: 0, running: null }));
     const think = await thinker().catch(() => null);
-    sendJson(res, 200, { live: weeks, notes: { left: think ? limits.left('note') : 0 }, next });
+    sendJson(res, 200, { live: weeks, notes: { left: think ? limits.left('note') : 0 } });
   }
 
   async function startWeek(req, res) {
@@ -277,7 +277,6 @@ async function main() {
     thinker: () => connect().then((k) => k.think, () => null),
     limits,
     week: await readJson(join(demo, 'week.json')),
-    next: process.env.WEEK_NEXT || '2027-03-27',
   });
   const port = Number(process.env.PORT) || 8080;
   server.listen(port, () => console.log(`The public page is on port ${port}.`));

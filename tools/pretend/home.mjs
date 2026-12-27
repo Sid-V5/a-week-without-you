@@ -30,7 +30,7 @@ export async function moveIn(fly, { gap = 0, services = false } = {}) {
 
   await call('POST', '/sprites', { name: HOME, labels: ['week'] });
   await call('PUT', `/sprites/${HOME}/fs/write?path=/tmp/week.tgz`, execFileSync('tar', ['-cz', '-C', PROGRAM, '.'], { maxBuffer: 2 ** 26 }));
-  await asRoot('mkdir -p /opt/week && tar -xzf /tmp/week.tgz -C /opt/week && rm /tmp/week.tgz && /opt/week/bin/install --demo');
+  await asRoot('mkdir -p /opt/week && tar -xzf /tmp/week.tgz -C /opt/week && rm /tmp/week.tgz && /opt/week/bin/install --demo --box 1');
   await asRoot('node -e \'const f = "/house/home.json", h = require(f); h.gap = +process.argv[1]; fs.writeFileSync(f, JSON.stringify(h))\' "$1"', String(gap));
   if (services) {
     const service = (program, port) => ({

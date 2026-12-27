@@ -1,11 +1,12 @@
 // The private desk: telling, asking, new jobs, practising, and the questions afterwards.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDeskServer } from '../desk.mjs';
 import { createBox } from '../lib/box.mjs';
-import { checkOffer, createDesk, holds } from '../lib/desk.mjs';
+import { checkOffer, createDesk, holds, REPORT, reportOf } from '../lib/desk.mjs';
 import { readJson, readNotes, readTold } from '../lib/house.mjs';
 import { createThinker } from '../lib/think.mjs';
 import { fileList } from '../server.mjs';
@@ -164,12 +165,13 @@ const fakePractise = (dark) => async ({ paths, emit, wrote }) => {
   emit({ type: 'saved', id: 'v1', took: 1 });
   emit({ type: 'start', job: 'wifi' });
   emit({ type: 'try', job: 'wifi', answer: { password: 'guess-77' }, opens: false, left: 2 });
-  for (const job of dark) emit({ type: 'dark', job, why: 'called', call: 'Hello?' });
+  const events = dark.map((job) => ({ type: 'dark', job, why: 'called', call: 'Hello?' }));
+  events.forEach(emit);
   emit({ type: 'destroyed', name: 'without-you-x', took: 1 });
   const answers = await readJson(paths.answers);
   const told = await readTold(paths.told);
   const week = {
-    id: 'w1', started: '2026-12-27T10:00:00Z', jobs: (await readJson(paths.week)).jobs,
+    id: 'w1', started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs: (await readJson(paths.week)).jobs, events,
     questions: dark.flatMap((job) => {
       const heard = told.find((one) => one.id === answers[job].told);
       return heard ? [{ job, on: heard.on, said: heard.said, line: answers[job].line }] : [];
@@ -231,7 +233,7 @@ test('questions: what you said and when, then write it down or keep it', async (
   assert.equal((await d.answerQuestion('w1', 'wifi', false)).ok, true);
   assert.equal((await d.answerQuestion('w1', 'school', true)).ok, true);
   assert.equal(box.text("If I'm away.txt").split('\n').length, 4);
-  assert.deepEqual(box.uploads.map((u) => u.attributes.name), ["If I'm away.txt", "If I'm away.txt"]);
+  assert.deepEqual(box.uploads.map((u) => u.attributes.name), [REPORT, "If I'm away.txt", "If I'm away.txt"]);
   assert.equal(box.text('bins.txt'), 'Bins go out.\n', 'no other file is touched');
   assert.deepEqual((await d.state()).questions, []);
   assert.equal((await d.answerQuestion('w1', 'engineer', true)).ok, false, 'not twice');
@@ -257,7 +259,10 @@ test('questions: a file that cannot be read is never written over', async (t) =>
   await d.startPractice();
   await finished(d);
   assert.equal((await d.answerQuestion('w1', 'wifi', true)).ok, false);
-  assert.ok(box.requests.every((r) => r.method === 'GET'));
+  const written = box.requests.filter((r) => r.method !== 'GET').map((r) => `${r.url} ${r.body}`);
+  assert.equal(written.length, 1, 'only the note about how it went');
+  assert.match(written[0], /How the practice went/);
+  assert.doesNotMatch(written[0], /files\/5\/|If I'm away/);
 });
 
 test('notes: the Box folder is brought down before practising, and only text files', async (t) => {
@@ -267,6 +272,60 @@ test('notes: the Box folder is brought down before practising, and only text fil
   await finished(d);
   assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
   assert.equal(await readFile(join(paths.notes, 'bins.txt'), 'utf8'), 'New bins note.');
+});
+
+test('report: left in Box, each time as a new version, and never read as a note', async (t) => {
+  const box = await fakeBox(t, { 'bins.txt': 'Bins.', [REPORT]: 'the one before' });
+  const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['wifi', 'bins']) });
+  await d.startPractice();
+  assert.ok((await finished(d)).lines.includes('I\'ve left "How the practice went.txt" in your Box folder.'));
+  assert.match(box.text(REPORT), /^27 December: Keith managed 8 of 10\.\n\nStuck on:\n- Get back on the wifi\./);
+  assert.equal(box.uploads.length, 1);
+  assert.match(box.uploads[0].url, /^\/upload\/files\/2\/content/);
+  await d.startPractice();
+  await finished(d);
+  assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
+});
+
+test('report: says why in each case, and gives no answer away', () => {
+  const jobs = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, title: `Job ${id}` }));
+  const week = {
+    started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs,
+    events: [
+      { type: 'dark', job: 'a', why: 'called', stuck: { note: 'wifi.txt', quote: 'you know this one!' } },
+      { type: 'dark', job: 'b', why: 'called' },
+      { type: 'dark', job: 'c', why: 'locked out' },
+      { type: 'dark', job: 'd', why: 'no answer' },
+      { type: 'lit', job: 'e' },
+    ],
+    questions: [{ job: 'a', on: '2026-02-02', said: 'it is pelican', line: 'Wifi: pelican' }],
+  };
+  assert.equal(reportOf(week, TODAY), `27 December: Keith managed 1 of 5.
+
+Stuck on:
+- Job a. wifi.txt says "you know this one!"
+- Job b. He found nothing about it in your notes.
+- Job c. He got it wrong three times.
+- Job d. He never got back to me, so your notes weren't really tested on this one.
+
+You've already told me the answer to one of these. Open your desk and I'll ask whether to write it down.
+`);
+  assert.equal(reportOf({ ...week, events: [], questions: [] }, '2027-01-01'), '27 December 2026: Keith managed 5 of 5.\n');
+});
+
+test('due: the schedule asks the desk to practise and is gone before the week ends', async (t) => {
+  let finish;
+  const { desk: d } = await desk(t, { practise: () => new Promise((done) => { finish = done; }) });
+  const url = await listen(t, createDeskServer({ files: new Map(), desk: d }));
+  const due = () => new Promise((done) => {
+    execFile(process.execPath, [join(DEMO, '..', 'bin', 'due.mjs')], { env: { ...process.env, DESK_PORT: new URL(url).port } }, (error, out) => done({ code: error?.code ?? 0, out }));
+  });
+  assert.deepEqual(await due(), { code: 0, out: 'Starting.\n' });
+  assert.equal(d.progress().running, true);
+  const again = await due();
+  assert.equal(again.code, 1);
+  finish();
+  await finished(d);
 });
 
 test('the desk page: serves itself, and other sites can\'t press its buttons', async (t) => {

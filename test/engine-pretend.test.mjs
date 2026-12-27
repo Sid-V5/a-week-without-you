@@ -282,4 +282,27 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     await sprites.destroy('without-you-new');
     await sprites.dropCheckpoint(HOME, 'left');
   });
+
+  test('a schedule wakes the home, which practises by itself and leaves a note about it in Box', async () => {
+    const report = 'How the practice went.txt';
+    const home = fly.sprites.get(HOME);
+    Object.assign(home, {
+      services: { http: {}, desk: { process: { argv: ['sudo', '/opt/week/bin/start', 'desk.mjs'] } } },
+      automations: { practise: { name: 'practise', enabled: true, action: { type: 'exec', argv: [NODE, '/opt/week/bin/due.mjs'] } } },
+    });
+    execFileSync('docker', ['stop', '--time', '1', fly.container(HOME)], { stdio: 'ignore' });
+    home.status = 'cold';
+    const reply = await fetch(`${fly.base}/sprites/${HOME}/automations/practise/run`, { method: 'POST', headers: { authorization: `Bearer ${fly.token}` } });
+    assert.equal(reply.status, 202);
+    let copy;
+    for (let i = 0; i < 600 && !fly.files.has(report); i++) {
+      copy = fly.sprites.get(copies()[0]) ?? copy;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    assert.match(fly.files.get(report), /Keith managed 6 of 10\.[^]*Stuck on:[^]*You've already told me/);
+    for (const secret of SECRETS) assert.ok(!fly.files.get(report).includes(secret), secret);
+    assert.deepEqual(copy.automations, {}, 'the copy has no schedule of its own');
+    assert.deepEqual(copies(), []);
+    assert.equal((await sh(HOME, 'you', `ls notes | grep -c "${report}"`)).out.split('\n')[0], '0');
+  });
 });

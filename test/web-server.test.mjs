@@ -139,7 +139,7 @@ test('status: with nothing connected, no live weeks are left and recordings stil
   const live = createLive({ connect, practise: () => assert.fail('must not start'), limits, demo: DEMO });
   const server = createPublicServer({ files: new Map(), live, limits, week: WEEK, thinker: async () => (await connect()).think });
   const url = await listen(t, server);
-  assert.deepEqual(await (await fetch(`${url}/api/status`)).json(), { live: { left: 0, running: null }, notes: { left: 0 }, next: '2027-03-27' });
+  assert.deepEqual(await (await fetch(`${url}/api/status`)).json(), { live: { left: 0, running: null }, notes: { left: 0 } });
   const post = (path, body) => fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   const start = await post('/api/live', '{}');
   assert.equal(start.status, 429);

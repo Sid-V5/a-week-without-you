@@ -1,14 +1,16 @@
 #!/bin/bash
-# Sets up a Sprite as the home: install [--demo] [--name NAME], as root, from /opt/week.
+# Sets up a Sprite as the home: install [--demo] [--name NAME] [--box FOLDER], as root, from /opt/week.
+# FOLDER is the number at the end of the Box folder's address.
 # Safe to run again: it never writes over anything you told the agent.
 set -euo pipefail
 
-demo= name=a-week-without-you
+demo= box= name=a-week-without-you
 while (($#)); do
   case $1 in
     --demo) demo=yes ;;
     --name) name=${2:?--name needs a name}; shift ;;
-    *) echo "Usage: install [--demo] [--name NAME]" >&2; exit 1 ;;
+    --box) box=${2:?--box needs a number}; shift ;;
+    *) echo "Usage: install [--demo] [--name NAME] [--box FOLDER]" >&2; exit 1 ;;
   esac
   shift
 done
@@ -18,6 +20,7 @@ stop() { echo "$1" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || stop "Run this as root."
 [[ $(realpath "$0") == /opt/week/bin/install ]] || stop "The program has to be in /opt/week."
 [[ $name != without-you-* ]] || stop "$name is a name for a copy."
+[[ $box =~ ^[0-9]*$ ]] || stop "$box is not the number of a Box folder."
 for tool in sudo useradd userdel pkill runuser; do
   command -v "$tool" >/dev/null || stop "This Sprite has no $tool."
 done
@@ -51,5 +54,9 @@ JSON
 chown -R you:you /house /home/you
 chmod 755 /house /house/notes
 chmod 700 /home/you
+[[ -z $box ]] || runuser -u you -- /opt/week/bin/node -e '
+  const file = "/home/you/settings.json";
+  const settings = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {};
+  fs.writeFileSync(file, JSON.stringify({ ...settings, boxFolder: process.argv[1] }, null, 2));' "$box"
 touch /run/week-home
 echo "$name is ready."
