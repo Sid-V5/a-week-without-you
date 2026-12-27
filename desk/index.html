@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your desk</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="desk.js"></script>
+</head>
+<body>
+<header class="yard">
+  <div class="yard-words">
+    <h1>Your desk</h1>
+    <p class="lead" id="last"></p>
+    <button class="big" id="practise" type="button">Practise a week now</button>
+    <p id="doing" role="status"></p>
+    <p class="unplugged" id="unplugged"></p>
+  </div>
+  <div class="picture" id="house"></div>
+</header>
+
+<main class="ground">
+  <div class="wide two">
+    <section class="talk">
+      <h2>Tell me anything, or ask</h2>
+      <ol class="log" id="log" aria-live="polite"></ol>
+      <form id="say">
+        <label for="said">Something about the house, or a question</label>
+        <textarea id="said" rows="2" maxlength="1000" required></textarea>
+        <button class="big" type="submit">Send</button>
+      </form>
+    </section>
+    <div>
+      <section id="questions" hidden>
+        <h2>Only you knew these</h2>
+        <div class="slips" id="question-list"></div>
+      </section>
+      <section id="offers" hidden>
+        <h2>A new job for the week?</h2>
+        <div class="slips" id="offer-list"></div>
+      </section>
+      <section>
+        <h2>What Keith will have to do</h2>
+        <ol class="jobs" id="jobs"></ol>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

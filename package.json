@@ -1,0 +1,13 @@
+{
+  "name": "a-week-without-you",
+  "version": "1.0.0",
+  "description": "An agent that copies its whole Sprite, takes you out of the copy, and finds out what only you knew.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "rehearse": "node tools/pretend/rehearse.mjs"
+  }
+}

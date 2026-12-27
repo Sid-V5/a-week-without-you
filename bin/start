@@ -1,0 +1,9 @@
+#!/bin/bash
+# Starts one of the home's programs as you: start server.mjs, as root.
+# Services aren't carried into a copy, so only the home ever has the marker made here.
+set -euo pipefail
+as_you=(runuser -u you -- /opt/week/bin/node)
+
+touch /run/week-home
+("${as_you[@]}" /opt/week/bin/tidy.mjs &)
+exec "${as_you[@]}" "/opt/week/$1"

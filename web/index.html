@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Week Without You</title>
+<meta name="description" content="You'd love a week off, but would your house survive it? This agent copies its whole computer, takes you out of the copy, and lives a week there on the notes you left.">
+<meta name="theme-color" content="#1a2350">
+<meta property="og:title" content="A Week Without You">
+<meta property="og:description" content="An agent copies its whole computer, takes you out of the copy, and lives a week there on the notes you left. A window goes dark for every job only you knew how to do.">
+<meta property="og:image" content="share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/grandstander-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body data-scene="home">
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main>
+  <section id="stage" aria-label="A week without you">
+    <header class="intro">
+      <h1>A week without you</h1>
+      <p class="lead">You'd love a week off. Would your house survive it?</p>
+      <p>This agent copies its whole computer, takes you out of the copy, and lives a week there on the notes you left. A window goes dark for every job only you knew how to do.</p>
+      <p class="buttons"><button class="big" id="go" type="button">Take me out for a week</button> <button class="quiet" id="live" type="button" hidden>Run a new one, live</button></p>
+      <p class="problem" id="live-problem" role="alert"></p>
+    </header>
+
+    <div class="outro">
+      <h2>Off you go, then.</h2>
+      <p class="lead">Your agent will hold another practice week in March, while you're asleep.</p>
+      <p class="buttons"><a class="big" id="next" href="#yours">Now try your own house</a> <button class="quiet" id="again" type="button">Watch it again</button></p>
+    </div>
+
+    <figure class="real" aria-hidden="true"><div class="real-picture"></div><figcaption>The real house. Nothing changes here.</figcaption></figure>
+
+    <aside class="phone" aria-label="Your phone">
+      <header><span class="phone-day"></span><strong class="phone-clock"></strong></header>
+      <p class="none">No missed calls</p>
+      <ol class="calls" aria-label="Missed calls"></ol>
+      <div class="chat" hidden></div>
+    </aside>
+
+    <div class="sheet">
+      <div class="picture"></div>
+      <p class="caption" role="status"></p>
+    </div>
+    <div class="scan" aria-hidden="true"></div>
+
+    <p class="made" id="made"></p>
+    <nav class="controls" aria-label="Playback">
+      <button class="quiet" id="skip" type="button">Skip to Sunday</button>
+      <button class="quiet" id="sound" type="button" aria-pressed="true">Sound is on</button>
+    </nav>
+  </section>
+
+  <div class="ground">
+    <section id="yours" class="wide two" hidden>
+      <div>
+        <h2>Now try your own house</h2>
+        <p>Keith is at your place this week. Pick a job only you know how to do, and write him the note you'd really leave.</p>
+        <form id="note" autocomplete="off">
+          <label for="task">What does he have to do?</label>
+          <select id="task" name="task"></select>
+          <label for="words">The note you'd leave him</label>
+          <textarea id="words" name="words" rows="3" maxlength="600" required></textarea>
+          <label for="right">The right answer</label>
+          <input id="right" name="right" maxlength="80" required>
+          <p class="hint">The answer stays on this page. Keith only gets the job and your note.</p>
+          <button class="big" type="submit">Send Keith in</button>
+        </form>
+      </div>
+      <div class="your-place">
+        <div class="your-window"></div>
+        <p class="your-result" role="status"></p>
+      </div>
+    </section>
+
+    <section id="proof" class="wide two">
+      <div class="slip-holder"><div class="receipt" id="receipt" tabindex="0" aria-label="What really happened, line by line"></div></div>
+      <div class="how">
+        <h2>How it works</h2>
+        <h3>It lives on a computer it can copy</h3>
+        <p>The agent's home is a Sprite, a small Linux computer from Fly.io. Forking it makes a second one with the same files, the same programs and the same you.</p>
+        <h3>You are a real user on it, called <code>you</code></h3>
+        <p>Everything you ever told the agent is in that user's folder, and so are the right answers. In the copy it runs <code>userdel -r you</code>, and they're gone.</p>
+        <h3>The copy is shut in</h3>
+        <p>Its network is cut before it first wakes up. Your notes came from Box, but Box refuses the copy. All it can reach is the AI model that plays Keith.</p>
+        <h3>Each job is a lock, not an opinion</h3>
+        <p>The right answer is the only key that opens it, and Keith gets three tries. A window is lit when a lock opened and he can point to the line in your notes that told him. No AI marks the work.</p>
+        <h3>You decide what gets written down</h3>
+        <p>Back home, the agent finds what you once told it and asks. Say yes and it goes in your notes. Say no and that window stays private.</p>
+        <p class="links" id="links"></p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

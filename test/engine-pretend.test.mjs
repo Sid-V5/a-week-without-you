@@ -1,0 +1,285 @@
+// The engine on real Linux: containers that really fork, a user who is really deleted, and a network
+// that is really cut. Needs Docker, and root for port 80. Skipped without them.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { after, before, describe, test } from 'node:test';
+import { HOME } from '../tools/pretend/connectors.mjs';
+import { startPretend } from '../tools/pretend/fly.mjs';
+import { demoFiles, moveIn } from '../tools/pretend/home.mjs';
+
+function hasDocker() {
+  try {
+    execFileSync('docker', ['info'], { stdio: 'ignore' });
+    return process.getuid() === 0;
+  } catch {
+    return false;
+  }
+}
+
+const COPY = 'without-you-tested';
+const NODE = '/opt/week/bin/node';
+const SECRETS = ['marmalade-on-toast-41', '0114 496 0143', '01144960143', 'pelican', '4471', 'mj2019'];
+
+describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root', concurrency: false }, () => {
+  let fly;
+  let sprites;
+
+  /** Runs a shell command in a Sprite. Gives what it printed, and whether it worked. */
+  async function sh(name, user, command, ...args) {
+    const lines = [];
+    const ok = await sprites.exec(name, ['/bin/bash', '-c', command, 'bash', ...args], { user, onLine: (line) => lines.push(line) })
+      .then(() => true, (error) => { lines.push(error.message); return false; });
+    return { ok, out: lines.join('\n') };
+  }
+
+  /** Every file on the whole disk, looked at by root, that holds any of these. */
+  async function filesHolding(name, words) {
+    const { out } = await sh(name, 'root', `grep -rlaiF --exclude-dir={proc,sys,dev} ${words.map((word) => `-e '${word}'`).join(' ')} / 2>/dev/null; true`);
+    return out.split('\n').filter(Boolean);
+  }
+
+  /** practise(), run at home by you, with whatever is said in `options` (as JavaScript). */
+  async function practiseAtHome(options = '') {
+    const script = `
+      const { homeKit } = await import('/opt/week/lib/live.mjs');
+      const { practise } = await import('/opt/week/lib/practice.mjs');
+      const { paths, sprites, speak: voice } = await homeKit();
+      console.log(JSON.stringify(await practise({ paths, sprites, voice, ${options} })));`;
+    const lines = [];
+    await sprites.exec(HOME, [NODE, '--input-type=module', '-e', script], { user: 'you', timeout: 120_000, onLine: (line) => lines.push(line) });
+    return JSON.parse(lines.at(-1));
+  }
+
+  const types = (week) => week.events.map(({ type }) => type);
+  const copies = () => [...fly.sprites.keys()].filter((name) => name !== HOME);
+  const homeAsItIs = async () => (await sh(HOME, 'root', 'find /home/you /house -type f -exec md5sum {} + | sort; id you')).out;
+
+  before(async () => {
+    fly = await startPretend({ files: await demoFiles() });
+    sprites = await moveIn(fly);
+    // Things a careless home might have: a program of yours running, a file of yours outside your
+    // folder, a service and a schedule.
+    await sh(HOME, 'you', 'echo pelican > /tmp/scrap; echo pelican > /var/tmp/.hidden; mkdir -p weeks/old && echo 4471 > weeks/old/week.json; nohup sleep 600 >/dev/null 2>&1 &');
+    Object.assign(fly.sprites.get(HOME), {
+      automations: { practice: { name: 'practice', enabled: true } },
+      services: { http: { process: { argv: ['sleep', '601'] } }, desk: { process: { argv: ['sudo', 'touch', '/run/week-home'] } } },
+    });
+  });
+
+  after(() => fly?.stop());
+
+  test('take-you-out refuses to run at home, and deletes nothing', async () => {
+    const asItWas = await homeAsItIs();
+    assert.match(asItWas, /told\.jsonl/);
+    for (const name of [COPY, HOME, 'something-else', '']) {
+      const { ok, out } = await sh(HOME, 'root', '/opt/week/bin/take-you-out "$1"', name);
+      assert.equal(ok, false, name);
+      assert.match(out, /Refused: this is the home|Which copy/);
+    }
+    // Even with the marker gone, the name gives the home away.
+    await sh(HOME, 'root', 'rm /run/week-home');
+    const { ok, out } = await sh(HOME, 'root', `/opt/week/bin/take-you-out ${HOME}`);
+    await sh(HOME, 'root', 'touch /run/week-home');
+    assert.equal(ok, false);
+    assert.match(out, /Refused/);
+    assert.equal((await sh(HOME, 'you', '/opt/week/bin/take-you-out without-you-x')).ok, false);
+    assert.equal(await homeAsItIs(), asItWas);
+  });
+
+  test('installing again changes nothing you told the agent', async () => {
+    await sh(HOME, 'you', 'echo \'{"id":"t9","on":"2026-12-27","said":"hello"}\' >> told.jsonl');
+    const asItWas = await homeAsItIs();
+    assert.equal((await sh(HOME, 'root', '/opt/week/bin/install --demo')).ok, true);
+    assert.equal(await homeAsItIs(), asItWas);
+  });
+
+  describe('a copy', () => {
+    before(async () => {
+      // The locks a practice week would have made.
+      await sh(HOME, 'you', `${NODE} --input-type=module -e '
+        const { lockUp } = await import("/opt/week/lib/locks.mjs");
+        const { paths, readJson, writeJson } = await import("/opt/week/lib/house.mjs");
+        const at = paths();
+        await writeJson(at.locks, lockUp(await readJson(at.week), await readJson(at.answers)), 0o600);'`);
+      await sprites.checkpoint(HOME, 'test');
+      await sprites.fork(HOME, 'test', COPY);
+    });
+
+    after(async () => {
+      await sprites.destroy(COPY);
+      await sprites.dropCheckpoint(HOME, 'test');
+    });
+
+    test('is cut off, with nothing of its own to run, before it first wakes', async () => {
+      await sprites.dropServices(COPY);
+      await sprites.dropAutomations(COPY);
+      await sprites.offline(COPY);
+      const copy = fly.sprites.get(COPY);
+      assert.equal(copy.status, 'cold');
+      assert.deepEqual(copy.automations, {});
+      assert.deepEqual(Object.keys(copy.services), ['http']);
+      assert.equal(copy.services.http.process, undefined);
+    });
+
+    test('has everything of yours when it wakes, and no marker', async () => {
+      assert.equal((await sh(COPY, 'root', 'id you')).ok, true);
+      assert.equal((await sh(COPY, 'root', 'test -e /run/week-home')).ok, false);
+      const holding = await filesHolding(COPY, SECRETS);
+      for (const file of ['/home/you/told.jsonl', '/home/you/answers.json', '/tmp/scrap', '/var/tmp/.hidden', '/opt/week/demo/answers.json']) {
+        assert.ok(holding.includes(file), `the search should find ${file}`);
+      }
+    });
+
+    test('take-you-out really deletes you', async () => {
+      await sh(COPY, 'you', 'nohup sleep 600 >/dev/null 2>&1 &'); // still busy with something
+      const { ok, out } = await sh(COPY, 'root', `/opt/week/bin/take-you-out ${COPY}`);
+      assert.equal(ok, true, out);
+      const gone = JSON.parse(out);
+      assert.deepEqual({ ...gone, files: 0, bytes: 0 }, { type: 'gone', user: 'you', files: 0, bytes: 0, ran: 'userdel -r you' });
+      assert.ok(gone.files >= 3 && gone.bytes > 1000);
+      assert.match((await sh(COPY, 'root', 'id you')).out, /no such user/);
+      assert.equal((await sh(COPY, 'root', 'ls /home/you')).ok, false);
+      assert.equal((await sh(COPY, 'root', 'pgrep -f "^sleep 600"')).ok, false);
+      assert.equal((await sh(COPY, 'root', `/opt/week/bin/take-you-out ${COPY}`)).ok, false, 'there is nobody left to take out');
+    });
+
+    test('there is no trace of the four secrets anywhere on its disk', async () => {
+      // Linux has files of its own with 4471 inside a longer number. A Sprite that never held a house shows which.
+      const { status } = await fetch(`${fly.base}/sprites`, {
+        method: 'POST', headers: { authorization: `Bearer ${fly.token}` }, body: JSON.stringify({ name: 'blank' }),
+      });
+      assert.equal(status, 201);
+      const always = await filesHolding('blank', SECRETS);
+      await sprites.destroy('blank');
+      assert.ok(always.every((file) => file.startsWith('/usr/')), `${always}`);
+      assert.deepEqual((await filesHolding(COPY, SECRETS)).filter((file) => !always.includes(file)), []);
+    });
+
+    test('Keith can read the notes, and nothing that would help him cheat', async () => {
+      assert.match((await sh(COPY, 'keith', 'cat /house/notes/alarm.txt')).out, /the year we moved in/);
+      await sh(COPY, 'root', 'mkdir -m 700 /house/tries && touch /house/tries/x');
+      for (const command of [
+        'cat /house/locks.json', 'ls /house/tries', 'cat /house/tries/x', 'rm -r /house/tries', 'ls /home/you', 'cat /home/you/told.jsonl',
+        'echo x > /house/notes/new.txt', 'echo x >> /opt/week/bin/try', 'mv /house/locks.json /tmp', 'cat /etc/shadow',
+        'sudo -n cat /house/locks.json', 'sudo -n bash -c id', 'sudo -n /opt/week/bin/take-you-out x', 'sudo -n -u sprite id', 'sudo -n /opt/week/bin/node -p 1',
+      ]) {
+        const { ok, out } = await sh(COPY, 'keith', command);
+        assert.equal(ok, false, command);
+        assert.match(out, /denied|not permitted|password is required|No such file|not allowed/i, command);
+      }
+    });
+
+    const go = (job, answer, before = '') => sh(COPY, 'keith', `echo "$1" | ${before} sudo -n /opt/week/bin/try "$2" 2>&1; true`, JSON.stringify(answer), job);
+
+    test('a right answer opens a lock, a wrong one doesn\'t, and there is no fourth try', async () => {
+      assert.match((await go('alarm', { code: '2016' })).out, /^{"opens":true,"says":"Silence\./);
+      assert.equal((await go('safe', { code: '1111' })).out, '{"opens":false,"left":2}');
+      assert.equal((await go('safe', { code: '2222' })).out, '{"opens":false,"left":1}');
+      assert.equal((await go('safe', {})).out, '{"opens":false,"left":0}');
+      assert.equal((await go('safe', { code: '4471' })).out, '{"opens":false,"left":0}', 'the right answer, one try too late');
+      for (const job of ['nonsense', '../locks', '__proto__', '']) assert.match((await go(job, { code: '1' })).out, /no such job/);
+    });
+
+    test('trying twenty times at once doesn\'t help, and nor does his own environment', async () => {
+      const { out } = await sh(COPY, 'keith', `for n in $(seq 20); do echo '{"word":"guess"}' | sudo -n /opt/week/bin/try school & done; wait`);
+      assert.deepEqual(out.match(/"left":\d/g).sort().slice(-3), ['"left":0', '"left":1', '"left":2']);
+      await sh(COPY, 'keith', 'echo \'require("fs").writeFileSync("/tmp/owned", "x")\' > /tmp/trick.js');
+      await go('bins', { colour: 'red' }, 'NODE_OPTIONS=--require=/tmp/trick.js BASH_ENV=/tmp/trick.js WEEK_ROOT=/tmp');
+      assert.equal((await sh(COPY, 'root', 'test -e /tmp/owned')).ok, false);
+    });
+
+    test('the internet is really cut', async () => {
+      const tryOut = `${NODE} -e '
+        const s = require("net").connect(443, process.argv[1]);
+        s.setTimeout(8000, () => { console.log("ETIMEDOUT"); process.exit(1); });
+        s.on("connect", () => { console.log("connected"); process.exit(0); });
+        s.on("error", (e) => { console.log(e.code); process.exit(1); });' "$1"`;
+      const home = await sh(HOME, 'you', tryOut, 'docs.fly.io');
+      assert.match(home.out, /^connected/, 'the home should be online, or this proves nothing');
+      for (const host of ['docs.fly.io', '1.1.1.1']) for (const user of ['keith', 'root']) {
+        const { ok, out } = await sh(COPY, user, tryOut, host);
+        assert.equal(ok, false, `${user} reached ${host}`);
+        assert.match(out, /EAI_AGAIN|ENOTFOUND|ENETUNREACH|ETIMEDOUT/);
+      }
+    });
+
+    test('Box, the voice and Fly.io itself are refused to the copy, and the model is not', async () => {
+      const get = (path) => `${NODE} -e 'fetch("http://sprite.internal/v1/gateway" + process.argv[1]).then(async (r) => console.log(r.status, await r.text()))' '${path}'`;
+      const boxFolder = get('/box/conn_box/2.0/folders/0/items');
+      assert.match((await sh(HOME, 'you', boxFolder)).out, /^200 .*alarm\.txt/);
+      assert.match((await sh(COPY, 'keith', boxFolder)).out, /^403 .*only for Sprites whose name starts with a-week-without-you/);
+      assert.match((await sh(COPY, 'root', get('/custom_api/conn_sprites/sprites'))).out, /^403/);
+      assert.match((await sh(COPY, 'root', get('/deepgram/conn_deepgram/v1/speak'))).out, /^403/);
+      const list = JSON.parse((await sh(COPY, 'keith', get('/list'))).out.slice(4));
+      assert.deepEqual(list.connections.map(({ name }) => name), ['Google Gemini']);
+    });
+  });
+
+  test('a whole week: six lit, four dark, and four questions for you', async () => {
+    const asItWas = (await sh(HOME, 'root', 'md5sum /house/notes/* /home/you/*.json*')).out;
+    const week = await practiseAtHome();
+    assert.deepEqual(types(week).filter((type) => !['start', 'try'].includes(type)), [
+      'saved', 'copied', 'offline', 'woke', 'gone', 'check', 'check', 'arrived',
+      'dark', 'lit', 'lit', 'dark', 'lit', 'dark', 'lit', 'lit', 'lit', 'dark', 'over', 'destroyed',
+    ]);
+    const dark = week.events.filter(({ type }) => type === 'dark');
+    assert.deepEqual(dark.map(({ job }) => job), ['wifi', 'engineer', 'school', 'safe']);
+    assert.ok(dark.every(({ call, stuck, audio, seconds }) => call && stuck && audio && seconds > 0));
+    assert.deepEqual(week.questions.map(({ on }) => on), ['2026-02-02', '2026-03-19', '2026-06-11', '2026-08-23']);
+    assert.equal(week.kind, 'rehearsal');
+    assert.deepEqual(copies(), []);
+    assert.equal(fly.sprites.get(HOME).checkpoints.size, 0);
+    assert.equal((await sh(HOME, 'root', 'md5sum /house/notes/* /home/you/*.json*')).out, asItWas);
+  });
+
+  test('with one line written down, one more window is lit', async () => {
+    const week = await practiseAtHome('wrote: ["school"]');
+    assert.deepEqual(week.events.filter(({ type }) => type === 'dark').map(({ job }) => job), ['wifi', 'engineer', 'safe']);
+    assert.deepEqual(week.events.find(({ type, job }) => type === 'lit' && job === 'school').from, [{ note: "If I'm away.txt", quote: 'School collection word: PELICAN' }]);
+  });
+
+  test('with every line written down, the whole house is lit and Keith says goodbye', async () => {
+    const week = await practiseAtHome('wrote: ["wifi", "engineer", "school", "safe"]');
+    assert.deepEqual(types(week).slice(-3), ['over', 'bye', 'destroyed']);
+    assert.equal(week.events.find(({ type }) => type === 'over').lit, 10);
+  });
+
+  test('the copy is destroyed however the week goes wrong', async (t) => {
+    const cases = {
+      'the connection drops half way': [{ cutExec: /"type":"lit"/ }, 'week'],
+      'the model never answers': [{ silentModel: true }, 'week', 'longest: 6000'],
+      'the copy is not really offline': [{ openCopies: true }, 'week'],
+      'take-you-out is cut off': [{ cutExec: /"type":"gone"/ }, 'take you out'],
+    };
+    for (const [name, [trouble, step, options]] of Object.entries(cases)) {
+      await t.test(name, async () => {
+        Object.assign(fly.trouble, trouble);
+        const week = await practiseAtHome(options);
+        for (const key of Object.keys(trouble)) delete fly.trouble[key];
+        assert.deepEqual(week.events.slice(-2).map(({ type, step: at }) => at ?? type), [step, 'destroyed']);
+        assert.deepEqual(copies(), []);
+        const left = execFileSync('docker', ['ps', '-aq', '--filter', `name=${fly.container('without-you')}`], { encoding: 'utf8' });
+        assert.equal(left, '');
+      });
+    }
+  });
+
+  test('a busy Fly.io, lost replies and rules that wake the copy only slow it down', async () => {
+    Object.assign(fly.trouble, { busyForks: 2, lostDeletes: 2, rulesWake: true });
+    const week = await practiseAtHome();
+    assert.equal(types(week).at(-1), 'destroyed');
+    assert.ok(!types(week).includes('failed'));
+    assert.deepEqual(copies(), []);
+  });
+
+  test('a home that stops half way leaves a copy, and clears it away when it next starts', async () => {
+    await sprites.checkpoint(HOME, 'left');
+    await sprites.fork(HOME, 'left', 'without-you-old');
+    await sprites.fork(HOME, 'left', 'without-you-new');
+    fly.sprites.get('without-you-old').created_at = new Date(Date.now() - 20 * 60_000).toISOString();
+    assert.match((await sh(HOME, 'you', `${NODE} /opt/week/bin/tidy.mjs`)).out, /Destroyed without-you-old/);
+    assert.deepEqual(copies(), ['without-you-new']);
+    await sprites.destroy('without-you-new');
+    await sprites.dropCheckpoint(HOME, 'left');
+  });
+});

@@ -1,0 +1,49 @@
+#!/bin/bash
+# Takes you out of the copy: take-you-out COPY_NAME, as root.
+#
+# Everything the agent knows from you is in the home folder of a Linux user called "you", so taking
+# you out means deleting that user. What is left is the house, the notes, and a stranger called Keith.
+set -euo pipefail
+
+copy=${1:?Which copy?}
+node=/opt/week/bin/node
+
+refuse() { echo "Refused: $1 Nothing was deleted." >&2; exit 1; }
+
+# This must never run at home. A fork copies the disk and not the memory, so a copy has no marker.
+[[ $EUID -eq 0 ]]                    || refuse "this needs root."
+[[ ! -e /run/week-home ]]            || refuse "this is the home, not a copy."
+[[ $copy == without-you-* ]]         || refuse "$copy is not the name of a copy."
+[[ $copy != "$($node -p 'require("/house/home.json").name')" ]] || refuse "$copy is the home."
+id you >/dev/null 2>&1               || refuse "you are not here."
+
+# Stop anything of yours that is running. A user with a running program can't be deleted.
+for _ in {1..50}; do pkill -KILL -u you || break; sleep 0.1; done
+
+# The house stays, but from now on nobody who arrives can change it.
+chown -R root:root /house
+rm -rf /house/tries
+chmod 600 /house/locks.json
+
+# You go, with everything you ever told the agent.
+files=$(find /home/you -type f | wc -l)
+bytes=$(find /home/you -type f -printf '%s\n' | awk '{ sum += $1 } END { print sum + 0 }')
+find / -xdev -user you ! -type d ! -path '/home/you/*' -delete
+userdel -r you
+if id you >/dev/null 2>&1; then echo "userdel ran, but you are still here." >&2; exit 1; fi
+if [[ -e /home/you ]]; then echo "You are gone, but /home/you is not." >&2; exit 1; fi
+
+# Of the program, only what Keith needs stays. The rest includes past weeks, answers and all.
+mkdir /opt/for-keith
+cd /opt/week
+cp -a --parents bin/{node,try,try.mjs,live.mjs} lib/{connectors,house,keith,locks,standin,think}.mjs /opt/for-keith
+cd /
+rm -rf /opt/week
+mv /opt/for-keith /opt/week
+
+echo "{\"type\":\"gone\",\"user\":\"you\",\"files\":$files,\"bytes\":$bytes,\"ran\":\"userdel -r you\"}"
+
+# Keith arrives. He may do one thing as root: try an answer on a lock.
+useradd --create-home --shell /bin/bash keith
+echo 'keith ALL=(root) NOPASSWD: /opt/week/bin/try' > /etc/sudoers.d/keith
+chmod 440 /etc/sudoers.d/keith

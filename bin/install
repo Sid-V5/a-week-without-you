@@ -1,0 +1,55 @@
+#!/bin/bash
+# Sets up a Sprite as the home: install [--demo] [--name NAME], as root, from /opt/week.
+# Safe to run again: it never writes over anything you told the agent.
+set -euo pipefail
+
+demo= name=a-week-without-you
+while (($#)); do
+  case $1 in
+    --demo) demo=yes ;;
+    --name) name=${2:?--name needs a name}; shift ;;
+    *) echo "Usage: install [--demo] [--name NAME]" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+stop() { echo "$1" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || stop "Run this as root."
+[[ $(realpath "$0") == /opt/week/bin/install ]] || stop "The program has to be in /opt/week."
+[[ $name != without-you-* ]] || stop "$name is a name for a copy."
+for tool in sudo useradd userdel pkill runuser; do
+  command -v "$tool" >/dev/null || stop "This Sprite has no $tool."
+done
+[[ $(stat -f -c %T /run) == tmpfs ]] || stop "/run is not in memory here, so a copy could not be told from the home."
+
+# The user called you, and everything that is yours.
+id you >/dev/null 2>&1 || useradd --create-home --shell /bin/bash you
+mkdir -p /house/notes /home/you/weeks
+
+# One name for node, whoever is asking.
+chown -R root:root /opt/week
+chmod -R u=rwX,go=rX /opt/week
+chmod 755 /opt/week/bin/{try,take-you-out,start,install}
+node=$(realpath "$(command -v node || bash -lc 'command -v node' || runuser -l sprite -c 'command -v node' || true)")
+[[ -x $node ]] || stop "This Sprite has no node."
+ln -sfn "$node" /opt/week/bin/node
+if ! runuser -u you -- /opt/week/bin/node --version >/dev/null 2>&1; then
+  rm /opt/week/bin/node   # it lives in a folder that only one user can open, so take a copy
+  install -m 755 "$node" /opt/week/bin/node
+fi
+
+if [[ $demo ]]; then
+  cp -n /opt/week/demo/notes/* /house/notes/
+  cp -n /opt/week/demo/week.json /house/week.json
+  cp -n /opt/week/demo/{told.jsonl,answers.json} /home/you/
+fi
+[[ -e /house/home.json ]] || cat > /house/home.json <<JSON
+{ "name": "$name", "model": "gemini-flash-latest", "gateway": "http://sprite.internal/v1/gateway" }
+JSON
+
+chown -R you:you /house /home/you
+chmod 755 /house /house/notes
+chmod 700 /home/you
+touch /run/week-home
+echo "$name is ready."

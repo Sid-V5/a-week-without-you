@@ -1,0 +1,177 @@
+// The desk page. Everything shown is set as text, never as HTML.
+import { street, tag } from './art.js';
+
+const byId = (id) => document.getElementById(id);
+const upright = matchMedia('(max-width: 760px), (max-width: 1100px) and (orientation: portrait)');
+
+function make(name, className, text) {
+  const element = document.createElement(name);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+async function call(path, body) {
+  const reply = await fetch(path, body && {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await reply.json();
+  if (!reply.ok) throw new Error(data.error);
+  return data;
+}
+
+function log(mine, text, sources = []) {
+  const item = make('li', `bubble ${mine ? 'mine' : 'agent'}`, text);
+  for (const { where, quote } of sources) item.append(make('q', 'source', `${where}: “${quote}”`));
+  byId('log').append(item);
+  item.scrollIntoView({ block: 'nearest' });
+}
+const failed = () => log(false, 'Something went wrong. Try again.');
+
+const when = (at) => new Date(`${at}:00Z`).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+
+/** Two buttons under a slip of paper. Whichever is pressed, the agent says what it did. */
+function choices(path, yes, no, body) {
+  const pair = make('div', 'choices');
+  const button = (label, className, value) => {
+    const element = make('button', className, label);
+    element.type = 'button';
+    element.onclick = async () => {
+      for (const one of pair.children) one.disabled = true;
+      const result = await call(path, body(value)).catch(() => null);
+      if (result) log(false, result.message);
+      else failed();
+      await refresh();
+    };
+    return element;
+  };
+  pair.append(button(yes, 'big accept', true), button(no, 'quiet decline', false));
+  return pair;
+}
+
+function questionSlip({ week, job, title, onWords, said, line }) {
+  const slip = make('article', 'question');
+  slip.append(
+    make('h3', '', title),
+    make('p', 'question-said', `You told me on ${onWords}: “${said}”`),
+    make('p', 'slip', line),
+    choices('api/question', 'Write it in the notes', 'Keep it to myself', (write) => ({ week, job, write })),
+  );
+  return slip;
+}
+
+function offerSlip({ id, job, entry, source }) {
+  const slip = make('article', 'offer');
+  const answers = job.asks.map(({ key, label }) => `${label}: ${entry.answer[key]}`).join(', ');
+  slip.append(
+    make('h3', '', `${job.title}, ${when(job.at)}`),
+    make('p', '', job.task),
+    make('p', 'slip', answers),
+    make('p', 'offer-source', `${source.told ? 'From what you told me' : `From ${source.note}`}: “${source.quote}”`),
+    choices('api/offer', 'Add it', 'Leave it out', (accept) => ({ id, accept })),
+  );
+  return slip;
+}
+
+/** The house as it stands: windows from the last practice, or from the one going on now. */
+function drawHouse(jobs, windows) {
+  const place = byId('house');
+  const plan = JSON.stringify([jobs.map(({ id }) => id), upright.matches]);
+  if (place.dataset.plan !== plan) {
+    place.dataset.plan = plan;
+    const art = street(jobs.map((job) => ({ ...job, label: upright.matches ? job.short : `${when(job.at).split(' ')[0]}: ${job.short}` })), upright.matches ? 3 : 5);
+    place.innerHTML = `<svg class="street" viewBox="0 0 ${art.width} ${art.height}" role="img" aria-label="Your house, with a window for each job">${art.svg}</svg>`;
+  }
+  for (const window of place.querySelectorAll('.window')) {
+    const { state = 'lit', note } = windows[window.dataset.job] ?? {};
+    window.setAttribute('class', `window ${{ lit: 'done', dark: 'dark', busy: 'busy' }[state]}`);
+    if (note) window.querySelector('.tag').innerHTML = tag(note); // art.js escapes it
+  }
+}
+
+let watching = false;
+async function watch(jobs) {
+  if (watching) return;
+  watching = true;
+  let practice = { running: true };
+  while (practice.running) {
+    await new Promise((done) => setTimeout(done, 1200));
+    practice = await call('api/practise').catch(() => practice);
+    if (practice.lines) showPractice(practice, jobs);
+  }
+  watching = false;
+  await refresh();
+}
+
+function showPractice(practice, jobs) {
+  byId('practise').disabled = practice.running;
+  byId('doing').textContent = practice.lines.at(-1) ?? '';
+  if (practice.running) drawHouse(jobs, practice.windows);
+}
+
+function lastWords(last) {
+  if (!last) return 'We haven\'t had a practice week yet.';
+  const day = new Date(last.started).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const states = Object.values(last.windows).map(({ state }) => state);
+  return `Last practice: ${day}. Keith managed ${states.filter((state) => state === 'lit').length} of ${states.length}.`;
+}
+
+async function refresh() {
+  const state = await call('api/desk').catch(() => null);
+  if (!state) {
+    byId('unplugged').textContent = 'I can\'t read the desk just now.';
+    return;
+  }
+  const off = [!state.connected.think && 'Gemini', !state.connected.box && 'Box', !state.connected.sprites && 'Fly.io'].filter(Boolean);
+  byId('unplugged').textContent = off.length ? `Not connected: ${off.join(', ')}.` : '';
+  byId('last').textContent = lastWords(state.last);
+  drawHouse(state.jobs, state.practice.running ? state.practice.windows : state.last?.windows ?? {});
+  for (const [name, list, draw] of [['question', state.questions, questionSlip], ['offer', state.offers, offerSlip]]) {
+    byId(`${name}s`).hidden = !list.length;
+    byId(`${name}-list`).replaceChildren(...list.map(draw));
+  }
+  byId('jobs').replaceChildren(...state.jobs.map(({ at, title }) => {
+    const item = make('li', 'job');
+    item.append(make('time', '', when(at)), make('span', '', title));
+    return item;
+  }));
+  showPractice(state.practice, state.jobs);
+  if (state.practice.running) watch(state.jobs);
+}
+
+byId('say').onsubmit = async (event) => {
+  event.preventDefault();
+  const box = byId('said');
+  const said = box.value.trim();
+  if (!said) return;
+  const send = event.target.querySelector('button');
+  send.disabled = true;
+  log(true, said);
+  try {
+    const result = await call('api/say', { said });
+    box.value = '';
+    log(false, result.reply, result.from);
+    await refresh();
+  } catch {
+    failed();
+  }
+  send.disabled = false;
+};
+byId('said').onkeydown = (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    byId('say').requestSubmit();
+  }
+};
+
+byId('practise').onclick = async () => {
+  byId('practise').disabled = true;
+  const result = await call('api/practise', {}).catch(() => null);
+  if (!result) failed();
+  else if (!result.ok) log(false, result.message);
+  await refresh();
+};
+
+refresh();

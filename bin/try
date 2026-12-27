@@ -1,0 +1,4 @@
+#!/bin/sh
+# The one thing Keith may do as root. Nothing of his environment comes along.
+# bin/install points /opt/week/bin/node at this Sprite's own node.
+exec env -i /opt/week/bin/node /opt/week/bin/try.mjs "$@"

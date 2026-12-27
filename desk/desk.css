@@ -1,0 +1,33 @@
+/* Your desk uses the public page's look; this adds the parts only you see. */
+.yard { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.7fr); gap: 3vw; padding: 4vh 4vw 0; overflow: hidden; }
+.yard h1 { font-weight: 800; font-size: clamp(40px, 5vw, 76px); line-height: .95; margin-bottom: .35em; }
+.yard .lead { font-weight: 700; font-size: 21px; line-height: 1.3; margin-bottom: 1.1em; }
+.yard-words { position: relative; z-index: 1; }
+.yard #doing { margin-top: 1em; min-height: 3em; }
+.yard .unplugged { color: var(--note); }
+.yard .picture { margin-bottom: -2px; }
+.big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #a9b5d2; cursor: progress; }
+
+.ground::before { display: none; }
+.ground .two > div { display: grid; gap: 8vh; }
+.ground .two section + section { margin-top: 0; }
+.talk .big { margin-top: 14px; }
+.log { list-style: none; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.log .bubble { color: #fff; font-size: 17px; max-width: 92%; }
+.log .mine { background: #cfe0f6; color: var(--ink); align-self: flex-end; border-radius: 16px 16px 5px 16px; }
+.log q { display: block; margin-top: 5px; }
+.slips { display: grid; gap: 26px; }
+.slips article { background: #fff; padding: 20px 22px 18px; box-shadow: 0 6px 16px #27325f26; }
+.slips article:nth-child(odd) { rotate: -.5deg; }
+.slips h3 { margin-top: 0; }
+.slips .slip { background: var(--note); font-size: 23px; margin: 12px 0 16px; animation: none; }
+.slips .choices { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; }
+.slips .choices .quiet { color: var(--ink); }
+.jobs { list-style: none; }
+.jobs li { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1.5px solid #c9d9ee; }
+.jobs time { flex: 0 0 9.5em; color: #566192; }
+
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  .yard { display: block; padding: 28px 22px 0; }
+  .yard .picture { margin: 0 -22px -2px; }
+}

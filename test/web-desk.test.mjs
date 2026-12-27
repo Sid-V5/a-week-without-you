@@ -1,0 +1,298 @@
+// The private desk: telling, asking, new jobs, practising, and the questions afterwards.
+import assert from 'node:assert/strict';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { createDeskServer } from '../desk.mjs';
+import { createBox } from '../lib/box.mjs';
+import { checkOffer, createDesk, holds } from '../lib/desk.mjs';
+import { readJson, readNotes, readTold } from '../lib/house.mjs';
+import { createThinker } from '../lib/think.mjs';
+import { fileList } from '../server.mjs';
+import { DEMO, fake, fakeBox, house, listen, says } from './web-fakes.mjs';
+
+const TODAY = '2026-12-27';
+
+async function desk(t, { replies = [], box = null, practise, ...more } = {}) {
+  const paths = await house(t);
+  const gemini = await fake(t, () => replies.shift() ?? { status: 400 });
+  const think = createThinker({ base: gemini.url, model: 'm', gap: 0 });
+  const kit = { paths, think, sprites: {}, speak: undefined, box, boxFolder: '77', ...more };
+  const made = createDesk({ connect: async () => kit, practise, today: () => TODAY });
+  return { desk: made, paths, gemini, kit };
+}
+
+const answer = (reply, from) => says({ type: 'answer', reply, from });
+const noted = (offer) => says({ type: 'noted', reply: 'Lovely.', from: [], offer });
+
+const STOPCOCK = {
+  title: 'Turn the water off', short: 'water', at: '2027-01-06T12:00', icon: 'pipe',
+  task: 'Water is coming through the ceiling. What do you turn, and where is it?',
+  asks: [{ label: 'Where the stopcock is', kind: 'word', answer: 'cupboard' }],
+  says: 'The dripping stops.', line: 'Stopcock: in the cupboard under the stairs', source: 't9',
+  quote: 'the stopcock is in the cupboard under the stairs',
+};
+const SAID = 'by the way the stopcock is in the cupboard under the stairs';
+
+test('say: kept with today\'s date, and answered with where it is from', async (t) => {
+  const { desk: d, paths, gemini } = await desk(t, {
+    replies: [
+      answer('Dave is on 0114 496 0143.', [{ source: 't3', quote: 'his number if he\'s late, 0114 496 0143' }]),
+      answer('Turn it until the needle says 1.5.', [{ source: 'boiler.txt', quote: 'until the needle says 1.5' }]),
+    ],
+  });
+  const first = await d.say('what is Dave\'s number?');
+  assert.equal(first.reply, 'Dave is on 0114 496 0143. (you told me on 19 March)');
+  assert.equal((await d.say('how do I fix the boiler?')).reply, 'Turn it until the needle says 1.5. (it\'s in boiler.txt)');
+  const told = await readTold(paths.told);
+  assert.deepEqual(told.at(-2), { id: 't9', on: TODAY, said: 'what is Dave\'s number?' });
+  assert.equal(told.at(-1).id, 't10');
+  const prompt = JSON.parse(JSON.parse(gemini.requests[0].body).contents[0].parts[0].text);
+  assert.equal(prompt.told.length, 8);
+  assert.equal(prompt.notes.length, 10);
+});
+
+test('say: it says it doesn\'t know when it can\'t show where it knows from', async (t) => {
+  const { desk: d } = await desk(t, {
+    replies: [
+      answer('The wifi password is hunter2.', [{ source: 'boiler.txt', quote: 'hunter2' }]),
+      answer('It is what you said.', [{ source: 't9', quote: 'what is the gate code' }]),
+      says({ type: 'unknown', reply: 'Probably 1234.', from: [] }),
+    ],
+  });
+  for (const question of ['wifi?', 'what is the gate code?', 'gate?']) {
+    const { reply, from } = await d.say(question);
+    assert.match(reply, /^I don't know that/);
+    assert.deepEqual(from, []);
+  }
+});
+
+test('say: kept even when the model is missing, refuses or talks rubbish', async (t) => {
+  const { desk: d, paths, kit } = await desk(t, { replies: [says('{{'), { status: 400 }, says({ type: 'answer' }, 'SAFETY')] });
+  for (let i = 0; i < 3; i++) assert.match((await d.say(`thing ${i}`)).reply, /I've kept that. I can't think/);
+  kit.think = null;
+  assert.match((await d.say('thing 3')).reply, /I've kept that/);
+  assert.equal((await readTold(paths.told)).length, 12);
+});
+
+test('say: two at once get different ids', async (t) => {
+  const { desk: d, paths } = await desk(t, { replies: [noted(), noted()] });
+  await Promise.all([d.say('one'), d.say('two')]);
+  assert.deepEqual((await readTold(paths.told)).slice(-2).map((x) => x.id), ['t9', 't10']);
+});
+
+test('offer: accepted, it joins the week and the answers; declined, nothing changes', async (t) => {
+  const { desk: d, paths } = await desk(t, { replies: [noted(STOPCOCK), noted({ ...STOPCOCK, source: 't10' })] });
+  const { offer } = await d.say(SAID);
+  assert.deepEqual(offer.job.asks, [{ key: 'where_the_stopcock_is', label: 'Where the stopcock is', kind: 'word' }]);
+  assert.equal((await readJson(paths.week)).jobs.length, 10, 'nothing until you say yes');
+
+  assert.match((await d.decide(offer.id, true)).message, /Added to the week/);
+  const week = await readJson(paths.week);
+  assert.equal(week.jobs.length, 11);
+  assert.deepEqual(week.jobs.map((j) => j.at), week.jobs.map((j) => j.at).toSorted());
+  const entry = (await readJson(paths.answers))['turn-the-water-off'];
+  assert.deepEqual(entry, {
+    answer: { where_the_stopcock_is: 'cupboard' }, says: 'The dripping stops.', told: 't9', line: STOPCOCK.line,
+  });
+  assert.doesNotMatch(await readFile(paths.week, 'utf8'), /cupboard/);
+  assert.match((await d.decide(offer.id, true)).message, /gone/);
+
+  // The same answer again is not offered twice.
+  assert.equal((await d.say(SAID)).offer, null);
+  assert.equal((await d.decide('nonsense', false)).message.length > 0, true);
+});
+
+test('offer: declining leaves the week alone', async (t) => {
+  const { desk: d, paths } = await desk(t, { replies: [noted(STOPCOCK)] });
+  const { offer } = await d.say(SAID);
+  assert.equal((await d.decide(offer.id, false)).message, 'Left out of the week.');
+  assert.equal((await readJson(paths.week)).jobs.length, 10);
+  assert.equal((await d.state()).offers.length, 0);
+});
+
+test('offer: dropped unless every answer is really in a line you gave', async () => {
+  const world = {
+    jobs: (await readJson(join(DEMO, 'week.json'))).jobs,
+    answers: await readJson(join(DEMO, 'answers.json')),
+    told: [...await readTold(join(DEMO, 'told.jsonl')), { id: 't9', on: TODAY, said: SAID }],
+    notes: await readNotes(join(DEMO, 'notes')),
+  };
+  assert.ok(checkOffer(STOPCOCK, world));
+  const bad = {
+    'an invented answer': { asks: [{ label: 'Where', kind: 'word', answer: 'loft' }] },
+    'an invented quote': { quote: 'the stopcock is in the loft' },
+    'a quote from nowhere': { source: 't99' },
+    'no source': { source: undefined },
+    'the answer given away in the task': { task: 'Open the cupboard. What is in it?' },
+    'the answer in the title': { title: 'The cupboard' },
+    'no questions': { asks: [] },
+    'an unknown picture': { icon: 'dragon' },
+    'an unknown kind': { asks: [{ label: 'Where', kind: 'poem', answer: 'cupboard' }] },
+    'a bad time': { at: 'Tuesday' },
+    'nothing for when it goes right': { says: '' },
+    'a title that is far too long': { title: 'x'.repeat(61) },
+    'an answer already in the week': { source: 't6', quote: 'still 4471', asks: [{ label: 'Code', kind: 'code', answer: '4471' }] },
+  };
+  for (const [why, change] of Object.entries(bad)) assert.equal(checkOffer({ ...STOPCOCK, ...change }, world), null, why);
+  for (const nothing of [undefined, null, 'x', {}, { ...STOPCOCK, asks: 'x' }]) assert.equal(checkOffer(nothing, world), null);
+  assert.equal(checkOffer(STOPCOCK, { ...world, jobs: Array(12).fill({}) }), null, 'the week is full');
+
+  // A line that leaves the answer out is replaced; an answer from the notes has nothing to write.
+  assert.equal(checkOffer({ ...STOPCOCK, line: 'Look somewhere' }, world).entry.line, 'Where the stopcock is: cupboard');
+  const fromNotes = checkOffer({
+    ...STOPCOCK, source: 'boiler.txt', quote: 'Last service March 2026.', task: 'When was it last serviced?',
+    asks: [{ label: 'Month', kind: 'word', answer: 'March' }],
+  }, world);
+  assert.deepEqual(Object.keys(fromNotes.entry), ['answer', 'says']);
+});
+
+test('holds: an answer is found the way the lock would read it', () => {
+  assert.equal(holds('turn it to 1.50 bar', 'number', '1.5'), true);
+  assert.equal(holds('give her half a tablet', 'number', '0.5'), true);
+  assert.equal(holds('it\'s PELICAN.', 'word', 'pelican'), true);
+  assert.equal(holds('call 0114 496 0143.', 'phone', '+44 114 496 0143'), true);
+  assert.equal(holds('password marmalade-on-toast-41 ok', 'exact', 'marmalade-on-toast-41'), true);
+  assert.equal(holds('password MJ2019', 'exact', 'mj2019'), false);
+  assert.equal(holds('still 4471', 'code', '447'), false);
+  assert.equal(holds('anything', 'word', '!!'), false);
+});
+
+/** A practise that leaves a week on disk with these windows dark, as the real one does. */
+const fakePractise = (dark) => async ({ paths, emit, wrote }) => {
+  assert.deepEqual(wrote, []);
+  emit({ type: 'saved', id: 'v1', took: 1 });
+  emit({ type: 'start', job: 'wifi' });
+  emit({ type: 'try', job: 'wifi', answer: { password: 'guess-77' }, opens: false, left: 2 });
+  for (const job of dark) emit({ type: 'dark', job, why: 'called', call: 'Hello?' });
+  emit({ type: 'destroyed', name: 'without-you-x', took: 1 });
+  const answers = await readJson(paths.answers);
+  const told = await readTold(paths.told);
+  const week = {
+    id: 'w1', started: '2026-12-27T10:00:00Z', jobs: (await readJson(paths.week)).jobs,
+    questions: dark.flatMap((job) => {
+      const heard = told.find((one) => one.id === answers[job].told);
+      return heard ? [{ job, on: heard.on, said: heard.said, line: answers[job].line }] : [];
+    }),
+  };
+  await mkdir(join(paths.weeks, 'w1'), { recursive: true });
+  await writeFile(join(paths.weeks, 'w1', 'week.json'), JSON.stringify(week));
+  return week;
+};
+
+const finished = async (d) => {
+  for (let i = 0; i < 300 && d.progress().running; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(d.progress().running, false);
+  return d.progress();
+};
+
+test('practise: progress in words, and only one at a time', async (t) => {
+  const { desk: d } = await desk(t, { practise: fakePractise(['wifi']) });
+  const [one, two] = await Promise.all([d.startPractice(), d.startPractice()]);
+  assert.deepEqual([one.ok, two.ok], [true, false]);
+  const { lines, failed } = await finished(d);
+  assert.equal(failed, false);
+  assert.ok(lines.includes('Keith is on: Get back on the wifi.'));
+  assert.ok(lines.includes('Window dark: Get back on the wifi.'));
+  assert.equal(lines.at(-1), 'Finished.');
+  assert.doesNotMatch(lines.join(), /guess-77/);
+});
+
+test('practise: a failure or a missing connector is said plainly', async (t) => {
+  const early = await desk(t, {
+    practise: async ({ emit }) => emit({ type: 'failed', step: 'copy', error: 'Fly.io is busy' }),
+  });
+  await early.desk.startPractice();
+  assert.deepEqual((await finished(early.desk)).lines, ['The practice stopped early (copy). Fly.io is busy']);
+
+  const broken = await desk(t, { practise: async () => { throw new Error('token at /home/you'); } });
+  await broken.desk.startPractice();
+  const { lines, failed } = await finished(broken.desk);
+  assert.equal(failed, true);
+  assert.doesNotMatch(lines.join(), /token|home/);
+  const none = await desk(t, { practise: async () => assert.fail('must not run'), sprites: null });
+  assert.match((await none.desk.startPractice()).message, /Fly.io/);
+  assert.equal(none.desk.progress().running, false);
+});
+
+test('questions: what you said and when, then write it down or keep it', async (t) => {
+  const box = await fakeBox(t, { 'bins.txt': 'Bins go out.\n', "If I'm away.txt": 'Feed the fish.' });
+  const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['wifi', 'engineer', 'bins', 'school']) });
+  await d.startPractice();
+  await finished(d);
+  const { questions } = await d.state();
+  assert.deepEqual(questions.map((q) => q.job), ['wifi', 'engineer', 'school'], 'not the bins: you never told it those');
+  assert.equal(questions[1].onWords, '19 March');
+  assert.match(questions[1].said, /0114 496 0143/);
+
+  assert.equal((await d.answerQuestion('w1', 'engineer', true)).ok, true);
+  assert.equal(box.text("If I'm away.txt"), 'Feed the fish.\nDave, the boiler engineer: 0114 496 0143\n');
+  assert.equal(await readFile(join(paths.notes, "If I'm away.txt"), 'utf8'), box.text("If I'm away.txt"));
+  assert.equal((await d.answerQuestion('w1', 'wifi', false)).ok, true);
+  assert.equal((await d.answerQuestion('w1', 'school', true)).ok, true);
+  assert.equal(box.text("If I'm away.txt").split('\n').length, 4);
+  assert.deepEqual(box.uploads.map((u) => u.attributes.name), ["If I'm away.txt", "If I'm away.txt"]);
+  assert.equal(box.text('bins.txt'), 'Bins go out.\n', 'no other file is touched');
+  assert.deepEqual((await d.state()).questions, []);
+  assert.equal((await d.answerQuestion('w1', 'engineer', true)).ok, false, 'not twice');
+  assert.deepEqual(await readJson(join(paths.weeks, 'w1', 'replies.json')), { engineer: 'written', wifi: 'kept', school: 'written' });
+});
+
+test('questions: without Box nothing is written and the question stays', async (t) => {
+  const { desk: d, kit } = await desk(t, { practise: fakePractise(['wifi']) });
+  await d.startPractice();
+  await finished(d);
+  assert.match((await d.answerQuestion('w1', 'wifi', true)).message, /isn't connected/);
+  const down = await fake(t, () => ({ status: 403 }));
+  kit.box = createBox({ base: down.url });
+  assert.match((await d.answerQuestion('w1', 'wifi', true)).message, /didn't answer/);
+  assert.equal((await d.state()).questions.length, 1);
+});
+
+test('questions: a file that cannot be read is never written over', async (t) => {
+  const box = await fake(t, ({ url }) => (url.includes('/items')
+    ? { body: { total_count: 1, entries: [{ type: 'file', id: '5', name: "If I'm away.txt" }] } }
+    : { status: 404 }));
+  const { desk: d } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['wifi']) });
+  await d.startPractice();
+  await finished(d);
+  assert.equal((await d.answerQuestion('w1', 'wifi', true)).ok, false);
+  assert.ok(box.requests.every((r) => r.method === 'GET'));
+});
+
+test('notes: the Box folder is brought down before practising, and only text files', async (t) => {
+  const box = await fakeBox(t, { 'bins.txt': 'New bins note.', 'photo.jpg': 'x', '../../escape.txt': 'x', '.hidden.txt': 'x' });
+  const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise([]) });
+  await d.startPractice();
+  await finished(d);
+  assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
+  assert.equal(await readFile(join(paths.notes, 'bins.txt'), 'utf8'), 'New bins note.');
+});
+
+test('the desk page: serves itself, and other sites can\'t press its buttons', async (t) => {
+  const { desk: d } = await desk(t, { replies: [noted()] });
+  const files = await fileList(join(DEMO, '..', 'desk'));
+  const url = await listen(t, createDeskServer({ files, desk: d }));
+  const page = await fetch(url);
+  assert.match(await page.text(), /Your desk/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  const post = (path, body, headers = {}) => fetch(url + path, {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
+  });
+  assert.equal((await post('/api/say', { said: 'hello' }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await post('/api/say', { said: 'hello' }, { 'sec-fetch-site': 'same-site' })).status, 403);
+  assert.equal((await fetch(`${url}/api/say`, { method: 'POST', body: '{"said":"x"}' })).status, 415);
+  for (const [path, body] of [
+    ['/api/say', {}], ['/api/say', { said: ' ' }], ['/api/say', { said: 'x'.repeat(1001) }], ['/api/offer', { id: 1 }],
+    ['/api/question', { week: '../..', job: 'wifi', write: true }], ['/api/question', { week: 'w1', job: 'wifi' }],
+  ]) assert.equal((await post(path, body)).status, 400, `${path} ${JSON.stringify(body).slice(0, 40)}`);
+  assert.equal((await post('/api/say', { said: 'hello' }, { 'sec-fetch-site': 'same-origin' })).status, 200);
+  assert.equal((await post('/api/say', { said: 'x'.repeat(9000) })).status, 413);
+  const state = await (await fetch(`${url}/api/desk`)).json();
+  assert.equal(state.jobs.length, 10);
+  assert.doesNotMatch(JSON.stringify(state), /marmalade/);
+  assert.equal((await (await fetch(`${url}/api/practise`)).json()).running, false);
+  for (const path of ['/api/nothing', '/../desk.mjs', '/%2e%2e/demo/told.jsonl', '/home/you/told.jsonl']) {
+    assert.equal((await fetch(url + path)).status, 404, path);
+  }
+});
