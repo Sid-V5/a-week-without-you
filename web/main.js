@@ -27,9 +27,9 @@ printReceipt($('#receipt'), first);
 snow($('#snow'));
 
 /** A finished week, handed out one event at a time. */
-function replay(events) {
+function replay(week, events = week.events) {
   const left = [...events];
-  return { next: async () => left.shift() };
+  return { next: async () => left.shift(), week: () => week };
 }
 
 /** The agent says something on your phone, with buttons if it needs an answer. */
@@ -85,33 +85,39 @@ async function toss() {
   body.remove('print');
 }
 
-const farewell = (kept) => (kept.length
-  ? `${10 - kept.length} of 10. The other ${kept.length === 1 ? 'one is' : `${inWords(kept.length)} are`} nobody's business but yours.`
-  : '10 of 10. Every light is on.');
-
-async function secondWeek(kept) {
+/** The week after you have answered: a live one if the first was live and the Sprite can do another. */
+async function secondWeek(kept, wrote, live) {
   await toss();
   stage.clean({ lights: false });
+  const id = live && await begin(wrote).catch(() => null);
+  if (id) {
+    stage.dated(Date.now(), true);
+    stage.say('Saving this computer once more.');
+    return stage.play(watch(id), { kept });
+  }
+  if (live) {
+    stage.say("There's no room for another live week just now, so this one is from earlier.");
+    await stage.wait(2400);
+  }
   stage.dated(second.started);
   const opening = second.events.filter(({ type }) => ['copied', 'gone', 'check', 'arrived'].includes(type));
-  await stage.play(replay(opening), { quick: true });
-  await stage.lights(second.events.filter(({ type }) => type === 'lit'), kept);
-  if (!kept.length) stage.sound('finish');
-  stage.say(farewell(kept));
-  await stage.wait(1900);
+  await stage.play(replay(second, opening), { kept });
+  const lit = second.events.filter(({ type }) => type === 'lit');
+  await stage.lights(lit, kept);
+  await stage.total(lit.map(({ job }) => job).filter((job) => !kept.includes(job)), kept);
   const bye = second.events.find(({ type }) => type === 'bye');
   if (bye && !kept.length) await stage.bye(bye);
-  await stage.wait(700);
+  return true;
 }
 
 /** Runs a week from start to end. A live one is watched as it happens; the recorded one is replayed. */
 async function start({ live = false } = {}) {
   wake();
   $('#live-problem').textContent = '';
-  let source = replay(first.events);
+  let source = replay(first);
   if (live) {
     try {
-      source = watch((await begin()).id);
+      source = watch(await begin());
     } catch (error) {
       $('#live-problem').textContent = error instanceof TypeError ? 'The live week could not start. The recorded one still works.' : error.message;
       return;
@@ -124,15 +130,38 @@ async function start({ live = false } = {}) {
   body.add('playing-week');
   if (live) stage.say('Saving this computer as it is right now.');
   scrollTo({ top: 0, behavior: 'smooth' });
-  const finished = await stage.play(source);
+  if (!await stage.play(source)) return brokeOff();
+  const week = source.week() ?? first;
+  printReceipt($('#receipt'), week);
   body.remove('playing-week');
-  if (!finished) return;
   stage.slowly();
   const dark = new Set([...document.querySelectorAll('.picture .window.dark')].map((window) => window.dataset.job));
-  const kept = await questions(first.questions.filter(({ job }) => dark.has(job)));
-  await secondWeek(kept);
-  body.remove('playing-week');
+  const asked = week.questions.filter(({ job }) => dark.has(job));
+  if (asked.length) {
+    const kept = await questions(asked);
+    const wrote = asked.map(({ job }) => job).filter((job) => !kept.includes(job));
+    if (!await secondWeek(kept, wrote, live)) return brokeOff();
+    await stage.wait(700);
+    body.remove('playing-week');
+  }
   await stage.leave();
+}
+
+/** A live week stopped early. The page has said so, and the recorded one is always there. */
+async function brokeOff() {
+  body.remove('playing-week');
+  if (document.body.dataset.scene !== 'week') {
+    $('#live-problem').textContent = 'That live week stopped early. The recorded one still works.';
+    stage.say('');
+    return;
+  }
+  stage.phone.classList.add('asking');
+  stage.calls.hidden = true;
+  stage.chat.hidden = false;
+  await ask({ text: 'Sorry, that live week broke off. The recorded one always gets to Sunday.', choices: [['Watch the recorded week', true]] });
+  stage.phone.classList.remove('asking');
+  await toss();
+  start();
 }
 
 $('#go').onclick = () => start();

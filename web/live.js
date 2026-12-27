@@ -2,20 +2,31 @@
 
 /** Hands out a live week's events one at a time, waiting for the next when there is none yet. */
 export function watch(id) {
-  const events = [];
+  const heard = [];
+  const left = [];
   const waiting = [];
+  let record;
   let over = false;
   const line = new EventSource(`api/live/${id}`);
-  const push = (event) => (waiting.length ? waiting.shift()(event) : events.push(event));
   const end = () => { over = true; line.close(); while (waiting.length) waiting.shift()(); };
   line.onmessage = ({ data }) => {
     const event = JSON.parse(data);
+    if (event.type === 'record') { // always the last one, even if the week failed
+      record = event;
+      end();
+      return;
+    }
     if (event.audio) event.file = `api/live/${id}/${event.audio}`;
-    push(event);
-    if (event.type === 'destroyed') end(); // even a week that failed ends with this
+    heard.push(event);
+    if (waiting.length) waiting.shift()(event);
+    else left.push(event);
   };
   line.onerror = () => { if (line.readyState === EventSource.CLOSED) end(); };
-  return { next: () => (events.length ? Promise.resolve(events.shift()) : over ? Promise.resolve() : new Promise((ready) => waiting.push(ready))) };
+  return {
+    next: () => (left.length ? Promise.resolve(left.shift()) : over ? Promise.resolve() : new Promise((ready) => waiting.push(ready))),
+    /** The whole week, once it is over. */
+    week: () => record && { ...record, events: heard },
+  };
 }
 
 export async function status() {
@@ -27,11 +38,14 @@ export async function status() {
   }
 }
 
-/** Starts a week, or joins the one that is running. */
+/** Starts a week, or joins the one that is running if Keith has the same lines there. Gives its id. */
 export async function begin(wrote = []) {
   const answer = await fetch('api/live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wrote }) });
   const reply = await answer.json();
-  if (answer.ok) return { id: reply.id };
-  if (answer.status === 409) return { id: reply.running, joined: true };
+  if (answer.ok) return reply.id;
+  if (answer.status === 409) {
+    if ([...reply.wrote].sort().join() === [...wrote].sort().join()) return reply.running;
+    throw new Error("Somebody else's week is on right now. Try again in a minute, or watch the recorded one.");
+  }
   throw new Error(answer.status === 429 ? 'That was the last live week for today. The recorded one is just as real.' : reply.error ?? 'The live week could not start.');
 }

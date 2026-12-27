@@ -219,16 +219,17 @@ test('live: everyone sees every event, also those who join late', async (t) => {
 
   const late = fetch(`${url}/api/live/${started.id}`).then((r) => r.text());
   run.emit({ type: 'destroyed', name: 'without-you-abc123', took: 3 });
+  run.emit({ type: 'record', asked: 11, questions: [] });
   run.emit({ type: 'saved', id: 'after the end' });
   run.done();
   for (const seen of [await early, await late, await earlyReply.text()]) {
-    assert.deepEqual(events(seen).map((e) => e.type), ['saved', 'copied', 'dark', 'destroyed']);
+    assert.deepEqual(events(seen).map((e) => e.type), ['saved', 'copied', 'dark', 'destroyed', 'record']);
     assert.ok(events(seen).every((e) => Number.isFinite(e.at)));
   }
-  const again = await fetch(`${url}/api/live/${started.id}`, { headers: { 'last-event-id': '4' } });
+  const again = await fetch(`${url}/api/live/${started.id}`, { headers: { 'last-event-id': '5' } });
   assert.equal(again.status, 204);
   const rest = await fetch(`${url}/api/live/${started.id}`, { headers: { 'last-event-id': '2' } });
-  assert.deepEqual(events(await rest.text()).map((e) => e.type), ['dark', 'destroyed']);
+  assert.deepEqual(events(await rest.text()).map((e) => e.type), ['dark', 'destroyed', 'record']);
   assert.equal((await fetch(`${url}/api/live/ffffffffffffffff`)).status, 404);
 });
 
@@ -238,12 +239,13 @@ test('live: two people at once get one week, and the next can start when it is o
   assert.deepEqual([a.status, b.status].sort(), [200, 409]);
   const bodies = [await a.json(), await b.json()];
   const id = bodies.find((x) => x.id).id;
-  assert.equal(bodies.find((x) => x.running).running, id);
+  assert.deepEqual(bodies.find((x) => x.running), { running: id, wrote: [] });
   assert.deepEqual((await (await fetch(`${url}/api/status`)).json()).live, { left: 11, running: id });
   await until(() => calls.length === 1);
   calls[0].done({});
-  const next = await post('/api/live', {});
-  assert.equal(next.status, 200);
+  const next = await (await post('/api/live', { wrote: ['wifi', 'safe'] })).json();
+  await until(() => calls.length === 2);
+  assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'] }, 'so a page can tell it is not the same week');
 });
 
 test('live: a failure is shown in plain words, with no details', async (t) => {
@@ -414,7 +416,8 @@ test('live: the real practise runs through it, with a stand-in for Fly.io', asyn
   const url = await listen(t, server);
   const { id } = await (await fetch(`${url}/api/live`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
   const seen = events(await (await fetch(`${url}/api/live/${id}`)).text());
-  assert.deepEqual(seen.map((e) => e.type), ['saved', 'copied', 'offline', 'woke', 'dark', 'destroyed']);
+  assert.deepEqual(seen.map((e) => e.type), ['saved', 'copied', 'offline', 'woke', 'dark', 'destroyed', 'record']);
+  assert.deepEqual(seen.at(-1).questions.map(({ job }) => job), ['safe'], 'so the page can ask about the windows of this very week');
   assert.equal(seen[4].audio, 'calls/safe.mp3');
   assert.equal((await fetch(`${url}/api/live/${id}/calls/safe.mp3`)).status, 200);
   await assert.rejects(readFile(join(paths.weeks, 'week.json')), 'public weeks are not kept with yours');

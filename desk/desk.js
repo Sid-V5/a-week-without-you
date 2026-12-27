@@ -39,15 +39,23 @@ function choices(path, yes, no, body) {
     const element = make('button', className, label);
     element.type = 'button';
     element.onclick = async () => {
-      for (const one of pair.children) one.disabled = true;
+      const buttons = pair.querySelectorAll('button');
+      for (const one of buttons) one.disabled = true;
+      problem.textContent = '';
       const result = await call(path, body(value)).catch(() => null);
-      if (result) log(false, result.message);
-      else failed();
-      await refresh();
+      if (result?.ok) {
+        log(false, result.message);
+        await refresh();
+        return;
+      }
+      problem.textContent = result?.message ?? "The desk didn't answer. Try again in a moment.";
+      for (const one of buttons) one.disabled = false;
     };
     return element;
   };
-  pair.append(button(yes, 'big accept', true), button(no, 'quiet decline', false));
+  const problem = make('p', 'problem');
+  problem.setAttribute('role', 'alert');
+  pair.append(button(yes, 'big accept', true), button(no, 'quiet decline', false), problem);
   return pair;
 }
 

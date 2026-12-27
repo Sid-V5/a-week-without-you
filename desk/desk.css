@@ -23,6 +23,8 @@
 .slips .slip { background: var(--note); font-size: 23px; margin: 12px 0 16px; animation: none; }
 .slips .choices { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; }
 .slips .choices .quiet { color: var(--ink); }
+.slips .problem { flex-basis: 100%; margin: -6px 0 0; font-size: 16px; color: #9c1c3b; }
+.slips .problem:empty { display: none; }
 .jobs { list-style: none; }
 .jobs li { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1.5px solid #c9d9ee; }
 .jobs time { flex: 0 0 9.5em; color: #566192; }

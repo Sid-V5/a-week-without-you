@@ -91,8 +91,14 @@ export class Stage {
     $('.printed').textContent = `${live ? 'live ' : ''}${time.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} ${time.toTimeString().slice(0, 5)}`;
   }
 
-  /** `source.next()` gives the next event, or undefined when the week is over. */
-  async play(source, { quick = false } = {}) {
+  /**
+   * `source.next()` gives the next event, or undefined when the week is over. In the second week `kept`
+   * lists the windows you want left alone, and everything you've already seen goes faster.
+   * Gives false if the week stopped early.
+   */
+  async play(source, { kept } = {}) {
+    const quick = Boolean(kept);
+    const lit = [];
     let count = 0;
     let day;
     let stopped;
@@ -107,10 +113,10 @@ export class Stage {
         const job = this.jobs.find(({ id }) => id === event.job);
         if (moment(job.at).weekday !== day) await this.newDay();
         day = moment(job.at).weekday;
-        await this.start(job);
-      } else if (event.type === 'lit') await this.lit(event, count++);
-      else if (event.type === 'dark') { await this.dark(event); count++; }
-      else if (event.type === 'over') await this.over(event);
+        await this.start(job, quick);
+      } else if (event.type === 'lit') { lit.push(event.job); await this.lit(event, count++, quick); }
+      else if (event.type === 'dark') { await (kept?.includes(event.job) ? this.leaveShut(event.job) : this.dark(event)); count++; }
+      else if (event.type === 'over') await (quick ? this.total(lit, kept) : this.over(event));
       else if (event.type === 'bye') await this.bye(event);
       else if (event.type === 'failed') this.say(stopped = event.error);
       else if (event.type === 'destroyed' && stopped) this.say(`${stopped} The copy has been deleted.`);
@@ -205,23 +211,30 @@ export class Stage {
     await this.wait(260);
   }
 
-  async start(job) {
+  async start(job, quick) {
     const { weekday, clock, date, part } = moment(job.at);
     this.clock(`${weekday} ${date}`, clock);
     this.say(`${part}. ${job.title}.`);
     this.window(job.id).classList.add('busy');
     this.sound('pop');
-    await this.wait(720);
+    await this.wait(quick ? 320 : 720);
   }
 
-  async lit(event, count) {
+  async lit(event, count, quick) {
     const window = this.window(event.job);
     $('.tag', window).innerHTML = tag(event.from[0].note);
     window.setAttribute('class', 'window done glad busy');
     this.sound('note', count);
     this.say(event.says);
-    await this.wait(1750);
+    await this.wait(quick ? 900 : 1750);
     window.classList.remove('busy', 'glad');
+  }
+
+  async leaveShut(job) {
+    this.keep(job);
+    this.sound('dark');
+    this.say("That one is nobody's business but yours.");
+    await this.wait(900);
   }
 
   async dark(event) {
@@ -273,6 +286,19 @@ export class Stage {
     const all = lit + dark;
     this.say(dark ? `${lit} of ${all} jobs done. The other ${inWords(dark)} ${dark === 1 ? 'was' : 'were'} only in your head.` : `${all} of ${all}. Every light is on.`);
     await this.wait(dark ? 2600 : 900);
+  }
+
+  /** The end of the second week: how many are lit now, and what became of the others. */
+  async total(lit, kept) {
+    const all = this.jobs.length;
+    const secret = kept.filter((job) => !lit.includes(job)).length;
+    const stuck = all - lit.length - secret;
+    if (lit.length === all) this.sound('finish');
+    let rest = 'Every light is on.';
+    if (secret) rest = `The other ${secret === 1 ? 'one is' : `${inWords(secret)} are`} nobody's business but yours.`;
+    if (stuck) rest = `${this.week.standin.name} still got stuck on ${inWords(stuck)}.`;
+    this.say(`${lit.length} of ${all}. ${rest}`);
+    await this.wait(1900);
   }
 
   async bye(event) {

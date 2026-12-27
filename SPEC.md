@@ -169,12 +169,12 @@ Serves `web/` and:
 |---|---|
 | `GET /api/status` | `{ live: {left, running: ID\|null}, notes: {left}, next: "2027-03-27" }` |
 | `GET /recorded/first/week.json`, `/recorded/second/week.json` and their `calls/*.mp3` | the two recorded weeks (files under `web/recorded/`, so the page also works as plain files with no server) |
-| `POST /api/live {"wrote":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID}`, or `429 {left:0}` |
-| `GET /api/live/ID` | server-sent events: everything so far, then live. Ends after `destroyed` or `failed` |
+| `POST /api/live {"wrote":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote}`, or `429 {left:0}` |
+| `GET /api/live/ID` | server-sent events: everything so far, then live. The last one is `record`: `{kind, started, ended, model, asked, wrote, questions}` |
 | `GET /api/live/ID/calls/JOB.mp3` | a voicemail |
 | `POST /api/note {"task","note"}` | Keith has one go at a visitor's own note: `{can, answer, call, stuck}`. Nothing is saved |
 
-Limits: one live week at a time, 12 a day, 150 notes a day, note at most 600 characters. The public page only ever shows the made-up house.
+Limits: one live week at a time, 20 a day, 120 notes a day, note at most 600 characters. The public page only ever shows the made-up house.
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 

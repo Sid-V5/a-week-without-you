@@ -58,6 +58,8 @@ test('does everything in the order that keeps you safe', async (t) => {
   assert.deepEqual(calls.find(([name]) => name === 'live.mjs').slice(2, 6), ['runuser', '-u', 'keith', '--']);
   assert.deepEqual(calls.find(([name]) => name === 'destroy'), ['destroy', 'without-you-abc123']);
   assert.deepEqual(week.events.map(({ type }) => type), ['saved', 'copied', 'offline', 'woke', 'start', 'dark', 'over', 'destroyed']);
+  const last = seen.pop();
+  assert.deepEqual([last.type, last.kind, last.questions], ['record', week.kind, week.questions], 'whoever listens hears how it ended');
   assert.deepEqual(seen, week.events);
   assert.ok(week.events.every(({ at }, i) => at >= (week.events[i - 1]?.at ?? 0)));
 });

@@ -111,7 +111,7 @@ function deskReply({ message, told, notes }) {
     const [best] = lines.sort((a, b) => shared(b) - shared(a));
     return best && shared(best) ? { type: 'answer', reply: best.quote, from: [best] } : { type: 'unknown', reply: '', from: [] };
   }
-  const [, thing, where] = message.said.match(/\bthe (\w+) is (?:in|under|behind|on) the (\w+)/i) ?? [];
+  const [, thing, where] = message.said.match(/\bthe (?:\w+ )?(\w+) is (?:in|under|behind|on) the (?:\w+ )?(\w+)/i) ?? [];
   const offer = thing && {
     title: `Find the ${thing}`, short: thing, at: '2027-01-08T19:00', icon: 'pipe', says: `Keith finds the ${thing}.`,
     task: `You need the ${thing}, and quickly. Where do you look?`, asks: [{ label: 'Where', kind: 'word', answer: where }],
