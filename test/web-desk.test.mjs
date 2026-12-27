@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDeskServer } from '../desk.mjs';
 import { createBox } from '../lib/box.mjs';
-import { checkOffer, createDesk, reportOf } from '../lib/desk.mjs';
+import { checkOffer, createDesk, reportOf, windowsOf } from '../lib/desk.mjs';
 import { readJson, readNotes, readTold } from '../lib/house.mjs';
 import { holds } from '../lib/locks.mjs';
-import { AWAY, REPORT } from '../lib/notes.mjs';
+import { AWAY, REPORT, TOLD } from '../lib/notes.mjs';
 import { createThinker } from '../lib/think.mjs';
 import { fileList } from '../server.mjs';
 import { DEMO, fake, fakeBox, house, listen, says } from './web-fakes.mjs';
@@ -170,8 +170,9 @@ test('holds: an answer is found the way the lock would read it', () => {
 });
 
 /** A practise that leaves a week on disk with these windows dark, as the real one does. */
-const fakePractise = (dark) => async ({ paths, before, emit, wrote }) => {
-  assert.deepEqual(wrote, []);
+const fakePractise = (dark, heard = []) => async ({ paths, before, emit, wrote, told: spoken }) => {
+  assert.equal(wrote, undefined);
+  heard.push(spoken);
   await before(emit);
   emit({ type: 'saved', id: 'v1', took: 1 });
   emit({ type: 'start', job: 'wifi' });
@@ -184,8 +185,9 @@ const fakePractise = (dark) => async ({ paths, before, emit, wrote }) => {
   const week = {
     id: 'w1', started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs: (await readJson(paths.week)).jobs, events,
     questions: dark.flatMap((job) => {
-      const heard = told.find((one) => one.id === answers[job].told);
-      return heard ? [{ job, on: heard.on, said: heard.said, line: answers[job].line }] : [];
+      const { told: id, line, inPerson } = answers[job];
+      const memory = told.find((one) => one.id === id);
+      return memory ? [{ job, on: memory.on, said: memory.said, line, ...(inPerson && { inPerson }) }] : [];
     }),
   };
   await mkdir(join(paths.weeks, 'w1'), { recursive: true });
@@ -238,6 +240,7 @@ test('questions: what you said and when, then write it down or keep it', async (
   await finished(d);
   const { questions } = await d.state();
   assert.deepEqual(questions.map((q) => q.job), ['wifi', 'engineer', 'school'], 'not the bins: you never told it those');
+  assert.deepEqual(questions.map((q) => q.inPerson), [false, false, true], 'the school word is better said than written');
   assert.equal(questions[1].onWords, '19 March');
   assert.match(questions[1].said, /0114 496 0143/);
 
@@ -252,6 +255,18 @@ test('questions: what you said and when, then write it down or keep it', async (
   assert.deepEqual((await d.state()).questions, []);
   assert.equal((await d.answerQuestion('w1', 'engineer', true)).ok, false, 'not twice');
   assert.deepEqual(await readJson(join(paths.weeks, 'w1', 'replies.json')), { engineer: 'written', wifi: 'kept', school: 'written' });
+});
+
+test('questions: what you will tell Keith yourself is never asked again, and he hears it in the next practice', async (t) => {
+  const heard = [];
+  const { desk: d } = await desk(t, { practise: fakePractise(['school', 'safe'], heard) });
+  await d.startPractice();
+  await finished(d);
+  assert.match((await d.answerQuestion('w1', 'safe', false)).message, /leave that one to you/);
+  await d.startPractice();
+  await finished(d);
+  assert.deepEqual(heard, [[], ['safe']]);
+  assert.deepEqual((await d.state()).questions.map(({ job }) => job), ['school']);
 });
 
 test('questions: somebody else saving the same file at the same moment loses nothing', async (t) => {
@@ -363,6 +378,13 @@ Stuck on:
 You've already told me the answer to one of these. Open your desk and I'll ask whether to write it down.
 `);
   assert.equal(reportOf({ ...week, events: [], questions: [] }, '2027-01-01'), '27 December 2026: Keith managed 5 of 5.\n');
+  const spoken = { type: 'lit', job: 'b', says: 'x', from: [{ note: TOLD, quote: 'Safe: 4471' }] };
+  assert.equal(reportOf({ ...week, events: [spoken], questions: [] }, TODAY), `27 December: Keith managed 5 of 5.
+
+Only because you'll tell him yourself:
+- Job b.
+`);
+  assert.deepEqual(windowsOf([spoken, { type: 'lit', job: 'a', from: [{ note: 'a.txt', quote: 'x' }] }]), { b: { state: 'told' }, a: { state: 'lit', note: 'a.txt' } });
 });
 
 test('due: the schedule asks the desk to practise and is gone before the week ends', async (t) => {

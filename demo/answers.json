@@ -6,11 +6,11 @@
   "engineer":  { "answer": { "number": "0114 496 0143" }, "told": "t3", "line": "Dave, the boiler engineer: 0114 496 0143",
                  "says": "Dave picks up. Twenty minutes, he says, and leave the grey lever alone." },
   "tablet":    { "answer": { "tablets": "0.5" }, "says": "Half a tablet, in the wet food. She ate the lot and suspects nothing." },
-  "school":    { "answer": { "word": "pelican" }, "told": "t5", "line": "School collection word: PELICAN",
+  "school":    { "answer": { "word": "pelican" }, "told": "t5", "line": "School collection word: PELICAN", "inPerson": true,
                  "says": "Mia comes out of the side gate with glue on her sleeve." },
   "alarm":     { "answer": { "code": "2016" }, "says": "Silence. The light next door goes off again." },
   "photos":    { "answer": { "password": "mj2019" }, "says": "In. 212 photos, and one of them is Biscuit in a bobble hat." },
   "insurance": { "answer": { "policy": "HX-2026-90318" }, "says": "Claim opened. A plumber is on the way tonight." },
-  "safe":      { "answer": { "code": "4471" }, "told": "t6", "line": "Safe: 4471",
+  "safe":      { "answer": { "code": "4471" }, "told": "t6", "line": "Safe: 4471", "inPerson": true,
                  "says": "Two passports, a ring and a Lego policeman." }
 }

@@ -38,7 +38,7 @@ test('a right answer with a real line lights the window, and a clean week ends w
   const { events } = await live([good, { call: 'All done.' }]);
   assert.deepEqual(events, [
     { type: 'start', job: 'shed' },
-    { type: 'try', job: 'shed', answer: { code: '77A' }, opens: true, left: 2 },
+    { type: 'try', job: 'shed', from: good.from, answer: { code: '77A' }, opens: true, left: 2 },
     { type: 'lit', job: 'shed', says: 'It opens.', from: good.from },
     { type: 'over', lit: 1, dark: 0, asked: 2 },
     { type: 'bye', call: 'All done.' },

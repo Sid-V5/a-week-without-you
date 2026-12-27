@@ -32,17 +32,17 @@ const failed = () => log(false, 'Something went wrong. Try again.');
 
 const when = (at) => new Date(`${at}:00Z`).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
-/** Two buttons under a slip of paper. Whichever is pressed, the agent says what it did. */
-function choices(path, yes, no, body) {
+/** Two buttons under a slip of paper, the one it would press first. Whichever is pressed, the agent says what it did. */
+function choices(path, [[likely, value], [other, otherValue]], body) {
   const pair = make('div', 'choices');
-  const button = (label, className, value) => {
+  const button = (label, className, choice) => {
     const element = make('button', className, label);
     element.type = 'button';
     element.onclick = async () => {
       const buttons = pair.querySelectorAll('button');
       for (const one of buttons) one.disabled = true;
       problem.textContent = '';
-      const result = await call(path, body(value)).catch(() => null);
+      const result = await call(path, body(choice)).catch(() => null);
       if (result?.ok) {
         log(false, result.message);
         await refresh();
@@ -55,17 +55,19 @@ function choices(path, yes, no, body) {
   };
   const problem = make('p', 'problem');
   problem.setAttribute('role', 'alert');
-  pair.append(button(yes, 'big accept', true), button(no, 'quiet decline', false), problem);
+  pair.append(button(likely, 'big', value), button(other, 'quiet', otherValue), problem);
   return pair;
 }
 
-function questionSlip({ week, job, title, onWords, said, line }) {
+function questionSlip({ week, job, title, onWords, said, line, inPerson }) {
   const slip = make('article', 'question');
+  const save = [inPerson ? 'Save it to my Box folder anyway' : 'Save it to my Box folder', true];
+  const tell = ["I'll tell him myself", false];
   slip.append(
     make('h3', '', title),
-    make('p', 'question-said', `You told me on ${onWords}: “${said}”`),
+    make('p', 'question-said', `You told me on ${onWords}: “${said}”${inPerson ? " I wouldn't leave that one lying about." : ''}`),
     make('p', 'slip', line),
-    choices('api/question', 'Write it in the notes', 'Keep it to myself', (write) => ({ week, job, write })),
+    choices('api/question', inPerson ? [tell, save] : [save, tell], (write) => ({ week, job, write })),
   );
   return slip;
 }
@@ -78,7 +80,7 @@ function offerSlip({ id, job, entry, source }) {
     make('p', '', job.task),
     make('p', 'slip', answers),
     make('p', 'offer-source', `${source.told ? 'From what you told me' : `From ${source.note}`}: “${source.quote}”`),
-    choices('api/offer', 'Add it', 'Leave it out', (accept) => ({ id, accept })),
+    choices('api/offer', [['Add it', true], ['Leave it out', false]], (accept) => ({ id, accept })),
   );
   return slip;
 }
@@ -94,7 +96,7 @@ function drawHouse(jobs, windows) {
   }
   for (const window of place.querySelectorAll('.window')) {
     const { state = 'lit', note } = windows[window.dataset.job] ?? {};
-    window.setAttribute('class', `window ${{ lit: 'done', dark: 'dark', busy: 'busy' }[state]}`);
+    window.setAttribute('class', `window ${{ lit: 'done', told: 'told', dark: 'dark', busy: 'dark busy' }[state]}`);
     if (note) window.querySelector('.tag').innerHTML = tag(note); // art.js escapes it
   }
 }
@@ -123,7 +125,7 @@ function lastWords(last) {
   if (!last) return 'We haven\'t had a practice week yet.';
   const day = new Date(last.started).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const states = Object.values(last.windows).map(({ state }) => state);
-  return `Last practice: ${day}. Keith managed ${states.filter((state) => state === 'lit').length} of ${states.length}.`;
+  return `Last practice: ${day}. Keith managed ${states.filter((state) => state !== 'dark').length} of ${states.length}.`;
 }
 
 async function refresh() {

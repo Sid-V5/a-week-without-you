@@ -24,7 +24,8 @@ function look(notes, pattern, where = /./) {
 
 const dateIn = (text) => Date.parse(`${text.match(/\d{1,2} [A-Z][a-z]+ \d{4}/)?.[0]} UTC`);
 
-// For each kind of job: how to find the answer, the line that is no help, and what to ask for.
+// For each kind of job: how to find the answer (and the lines that lead to it), the line that is no
+// help, and what to ask for.
 const JOBS = [
   {
     when: /wifi|router/i,
@@ -53,7 +54,7 @@ const JOBS = [
     find(notes) {
       const clue = look(notes, /the code is the year we moved in/i, /alarm/i);
       const keys = clue && look(notes, /keys: .*?(\d{4})/i);
-      return keys && { ...keys, also: clue };
+      return keys && { ...keys, before: [clue] };
     },
     stuck: /the code is/i, need: 'Which year was that?',
   },
@@ -61,11 +62,12 @@ const JOBS = [
     when: /laptop/i,
     find(notes) {
       const clue = look(notes, /laptop: kids' initials/i);
-      const children = notes.flatMap(({ lines }) => lines).map((line) => line.match(/^([A-Z])\w+, born /) && line).filter(Boolean);
+      const children = notes.flatMap(({ name, lines }) => lines.filter((line) => /^[A-Z]\w+, born /.test(line)).map((quote) => ({ note: name, quote })));
       const cat = look(notes, /born: \w+ (\d{4})/i);
       if (!clue || !cat || !children.length) return null;
-      const initials = children.sort((a, b) => dateIn(a) - dateIn(b)).map((line) => line[0].toLowerCase()).join('');
-      return { ...clue, found: [null, initials + cat.found[1]], also: cat };
+      children.sort((a, b) => dateIn(a.quote) - dateIn(b.quote));
+      const initials = children.map(({ quote }) => quote[0].toLowerCase()).join('');
+      return { ...cat, found: [null, initials + cat.found[1]], before: [clue, ...children] };
     },
     stuck: /laptop/i, need: 'What is the password?',
   },
@@ -88,7 +90,7 @@ function answerTo(prompt) {
   const { notes, job, key } = readPrompt(prompt);
   const rule = JOBS.find(({ when }) => when.test(job));
   const found = /"can" is now false/.test(job) ? null : rule?.find(notes, job);
-  if (found) return { from: [found, ...(found.also ? [found.also] : [])].map(line), stuck: null, can: true, answer: { [key]: found.found[1] }, call: null };
+  if (found) return { from: [...(found.before ?? []), found].map(line), stuck: null, can: true, answer: { [key]: found.found[1] }, call: null };
 
   const stuck = rule && look(notes, rule.stuck);
   if (stuck) [stuck.quote] = stuck.found;

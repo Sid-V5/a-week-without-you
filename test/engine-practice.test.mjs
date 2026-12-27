@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -141,6 +141,20 @@ test('the lines you agree to are written in the copy only', async (t) => {
   await assert.rejects(practise({ paths, sprites, wrote: ['bins'] }), /no line to write/);
 });
 
+test('what you would tell Keith yourself is said in the copy, apart from the notes, and nowhere else', async (t) => {
+  const paths = await house(t);
+  const { sprites, calls } = fakeSprites();
+  const box = { address: 'http://box', write: () => assert.fail('never in Box') };
+  const week = await practise({ paths, sprites, box, wrote: ['wifi'], told: ['school', 'safe'] });
+  assert.deepEqual(calls.filter(([name]) => name === 'sh').map((argv) => argv.slice(argv.lastIndexOf('sh') + 1)), [
+    ["/house/notes/If I'm away.txt", 'Wifi password: marmalade-on-toast-41'],
+    ['/house/notes/Told in person.txt', 'School collection word: PELICAN', 'Safe: 4471'],
+  ]);
+  assert.deepEqual([week.wrote, week.told], [['wifi'], ['school', 'safe']]);
+  assert.equal((await readdir(paths.notes)).some((name) => /^(If I'm away|Told)/.test(name)), false);
+  await assert.rejects(practise({ paths, sprites, told: ['bins'] }), /no line to write/);
+});
+
 test('refuses to start with a name that is not a copy\'s, or away from home', async (t) => {
   const paths = await house(t);
   const { sprites, calls } = fakeSprites();
@@ -178,7 +192,7 @@ test('the notes are read first, and a line that is already there is not written 
     },
   });
   assert.deepEqual(week.events.slice(0, 2).map(({ type }) => type), ['read', 'saved']);
-  assert.deepEqual(calls.find(([name]) => name === 'sh').slice(-2), ['sh', 'Wifi password: marmalade-on-toast-41']);
+  assert.deepEqual(calls.find(([name]) => name === 'sh').slice(-2), ["/house/notes/If I'm away.txt", 'Wifi password: marmalade-on-toast-41']);
 
   const broken = await practise({ paths, sprites: fakeSprites().sprites, before: async () => { throw new Error('not that folder'); } });
   assert.deepEqual(broken.events.map(({ type, step }) => step ?? type), ['notes'], 'and nothing is copied');

@@ -303,13 +303,14 @@ test('live: two people at once get one week, and the next can start when it is o
   assert.deepEqual([a.status, b.status].sort(), [200, 409]);
   const bodies = [await a.json(), await b.json()];
   const id = bodies.find((x) => x.id).id;
-  assert.deepEqual(bodies.find((x) => x.running), { running: id, wrote: [] });
+  assert.deepEqual(bodies.find((x) => x.running), { running: id, wrote: [], told: [] });
   assert.deepEqual((await (await fetch(`${url}/api/status`)).json()).live, { left: 11, running: id });
   await until(() => calls.length === 1);
   calls[0].done({});
-  const next = await (await post('/api/live', { wrote: ['wifi', 'safe'] })).json();
+  const next = await (await post('/api/live', { wrote: ['wifi', 'safe'], told: ['school', 'safe'] })).json();
   await until(() => calls.length === 2);
-  assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'] }, 'so a page can tell it is not the same week');
+  assert.deepEqual(calls[1].told, ['school']);
+  assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'], told: ['school'] }, 'so a page can tell it is not the same week');
 });
 
 test('live: a failure is shown in plain words, with no details', async (t) => {
@@ -345,6 +346,7 @@ test('live: only lines the made-up house has can be written first', async (t) =>
   const { post } = await site(t);
   for (const wrote of [['bins'], ['nothing'], ['__proto__'], 'wifi', [1], Array(30).fill('wifi')]) {
     assert.equal((await post('/api/live', { wrote })).status, 400, JSON.stringify(wrote));
+    assert.equal((await post('/api/live', { told: wrote })).status, 400);
   }
 });
 

@@ -1,5 +1,6 @@
 // The pretend gateway: which connectors there are, who may use each, and what answers behind them.
 // The rules are the real ones, a name prefix or a set of labels, and nobody is let in by default.
+import { createHash } from 'node:crypto';
 import { reply as think } from './model.mjs';
 
 export const HOME = 'a-week-without-you';
@@ -24,13 +25,14 @@ async function deepgram({ body }) {
   return { status: 200, headers: { 'content-type': 'audio/mpeg' }, body: Buffer.concat(Array(frames).fill(frame)) };
 }
 
-/** Box: one folder, kept in memory as name → text. */
+/** Box: one folder, kept in memory as name → text. Like the real one, it won't replace a file that has changed since. */
 const box = (files) => async ({ method, path, headers, body }) => {
   const names = () => [...files.keys()];
+  const etag = (name) => createHash('sha1').update(files.get(name)).digest('hex').slice(0, 8);
   const [route] = path.split('?');
   if (method === 'GET' && /^\/2\.0\/folders\/\w+\/items$/.test(route)) {
     const offset = Number(new URLSearchParams(path.split('?')[1]).get('offset') ?? 0);
-    const entries = names().map((name, i) => ({ type: 'file', id: String(i + 1), name, size: files.get(name).length }));
+    const entries = names().map((name, i) => ({ type: 'file', id: String(i + 1), name, size: files.get(name).length, etag: etag(name) }));
     return json(200, { total_count: entries.length, entries: entries.slice(offset) });
   }
   const read = route.match(/^\/2\.0\/files\/(\d+)\/content$/);
@@ -39,6 +41,7 @@ const box = (files) => async ({ method, path, headers, body }) => {
   if (method === 'POST' && upload) {
     const form = await new Response(body, { headers: { 'content-type': headers['content-type'] } }).formData();
     const name = upload[1] ? names()[upload[1] - 1] : JSON.parse(form.get('attributes')).name;
+    if (upload[1] && (headers['if-match'] ?? etag(name)) !== etag(name)) return json(412, { code: 'precondition_failed' });
     files.set(name, await form.get('file').text());
     return json(201, { entries: [{ type: 'file', id: String(names().indexOf(name) + 1), name }] });
   }

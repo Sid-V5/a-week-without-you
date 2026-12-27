@@ -250,10 +250,13 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     assert.deepEqual(week.events.find(({ type, job }) => type === 'lit' && job === 'school').from, [{ note: "If I'm away.txt", quote: 'School collection word: PELICAN' }]);
   });
 
-  test('with every line written down, the whole house is lit and Keith says goodbye', async () => {
-    const week = await practiseAtHome('wrote: ["wifi", "engineer", "school", "safe"]');
+  test('with two lines written down and two secrets told in person, the whole house is lit and Keith says goodbye', async () => {
+    const week = await practiseAtHome('wrote: ["wifi", "engineer"], told: ["school", "safe"]');
     assert.deepEqual(types(week).slice(-3), ['over', 'bye', 'destroyed']);
     assert.equal(week.events.find(({ type }) => type === 'over').lit, 10);
+    const lit = (id) => week.events.find(({ type, job }) => type === 'lit' && job === id).from[0];
+    assert.deepEqual([lit('wifi').note, lit('safe').note], ["If I'm away.txt", 'Told in person.txt']);
+    assert.doesNotMatch((await sh(HOME, 'root', 'ls /house/notes')).out, /Told|away/, 'neither is left at home');
   });
 
   test('the copy is destroyed however the week goes wrong', async (t) => {

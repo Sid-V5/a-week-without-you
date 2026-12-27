@@ -221,8 +221,8 @@ export function createPublicServer({
 
   async function startWeek(req, res) {
     only(req, 'POST');
-    const { wrote } = await readBody(req, 1024);
-    const result = await live.start(wrote ?? [], visitor(req));
+    const { wrote, told } = await readBody(req, 1024);
+    const result = await live.start({ wrote, told }, visitor(req));
     if (result.bad) throw new HttpError(400, 'Those are not jobs that can be written down.');
     sendJson(res, result.id ? 200 : result.running ? 409 : 429, result);
   }
