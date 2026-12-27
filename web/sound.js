@@ -81,6 +81,7 @@ export const sounds = {
   stamp() { tone(120, 0.16, { loud: 0.4, slide: 55 }); hiss(0.07, { from: 700, loud: 0.2 }); },
   pop() { tone(330, 0.09, { loud: 0.07, slide: 520 }); },
   note(i) { bell(tune[i % tune.length]); },
+  tick(i) { tone(392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i % 10] / 12), 0.16, { type: 'triangle', loud: 0.12 }); },
   finish() { bell(tune[10]); bell(C, 0.02); bell(G, 0.04); },
   dark() { tone(210, 0.42, { type: 'triangle', loud: 0.28, slide: 48 }); hiss(0.05, { from: 1300, loud: 0.18 }); },
   slap() { hiss(0.07, { from: 1700, loud: 0.26 }); },

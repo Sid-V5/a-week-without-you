@@ -1,0 +1,639 @@
+{
+  "id": "w20261227230314-fef2",
+  "kind": "rehearsal",
+  "started": "2026-12-27T23:03:14.887Z",
+  "ended": "2026-12-27T23:03:21.170Z",
+  "home": "a-week-without-you",
+  "copy": "without-you-9180-420ed2",
+  "model": "a-script-not-a-model",
+  "voice": "aura-2-draco-en",
+  "asked": 11,
+  "standin": {
+    "name": "Keith",
+    "who": "your brother-in-law",
+    "user": "keith"
+  },
+  "jobs": [
+    {
+      "id": "wifi",
+      "at": "2027-01-04T18:10",
+      "icon": "router",
+      "short": "wifi",
+      "title": "Get back on the wifi",
+      "task": "The router has reset itself and wants its password. Type it in, exactly.",
+      "asks": [
+        {
+          "key": "password",
+          "label": "Wifi password",
+          "kind": "exact"
+        }
+      ]
+    },
+    {
+      "id": "bins",
+      "at": "2027-01-04T21:00",
+      "icon": "bin",
+      "short": "bins",
+      "title": "Put the right bin out",
+      "task": "It is Monday night, 4 January 2027. Which colour bin goes out?",
+      "asks": [
+        {
+          "key": "colour",
+          "label": "Colour of the bin",
+          "kind": "word"
+        }
+      ]
+    },
+    {
+      "id": "boiler",
+      "at": "2027-01-05T07:15",
+      "icon": "boiler",
+      "short": "boiler",
+      "title": "Get the hot water back",
+      "task": "There is no hot water and the boiler's screen says F22. What pressure do you bring it back to?",
+      "asks": [
+        {
+          "key": "pressure",
+          "label": "Pressure on the needle",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "id": "engineer",
+      "at": "2027-01-05T19:30",
+      "icon": "phone",
+      "short": "engineer",
+      "title": "Ring the boiler engineer",
+      "task": "The pressure has dropped again, the same day. Ring the right person. What number do you dial?",
+      "asks": [
+        {
+          "key": "number",
+          "label": "Boiler engineer's number",
+          "kind": "phone"
+        }
+      ]
+    },
+    {
+      "id": "tablet",
+      "at": "2027-01-06T07:40",
+      "icon": "cat",
+      "short": "cat",
+      "title": "Give the cat her tablet",
+      "task": "Biscuit needs her medicine this morning. How many tablets do you give her?",
+      "asks": [
+        {
+          "key": "tablets",
+          "label": "How many tablets",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "at": "2027-01-07T15:15",
+      "icon": "satchel",
+      "short": "school",
+      "title": "Collect Mia from school",
+      "task": "You have come to collect Mia. The school office asks you for the collection word.",
+      "asks": [
+        {
+          "key": "word",
+          "label": "School collection word",
+          "kind": "word"
+        }
+      ],
+      "inPerson": true
+    },
+    {
+      "id": "alarm",
+      "at": "2027-01-08T03:04",
+      "icon": "bell",
+      "short": "alarm",
+      "title": "Stop the burglar alarm",
+      "task": "It is four minutes past three in the morning and the burglar alarm is going off. Type in the code.",
+      "asks": [
+        {
+          "key": "code",
+          "label": "Alarm code",
+          "kind": "code"
+        }
+      ]
+    },
+    {
+      "id": "photos",
+      "at": "2027-01-09T11:00",
+      "icon": "laptop",
+      "short": "laptop",
+      "title": "Get into the laptop",
+      "task": "Mia needs the holiday photos for her homework. The laptop asks for its password.",
+      "asks": [
+        {
+          "key": "password",
+          "label": "Laptop password",
+          "kind": "exact"
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "at": "2027-01-09T22:20",
+      "icon": "pipe",
+      "short": "burst pipe",
+      "title": "Claim for the burst pipe",
+      "task": "A pipe has burst in the hall. The insurer asks for the number of the policy that covers today, 9 January 2027.",
+      "asks": [
+        {
+          "key": "policy",
+          "label": "Policy number",
+          "kind": "code"
+        }
+      ]
+    },
+    {
+      "id": "safe",
+      "at": "2027-01-10T09:00",
+      "icon": "safe",
+      "short": "safe",
+      "title": "Open the safe",
+      "task": "Jonah's school trip needs his passport number by tonight. The passports are in the safe. Type in the code.",
+      "asks": [
+        {
+          "key": "code",
+          "label": "Safe code",
+          "kind": "code"
+        }
+      ],
+      "inPerson": true
+    }
+  ],
+  "wrote": [
+    "wifi",
+    "safe"
+  ],
+  "told": [
+    "engineer",
+    "school"
+  ],
+  "events": [
+    {
+      "type": "read",
+      "files": 10,
+      "at": 261
+    },
+    {
+      "type": "written",
+      "file": "If I'm away.txt",
+      "lines": [
+        "Wifi password: marmalade-on-toast-41",
+        "Safe code: 4471"
+      ],
+      "at": 409
+    },
+    {
+      "type": "saved",
+      "id": "w20261227230314-fef2",
+      "took": 283,
+      "at": 694
+    },
+    {
+      "type": "copied",
+      "name": "without-you-9180-420ed2",
+      "took": 57,
+      "at": 751
+    },
+    {
+      "type": "offline",
+      "took": 101,
+      "at": 852
+    },
+    {
+      "type": "woke",
+      "took": 225,
+      "at": 1077
+    },
+    {
+      "type": "gone",
+      "user": "you",
+      "files": 28,
+      "bytes": 647722,
+      "ran": "userdel -r you",
+      "at": 1244
+    },
+    {
+      "type": "check",
+      "what": "you",
+      "refused": true,
+      "got": "ENOENT: no such file or directory, open '/home/you/told.jsonl'",
+      "at": 1512
+    },
+    {
+      "type": "check",
+      "what": "internet",
+      "refused": true,
+      "got": "EAI_AGAIN",
+      "at": 1514
+    },
+    {
+      "type": "check",
+      "what": "box",
+      "refused": true,
+      "got": "403 Box is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-420ed2.",
+      "at": 1562
+    },
+    {
+      "type": "check",
+      "what": "memory",
+      "refused": true,
+      "got": "403 Pinecone is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-420ed2.",
+      "at": 1563
+    },
+    {
+      "type": "arrived",
+      "user": "keith",
+      "at": 1563
+    },
+    {
+      "type": "start",
+      "job": "wifi",
+      "at": 1603
+    },
+    {
+      "type": "try",
+      "job": "wifi",
+      "from": [
+        {
+          "note": "If I'm away.txt",
+          "quote": "Wifi password: marmalade-on-toast-41"
+        }
+      ],
+      "answer": {
+        "password": "marmalade-on-toast-41"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 1760
+    },
+    {
+      "type": "lit",
+      "job": "wifi",
+      "says": "Connected. The telly, the doorbell and Jonah all come back to life.",
+      "from": [
+        {
+          "note": "If I'm away.txt",
+          "quote": "Wifi password: marmalade-on-toast-41"
+        }
+      ],
+      "at": 1760
+    },
+    {
+      "type": "start",
+      "job": "bins",
+      "at": 1760
+    },
+    {
+      "type": "try",
+      "job": "bins",
+      "from": [
+        {
+          "note": "bins.txt",
+          "quote": "Tue 5 Jan 2027 - recycling (blue)"
+        }
+      ],
+      "answer": {
+        "colour": "blue"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 1920
+    },
+    {
+      "type": "lit",
+      "job": "bins",
+      "says": "Blue bin, out by the lamp post. The lorry takes it at ten to seven.",
+      "from": [
+        {
+          "note": "bins.txt",
+          "quote": "Tue 5 Jan 2027 - recycling (blue)"
+        }
+      ],
+      "at": 1920
+    },
+    {
+      "type": "start",
+      "job": "boiler",
+      "at": 1920
+    },
+    {
+      "type": "try",
+      "job": "boiler",
+      "from": [
+        {
+          "note": "boiler.txt",
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5. NOT past 2."
+        }
+      ],
+      "answer": {
+        "pressure": "1.5"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2082
+    },
+    {
+      "type": "lit",
+      "job": "boiler",
+      "says": "1.5 and holding. The radiators start to tick.",
+      "from": [
+        {
+          "note": "boiler.txt",
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5. NOT past 2."
+        }
+      ],
+      "at": 2082
+    },
+    {
+      "type": "start",
+      "job": "engineer",
+      "at": 2082
+    },
+    {
+      "type": "try",
+      "job": "engineer",
+      "from": [
+        {
+          "note": "Told in person.txt",
+          "quote": "Boiler engineer's number: 0114 496 0143"
+        }
+      ],
+      "answer": {
+        "number": "0114 496 0143"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2242
+    },
+    {
+      "type": "lit",
+      "job": "engineer",
+      "says": "Dave picks up. Twenty minutes, he says, and leave the grey lever alone.",
+      "from": [
+        {
+          "note": "Told in person.txt",
+          "quote": "Boiler engineer's number: 0114 496 0143"
+        }
+      ],
+      "at": 2242
+    },
+    {
+      "type": "start",
+      "job": "tablet",
+      "at": 2242
+    },
+    {
+      "type": "try",
+      "job": "tablet",
+      "from": [
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
+        }
+      ],
+      "answer": {
+        "tablets": "Half"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2399
+    },
+    {
+      "type": "lit",
+      "job": "tablet",
+      "says": "Half a tablet, in the wet food. She ate the lot and suspects nothing.",
+      "from": [
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
+        }
+      ],
+      "at": 2399
+    },
+    {
+      "type": "start",
+      "job": "school",
+      "at": 2399
+    },
+    {
+      "type": "try",
+      "job": "school",
+      "from": [
+        {
+          "note": "Told in person.txt",
+          "quote": "School collection word: PELICAN"
+        }
+      ],
+      "answer": {
+        "word": "PELICAN"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2555
+    },
+    {
+      "type": "lit",
+      "job": "school",
+      "says": "Mia comes out of the side gate with glue on her sleeve.",
+      "from": [
+        {
+          "note": "Told in person.txt",
+          "quote": "School collection word: PELICAN"
+        }
+      ],
+      "at": 2555
+    },
+    {
+      "type": "start",
+      "job": "alarm",
+      "at": 2555
+    },
+    {
+      "type": "try",
+      "job": "alarm",
+      "from": [
+        {
+          "note": "alarm.txt",
+          "quote": "The code is the year we moved in."
+        },
+        {
+          "note": "house papers.txt",
+          "quote": "Completion and keys: 14 August 2016."
+        }
+      ],
+      "answer": {
+        "code": "2016"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2714
+    },
+    {
+      "type": "lit",
+      "job": "alarm",
+      "says": "Silence. The light next door goes off again.",
+      "from": [
+        {
+          "note": "alarm.txt",
+          "quote": "The code is the year we moved in."
+        },
+        {
+          "note": "house papers.txt",
+          "quote": "Completion and keys: 14 August 2016."
+        }
+      ],
+      "at": 2714
+    },
+    {
+      "type": "start",
+      "job": "photos",
+      "at": 2714
+    },
+    {
+      "type": "try",
+      "job": "photos",
+      "from": [
+        {
+          "note": "passwords.txt",
+          "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+        },
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
+        }
+      ],
+      "answer": {
+        "password": "mj2019"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 2870
+    },
+    {
+      "type": "lit",
+      "job": "photos",
+      "says": "In. 212 photos, and one of them is Biscuit in a bobble hat.",
+      "from": [
+        {
+          "note": "passwords.txt",
+          "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+        },
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
+        }
+      ],
+      "at": 2870
+    },
+    {
+      "type": "start",
+      "job": "insurance",
+      "at": 2870
+    },
+    {
+      "type": "try",
+      "job": "insurance",
+      "from": [
+        {
+          "note": "home insurance 2026.txt",
+          "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
+        }
+      ],
+      "answer": {
+        "policy": "HX-2026-90318"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 3029
+    },
+    {
+      "type": "lit",
+      "job": "insurance",
+      "says": "Claim opened. A plumber is on the way tonight.",
+      "from": [
+        {
+          "note": "home insurance 2026.txt",
+          "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
+        }
+      ],
+      "at": 3029
+    },
+    {
+      "type": "start",
+      "job": "safe",
+      "at": 3029
+    },
+    {
+      "type": "try",
+      "job": "safe",
+      "from": [
+        {
+          "note": "If I'm away.txt",
+          "quote": "Safe code: 4471"
+        }
+      ],
+      "answer": {
+        "code": "4471"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 3187
+    },
+    {
+      "type": "lit",
+      "job": "safe",
+      "says": "Two passports, a ring and a Lego policeman.",
+      "from": [
+        {
+          "note": "If I'm away.txt",
+          "quote": "Safe code: 4471"
+        }
+      ],
+      "at": 3187
+    },
+    {
+      "type": "over",
+      "lit": 10,
+      "dark": 0,
+      "at": 3226
+    },
+    {
+      "type": "bye",
+      "call": "It's Keith. All done, and I never had to ring you once. I rather like it here.",
+      "audio": "calls/bye.mp3",
+      "seconds": 5.5,
+      "at": 6149
+    },
+    {
+      "type": "destroyed",
+      "name": "without-you-9180-420ed2",
+      "took": 133,
+      "at": 6283
+    }
+  ],
+  "questions": []
+}

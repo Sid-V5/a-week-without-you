@@ -2,15 +2,15 @@
 // The whole thing with no accounts: two practice weeks of the made-up house, on real Linux users and
 // files, against the pretend Fly.io in this folder. Needs Docker, and root for port 80.
 //
-//   npm run rehearse                 a scripted model that reads the notes it is given
-//   npm run rehearse -- --out DIR    also save both weeks there, as first/ and second/
+//   npm run rehearse                 two weeks, told as they happen. A script stands in for the model
+//   npm run rehearse -- --out DIR    record every week the page can play, into DIR, in place of telling them
 //   npm run rehearse -- --stay       keep the home up afterwards, with its web pages, until Ctrl-C
 //
 // With GEMINI_API_KEY, DEEPGRAM_API_KEY or PINECONE_API_KEY set, that service is the real one. The real
 // Pinecone makes the index this agent uses, unless PINECONE_INDEX names another to use in its place.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { HOME } from './connectors.mjs';
 import { startPretend } from './fly.mjs';
@@ -66,20 +66,20 @@ try {
       },
     });
     say(`The week took ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
-    return { id: events.find(({ type }) => type === 'saved').id, found: events.filter(({ type, line }) => type === 'found' && line) };
+    return events.filter(({ type, line }) => type === 'found' && line);
   }
 
-  const first = await week();
-  // You do what the agent suggests: some lines go in Box, and the secrets you tell Keith yourself.
-  const second = await week(...first.found.flatMap(({ job, inPerson }) => (inPerson ? ['--told', job] : [job])));
   if (options.out) {
-    for (const [name, { id }] of Object.entries({ first, second })) {
-      const to = resolve(options.out, name);
-      rmSync(to, { recursive: true, force: true });
-      mkdirSync(resolve(options.out), { recursive: true });
-      execFileSync('docker', ['cp', '-q', `${fly.container(HOME)}:${join('/home/you/weeks', id)}`, to]);
-    }
-    say(`Both weeks are in ${resolve(options.out)}`);
+    const [from, to] = ['/home/you/recorded', resolve(options.out)];
+    await sprites.exec(HOME, ['/opt/week/bin/node', '/opt/week/bin/record.mjs', '--out', from], { user: 'you', timeout: 600_000, onLine: say });
+    for (const old of ['first', 'second']) rmSync(resolve(to, old), { recursive: true, force: true });
+    mkdirSync(to, { recursive: true });
+    execFileSync('docker', ['cp', '-q', `${fly.container(HOME)}:${from}/.`, to]);
+    say(`They are in ${to}`);
+  } else {
+    // You do what the agent suggests: some lines go in Box, and the secrets you tell Keith yourself.
+    const found = await week();
+    await week(...found.flatMap(({ job, inPerson }) => (inPerson ? ['--told', job] : [job])));
   }
   if (options.stay) {
     const ip = execFileSync('docker', ['inspect', fly.container(HOME), '--format', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'], { encoding: 'utf8' }).trim();

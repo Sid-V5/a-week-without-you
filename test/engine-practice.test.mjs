@@ -107,7 +107,12 @@ test('Pinecone is sent what you said before anybody looks in it, and if it is do
   };
   const { sprites, calls } = fakeSprites();
   const week = await practise({ paths, sprites, memory });
-  assert.deepEqual(order, ['keep 244', 'Get back on the wifi. Which wifi?'], 'his voicemail is the search');
+  assert.deepEqual(order, [
+    'keep 244',
+    'Get back on the wifi. Which wifi?',
+    'Get back on the wifi. The router has reset itself and wants its password. Type it in, exactly.',
+    'Wifi password',
+  ], 'it looks for what he said, the job he is facing and what the form asks for');
   assert.deepEqual(week.events.find(({ type }) => type === 'found').hits.map(({ words, meaning }) => [words, meaning]), [[9, 1]]);
   assert.deepEqual(calls.findLast(([name]) => name === 'live.mjs').slice(-2), ['--memory', 'http://pinecone'], 'so the copy can knock there too');
 

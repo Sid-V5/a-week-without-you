@@ -164,6 +164,9 @@ function windowArt({ id, icon, label }, x, y, tilt) {
   </g>`;
 }
 
+/** The tab for a job that got done because you were there: the colour of your coat. */
+export const yourTag = `<rect x="-27" y="-16" width="54" height="29" rx="4" fill="${ink.green}"/><text y="5" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">you</text>`;
+
 /** The little paper tab that says which note the answer came from. */
 export function tag(name) {
   const text = name.length > 17 ? `${name.slice(0, 16)}…` : name;

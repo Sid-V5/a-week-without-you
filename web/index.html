@@ -24,7 +24,7 @@
       <h1>A week without you</h1>
       <div class="meet"><span id="face"></span><p class="lead">Could Keith, your brother-in-law, run your house from your notes? He means well.</p></div>
       <p>This agent finds out. It copies its whole computer, deletes you from the copy, and leaves Keith there for a week with the notes from your Box folder.</p>
-      <p class="buttons"><button class="big" id="go" type="button">Delete me for a week</button> <button class="quiet" id="live" type="button" hidden>Run a new one, live</button></p>
+      <p class="buttons"><button class="big" id="go" type="button">Delete me for a week</button> <button class="quiet" id="live" type="button" hidden>Run a new one, live</button> <a class="quiet" id="write" href="#yours" hidden>Write him a note yourself</a></p>
       <p class="problem" id="live-problem" role="alert"></p>
     </header>
 
@@ -57,7 +57,7 @@
 
     <p class="made" id="made"></p>
     <nav class="controls" aria-label="Playback">
-      <button class="quiet" id="skip" type="button">Skip to Sunday</button>
+      <button class="quiet" id="skip" type="button">Skip ahead</button>
       <button class="quiet" id="sound" type="button" aria-pressed="true">Sound is on</button>
     </nav>
   </section>
@@ -92,14 +92,16 @@
         <p>Before each practice the agent reads the text files in one Box folder. It writes to only two files there: the lines you agree to add, and a short report.</p>
         <h3>The whole computer is copied</h3>
         <p>The agent lives on a Sprite, a small Linux computer from Fly.io. Forking it makes a second one with the same files, the same programs and the same you.</p>
-        <h3>You're deleted, for real</h3>
-        <p>You are a user on that computer, called <code>you</code>. Everything you ever told the agent is in your folder, and so are the right answers. In the copy it runs <code>userdel -r you</code>, then checks that you're gone before Keith is let in.</p>
+        <h3>First with you, then without</h3>
+        <p>You are a user on that computer, called <code>you</code>, and everything you ever told the agent is in your folder. With you there, the copy does the jobs. Then it runs <code>userdel -r you</code>, checks that you're gone, and has to do them all again as Keith, from the same notes.</p>
         <h3>Nobody can help him</h3>
-        <p>The copy's network is cut before it first wakes. It knocks on the internet and on Box, and the week only goes ahead if neither lets it in. The one thing it can still reach is the AI model that plays Keith.</p>
+        <p>The copy's network is cut before it first wakes. It knocks on the internet, on Box and on Pinecone, and the week only goes ahead if none of them lets it in. The one thing it can still reach is the AI model that plays Keith.</p>
         <h3>Every job is a lock</h3>
-        <p>Only the right answer opens it, and Keith has three tries. He also has to point at the lines that told him, and they're checked against your notes word for word. He can still be right by luck, but he can't make up where he read it.</p>
+        <p>The agent keeps no list of answers, only locks, and Keith has three tries at each. He also has to point at the lines that told him, and they're checked against your notes word for word. He can still be right by luck, but he can't make up where he read it.</p>
+        <h3>The search ends when a lock opens</h3>
+        <p>At home, everything you've told the agent is in Pinecone. When Keith gets stuck it searches for three things at once: what he said, the job he's facing, and what the form asks for. It looks by their words and by their meaning, and tries what it finds on the lock. Most searches end with the closest match. This one ends with the line that works.</p>
         <h3>You decide what is written down</h3>
-        <p>For each job that beat him, the agent looks for what you once told it. Then it asks: save that in Box, or tell Keith yourself?</p>
+        <p>Each time, it asks you: save that line in Box, or tell Keith yourself?</p>
         <p class="links" id="links"></p>
       </div>
     </section>

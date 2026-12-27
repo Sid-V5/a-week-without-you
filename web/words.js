@@ -75,3 +75,5 @@ export function gist(quote, answer, most = 75) {
 }
 
 export const seconds = (ms) => (ms / 1000).toFixed(1);
+/** 1st, 2nd, 3rd, 11th */
+export const nth = (n) => n + (Math.floor(n / 10) % 10 === 1 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');

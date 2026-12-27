@@ -1,10 +1,10 @@
 import { face } from './art.js';
-import { begin, status, watch } from './live.js';
+import { begin, replay, status, watch } from './live.js';
 import { printReceipt } from './receipt.js';
 import { snow } from './snow.js';
 import { prepare, setSound, sounds, wake } from './sound.js';
 import { Stage } from './stage.js';
-import { inWords, listed, moment, startsBig, startsSmall } from './words.js';
+import { inWords, listed, startsBig, startsSmall } from './words.js';
 import { yourHouse } from './yours.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -18,12 +18,14 @@ sideways.addEventListener('change', fit);
 fit();
 
 async function recorded(name) {
-  const week = await (await fetch(`recorded/${name}/week.json`)).json();
+  const answer = await fetch(`recorded/${name}/week.json`);
+  if (!answer.ok) throw new Error(`There is no recorded week called ${name}.`);
+  const week = await answer.json();
   for (const event of week.events) if (event.audio) event.file = `recorded/${name}/${event.audio}`;
   return week;
 }
 
-const [first, second] = await Promise.all([recorded('first'), recorded('second')]);
+const first = await recorded('first');
 const { name } = first.standin;
 const stage = new Stage(first);
 stage.clean();
@@ -35,64 +37,74 @@ $('#made').textContent = first.kind === 'real'
 printReceipt($('#receipt'), first);
 snow($('#snow'));
 
-/** A finished week, handed out one event at a time. */
-function replay(week, events = week.events) {
-  const left = [...events];
-  return { next: async () => left.shift(), week: () => week };
-}
-
-/** The agent says something on your phone, with buttons for the answer. The likely one comes first. */
-function ask({ text, quote, after = '', slip, choices }) {
-  const bubble = make('p', 'bubble', text);
-  if (quote) bubble.append(' ', make('q', '', `“${quote}”`), after);
-  const parts = [bubble];
-  if (slip) parts.push(make('p', 'slip', slip));
-  return new Promise((answer) => {
-    const buttons = make('div', 'choices');
+/** Your agent asks something on your phone, with buttons for the answer. The likely one comes first. */
+async function ask(parts, choices) {
+  body.add('answering');
+  const buttons = make('div', 'choices');
+  const answer = await new Promise((done) => {
     choices.forEach(([label, value], i) => {
       const button = make('button', i ? 'quiet' : 'big', label);
       button.type = 'button';
-      button.onclick = () => answer(value);
+      button.onclick = () => done(value);
       buttons.append(button);
     });
-    parts.push(buttons);
-    const chat = $('.chat');
-    chat.replaceChildren(...parts);
-    chat.scrollTop = chat.scrollHeight;
+    stage.add(...parts, buttons);
     buttons.firstChild.focus({ preventScroll: true });
   });
+  buttons.remove();
+  body.remove('answering');
+  return answer;
 }
 
-function whatNow(wrote, told) {
+const bubble = (text) => make('p', 'bubble', text);
+
+/** Keith is stuck, and you're still here. If you did once tell your agent, you choose: save it in Box, or tell him yourself? */
+async function didYouSay(found, answers) {
+  if (!found) return;
+  await stage.lookBack(found, answers.wrote.length + answers.told.length);
+  const { job, line, inPerson } = found;
+  if (line) {
+    const [save, tell] = [['Save it to my Box folder', true], ["I'll tell him myself", false]];
+    const slip = make('p', 'slip', line);
+    const window = stage.window(job);
+    window.classList.add('asked');
+    const yes = await ask(
+      [bubble(inPerson ? "Shall I write it down? I wouldn't leave that one lying about." : `Shall I write it down for ${name}?`), slip],
+      inPerson ? [tell, ['Save it anyway', true]] : [save, tell],
+    );
+    window.classList.remove('asked');
+    stage.slowly();
+    (yes ? answers.wrote : answers.told).push(job);
+    await (yes ? stage.file(job, line, slip, answers.wrote.length) : stage.keep(job));
+  }
+  stage.talk(false);
+}
+
+function whatNow({ wrote, told }) {
   const lines = (n) => `${inWords(n)} ${n === 1 ? 'line is' : 'lines are'}`;
-  if (!wrote.length) return `Then nothing gets written down. Shall we see how ${name} gets on once you've told him?`;
+  if (!wrote.length) return `Nothing gets written down, then. Shall we see how ${name} gets on once you've told him?`;
   const saved = `${startsBig(lines(wrote.length))} in your Box folder now.`;
   return told.length ? `${saved} The other ${told.length === 1 ? 'one is' : `${inWords(told.length)} are`} yours to tell him. Shall we see if it helps?` : `${saved} Shall we see if it helps?`;
 }
 
-/** Asks about each dark window that you did tell the agent about: save the line in Box, or tell Keith yourself? */
-async function questions(list) {
-  const [wrote, told] = [[], []];
-  const [save, tell] = [['Save it to my Box folder', true], ["I'll tell him myself", false]];
-  stage.phone.classList.add('asking');
-  stage.calls.hidden = true;
-  stage.chat.hidden = false;
-  for (const { job, on, said, line, inPerson } of list) {
-    const window = stage.window(job);
-    window.classList.add('asked');
-    const yes = await ask({
-      text: `About the ${stage.job(job).short}. You told me on ${moment(on).date}:`, quote: said, slip: line,
-      after: inPerson ? " I wouldn't leave that one lying about." : '',
-      choices: inPerson ? [tell, ['Save it anyway', true]] : [save, tell],
-    });
-    window.classList.remove('asked');
-    (yes ? wrote : told).push(job);
-    if (yes) await stage.file(job, line, $('.chat .slip'), wrote.length);
-    else stage.keep(job);
+/** Fetches a week's voicemails early. */
+const ready = (week) => { for (const { audio, file } of week.events) if (audio) prepare(file); };
+
+/** The recorded week for what you chose. There is one for every way to answer. */
+async function weekFor({ wrote }) {
+  const asked = first.questions.map(({ job }) => job);
+  const which = wrote.filter((job) => asked.includes(job)).sort().join('_') || 'none';
+  for (;;) {
+    try {
+      const week = await recorded(`second/${which}`);
+      ready(week);
+      return week;
+    } catch {
+      stage.talk(true);
+      await ask([bubble("That week didn't load.")], [['Try again', true]]);
+      stage.talk(false);
+    }
   }
-  await ask({ text: whatNow(wrote, told), choices: [[`Send ${name} back in`, true]] });
-  stage.phone.classList.remove('asking');
-  return { wrote, told };
 }
 
 /** Throws the old copy away before a new one is made. */
@@ -104,25 +116,28 @@ async function toss() {
   body.remove('print');
 }
 
-/** The week after you have answered: a live one if the first was live and the Sprite can do another. */
-async function secondWeek({ wrote, told }, live) {
+/** The week after you have answered: a live one if the first was live and the Sprite can do another. Gives the week, or nothing if it broke off. */
+async function secondWeek(answers, live) {
+  const waiting = live ? null : await weekFor(answers);
   await toss();
   stage.clean();
-  const id = live && await begin({ wrote, told }).catch(() => null);
+  const id = live && await begin(answers).catch(() => null);
   if (id) {
     stage.dated(Date.now(), true);
-    return stage.play(watch(id), { wrote, told });
+    const source = watch(id);
+    return await stage.play(source, answers) && source.week();
   }
   if (live) {
     stage.say("There's no room for another live week just now, so this one is from earlier.");
     await stage.wait(2400);
   }
-  stage.dated(second.started);
-  const act = (...types) => stage.play(replay(second, second.events.filter(({ type }) => types.includes(type))), { wrote, told });
-  await act('read', 'copied', 'gone', 'check', 'arrived');
-  await stage.lights(second.events.filter(({ type }) => type === 'lit'), ({ job, from }) => (wrote.includes(job) ? "If I'm away.txt" : from[0].note));
+  const week = waiting ?? await weekFor(answers);
+  stage.dated(week.started);
+  const act = (...types) => stage.play(replay(week, week.events.filter(({ type }) => types.includes(type))), week);
+  await act('read', 'written', 'copied', 'gone', 'check', 'arrived');
+  await stage.lights(week.events.filter(({ type }) => type === 'lit'));
   await act('over', 'bye');
-  return true;
+  return week;
 }
 
 /** The last words before you go: what you said you'd tell him yourself. */
@@ -143,8 +158,7 @@ async function start({ live = false } = {}) {
       $('#live-problem').textContent = error instanceof TypeError ? 'The live week could not start. The recorded one still works.' : error.message;
       return;
     }
-  }
-  for (const { audio, file } of [...(live ? [] : first.events), ...second.events]) if (audio) prepare(file);
+  } else ready(first);
   stage.slowly();
   stage.clean();
   stage.dated(live ? Date.now() : first.started, live);
@@ -152,22 +166,21 @@ async function start({ live = false } = {}) {
   document.body.dataset.scene = 'reading';
   stage.say(live ? 'Asking Box for your notes.' : '');
   scrollTo({ top: 0, behavior: 'smooth' });
-  if (!await stage.play(source)) return brokeOff();
+  const answers = { wrote: [], told: [] };
+  const fine = await stage.play(source, { stuck: async ({ job }) => didYouSay(await source.found(job), answers) });
+  if (!fine) return brokeOff();
   const week = source.week() ?? first;
-  printReceipt($('#receipt'), week);
-  body.remove('playing-week');
-  stage.slowly();
-  const dark = new Set([...document.querySelectorAll('.picture .window.dark')].map((window) => window.dataset.job));
-  const asked = week.questions.filter(({ job }) => dark.has(job));
-  let told = [];
-  if (asked.length) {
-    const answers = await questions(asked);
-    told = answers.told;
-    if (!await secondWeek(answers, live)) return brokeOff();
-    await stage.wait(700);
-    body.remove('playing-week');
+  printReceipt($('#receipt'), { ...week, jobs: first.jobs });
+  if (answers.wrote.length + answers.told.length) {
+    stage.talk(true);
+    await ask([bubble(whatNow(answers))], [[`Send ${name} back in`, true]]);
+    const after = await secondWeek(answers, live);
+    if (!after) return brokeOff();
+    printReceipt($('#receipt'), { ...week, jobs: first.jobs }, { told: answers.told, ...after });
   }
-  beforeYouGo(told);
+  await stage.wait(700);
+  body.remove('playing-week');
+  beforeYouGo(answers.told);
   await stage.leave();
 }
 
@@ -180,11 +193,8 @@ async function brokeOff() {
     $('#live-problem').textContent = 'That live week stopped early. The recorded one still works.';
     return;
   }
-  stage.phone.classList.add('asking');
-  stage.calls.hidden = true;
-  stage.chat.hidden = false;
-  await ask({ text: 'Sorry, that live week broke off. The recorded one always gets to Sunday.', choices: [['Watch the recorded week', true]] });
-  stage.phone.classList.remove('asking');
+  stage.talk(true);
+  await ask([bubble('Sorry, that live week broke off. The recorded one always gets to Sunday.')], [['Watch the recorded week', true]]);
   await toss();
   body.remove('with-phone');
   start();
@@ -207,6 +217,7 @@ const now = await status();
 if (now?.live.left > 0) $('#live').hidden = false;
 if (now?.notes.left > 0) {
   $('#yours').hidden = false;
+  $('#write').hidden = false;
   yourHouse($('#note'));
 } else {
   $('#next').textContent = 'See how it works';

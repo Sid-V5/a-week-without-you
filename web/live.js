@@ -1,14 +1,26 @@
-// A new practice week, watched as it happens.
+// Where a week's events come from: one that was recorded, or one that is going on now. Either way
+// next() hands them out one at a time, and found(job) waits for what the search came up with for a dark
+// window. That is asked for by itself because the search and Keith's week go on at the same time.
 
-/** Hands out a live week's events one at a time, waiting for the next when there is none yet. */
+const foundFor = (events, job) => events.find((event) => event.type === 'found' && event.job === job);
+
+/** A finished week. */
+export function replay(week, events = week.events) {
+  const left = events.filter(({ type }) => type !== 'found');
+  return { next: async () => left.shift(), found: async (job) => foundFor(week.events, job), week: () => week };
+}
+
+/** A new week, watched as it happens. */
 export function watch(id) {
   const heard = [];
   const left = [];
   const waiting = [];
+  let searches = [];
   let record;
   let over = false;
   const line = new EventSource(`api/live/${id}`);
-  const end = () => { over = true; line.close(); while (waiting.length) waiting.shift()(); };
+  const settle = () => { searches = searches.filter((settled) => !settled()); };
+  const end = () => { over = true; line.close(); while (waiting.length) waiting.shift()(); settle(); };
   line.onmessage = ({ data }) => {
     const event = JSON.parse(data);
     if (event.type === 'record') { // always the last one, even if the week failed
@@ -18,12 +30,21 @@ export function watch(id) {
     }
     if (event.audio) event.file = `api/live/${id}/${event.audio}`;
     heard.push(event);
-    if (waiting.length) waiting.shift()(event);
+    if (event.type === 'found') settle();
+    else if (waiting.length) waiting.shift()(event);
     else left.push(event);
   };
   line.onerror = () => { if (line.readyState === EventSource.CLOSED) end(); };
   return {
     next: () => (left.length ? Promise.resolve(left.shift()) : over ? Promise.resolve() : new Promise((ready) => waiting.push(ready))),
+    found: (job) => new Promise((ready) => {
+      searches.push(() => {
+        const event = foundFor(heard, job);
+        if (event || over) ready(event);
+        return Boolean(event || over);
+      });
+      settle();
+    }),
     /** The whole week, once it is over. */
     week: () => record && { ...record, events: heard },
   };

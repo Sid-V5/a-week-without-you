@@ -1,5 +1,5 @@
 // Draws the street and acts out a week, one event at a time.
-import { cutLine, folder, padlock, sticky, street, tag, you } from './art.js';
+import { cutLine, folder, padlock, sticky, street, tag, you, yourTag } from './art.js';
 import { beats, sounds, speak } from './sound.js';
 import { gist, inWords, marked, moment, seconds, startsBig } from './words.js';
 
@@ -7,6 +7,9 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const upright = matchMedia('(max-width: 760px), (max-width: 1100px) and (orientation: portrait)');
+const YOURS = 'what you told me'; // where an answer came from, when it wasn't in a note
+const FIRST = 'First, the same jobs with you still there.';
+const doors = { you: 'No you', internet: 'No internet', box: 'No Box', memory: 'No Pinecone' };
 
 export class Stage {
   constructor(week) {
@@ -21,8 +24,8 @@ export class Stage {
     this.typed = $('.typed');
     this.box = $('.box');
     $('.box-folder').innerHTML = folder;
+    this.wrote = [];
     this.told = [];
-    this.pace = 1;
     this.slowly();
     this.draw();
   }
@@ -82,8 +85,7 @@ export class Stage {
     $('.stamps').replaceChildren();
     $('.tape').classList.remove('on');
     this.calls.replaceChildren();
-    this.chat.hidden = true;
-    this.calls.hidden = false;
+    this.talk(false);
     this.body.remove('without', 'cutting', 'toss', 'leaving', 'gone', 'arriving');
     this.clock(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), new Date().toTimeString().slice(0, 5));
     this.weekday = undefined;
@@ -103,6 +105,21 @@ export class Stage {
     $('.box-label').replaceChildren(...lines.map((line) => make('span', '', line)));
   }
 
+  /** Your phone shows either Keith's calls or your agent talking to you. */
+  talk(on) {
+    this.phone.classList.toggle('asking', on);
+    this.calls.hidden = on;
+    this.chat.hidden = !on;
+    this.chat.replaceChildren();
+  }
+
+  /** Something new in the talk, which stays scrolled to the end. What has gone up fades out at the top. */
+  add(...parts) {
+    this.chat.append(...parts);
+    this.chat.scrollTop = this.chat.scrollHeight;
+    this.chat.classList.toggle('more', this.chat.scrollTop > 1);
+  }
+
   /** Your phone shows the real time until the practice week begins. */
   clock(day, time) {
     $('.phone-day').textContent = day;
@@ -118,30 +135,38 @@ export class Stage {
   }
 
   /**
-   * `source.next()` gives the next event, or undefined when the week is over. In the second week `told`
-   * lists the jobs you'll tell Keith about yourself, `wrote` the ones you saved a line for, and everything
-   * you've already seen goes faster. Gives false if the week stopped early.
+   * `source.next()` gives the next event, or undefined when the week is over. `stuck` is called after each
+   * of Keith's voicemails, and the week waits for it. In the second week `wrote` lists the jobs you saved a
+   * line for and `told` the ones you'll tell Keith about yourself, and everything you've already seen goes
+   * faster. Gives false if the week stopped early.
    */
-  async play(source, { wrote = [], told } = {}) {
+  async play(source, { wrote = [], told, stuck } = {}) {
     const quick = Boolean(told);
+    this.wrote = wrote;
     this.told = told ?? [];
-    this.pace = 1;
     let count = 0;
+    let known = false; // you've seen him do one, so only the surprising ones are shown in full from then on
+    let brief = false;
     let stopped;
     for (let event; (event = await source.next()); ) {
       switch (event.type) {
-        case 'read': await this.read(event, wrote.length, quick); break;
+        case 'read': await this.read(event, quick); break;
         case 'written': await this.written(event); break;
         case 'saved': this.say('Everything is saved. Now for the copy.'); break;
         case 'copied': await this.copied(event, quick); break;
         case 'offline': this.say("The copy can't reach the internet. Waking it up."); break;
+        case 'woke': if (!quick) this.say(FIRST); break;
+        case 'together': await this.together(event); break;
         case 'gone': await this.gone(event, quick); break;
         case 'check': await this.check(event, quick); break;
         case 'arrived': await this.arrived(quick); break;
-        case 'start': await this.start(this.job(event.job), quick); break;
-        case 'try': await this.tried(event, quick); break;
-        case 'lit': await this.lit(event, count++, quick); if (count > 1) this.pace = 0.6; break; // by now you know how it goes
-        case 'dark': await this.dark(event); count++; break;
+        case 'start': await this.start(this.job(event.job), quick, known); break;
+        case 'try':
+          brief = known && event.opens && event.left === 2 && event.from.length < 3; // right first time, and nothing to work out
+          if (!brief) await this.tried(event, quick);
+          break;
+        case 'lit': await this.lit(event, count++, quick, brief); known = !quick; break;
+        case 'dark': await this.dark(event); if (event.call) await stuck?.(event); count++; break;
         case 'over': await (quick ? this.total() : this.over(event)); break;
         case 'bye': await this.bye(event); break;
         case 'failed': this.hush(); this.wipe(); this.say(stopped = event.error); break;
@@ -153,22 +178,23 @@ export class Stage {
   }
 
   /** Your notes come out of your Box folder, one for each window. */
-  async read({ files }, added, quick) {
+  async read({ files }, quick) {
     if (!files) this.say("Box didn't answer, so these are the notes it read last.");
-    else if (quick) this.say(added ? 'Your notes again, and this time the new lines are in.' : 'Your notes again, just as they were.');
+    else if (quick) this.say(`The same ${inWords(files)} notes again, from your Box folder.`);
     else {
       this.say(`${startsBig(inWords(files))} notes, from your Box folder.`);
       this.label(`${files} notes`);
     }
-    if (!quick) await this.wait(450);
+    if (!quick) await this.wait(250);
     this.fly(Math.min(files ?? this.jobs.length, this.jobs.length), quick);
-    await this.wait(quick ? 1100 : 2000);
+    await this.wait(quick ? 1100 : 1500);
   }
 
-  /** In a live week, the lines you agreed to have just been saved in Box. */
-  async written({ file }) {
-    this.say(`Box has saved ${file}.`);
-    await this.wait(800);
+  /** The second time round, the lines you agreed to are in Box too. */
+  async written({ file, lines }) {
+    this.say(`And one more: ${file}, with your ${lines.length === 1 ? 'new line' : `${inWords(lines.length)} new lines`}.`);
+    this.sound('write');
+    await this.wait(1300);
   }
 
   fly(sheets, quick) {
@@ -209,14 +235,29 @@ export class Stage {
     this.move(sheet, [{ scale: 0.96 }, { scale: 1.05 }, { scale: 1 }], { duration: 700, easing: 'ease-out' });
     this.say(`Now there are two. The copy took ${seconds(event.took)} seconds.`);
     await sweep;
-    await this.wait(quick ? 150 : 1150);
+    await this.wait(quick ? 150 : 950);
+  }
+
+  /** The jobs with you still there. What you've told the agent counts as well as your notes, and it shows. */
+  async together({ lit, dark }) {
+    this.say(FIRST);
+    await this.wait(450);
+    for (const [i, { job, note }] of lit.entries()) {
+      const window = this.window(job);
+      $('.tag', window).innerHTML = note === YOURS ? yourTag : tag(note);
+      window.setAttribute('class', 'window done glad');
+      this.sound('tick', i);
+      await this.wait(105);
+    }
+    this.say(`With you there, it does ${lit.length} of ${lit.length + dark.length}.`);
+    await this.wait(1200);
   }
 
   /** You are cut out of the picture, and the house turns out to have been running on you. */
   async gone(event, quick) {
     const tape = $('.tape');
-    this.say('Deleting you from the copy.');
-    if (!this.fast && !calm) await this.cut(quick ? 600 : 1900);
+    this.say(quick ? 'Deleting you from the copy.' : 'Now the same again without you.');
+    if (!this.fast && !calm) await this.cut(quick ? 600 : 1400);
     this.body.remove('cutting');
     this.body.add('without');
     this.move($('.doll-cut'), [
@@ -227,11 +268,11 @@ export class Stage {
     tape.textContent = event.ran;
     tape.classList.add('on');
     this.sound('tape');
-    await this.wait(quick ? 150 : 700);
+    await this.wait(quick ? 150 : 450);
     for (const window of this.picture.querySelectorAll('.window')) window.setAttribute('class', 'window dark');
     this.sound('power');
-    this.say('Everything you ever told it is gone, and the lights with it.');
-    await this.wait(quick ? 250 : 1700);
+    this.say('Everything you ever told it is gone.');
+    await this.wait(quick ? 250 : 1350);
   }
 
   /** The scissors go round the line, and the dots appear behind them. */
@@ -261,16 +302,16 @@ export class Stage {
   async check(event, quick) {
     if (!event.refused) return;
     this.sound('stamp');
-    $('.stamps').append(make('span', 'stamp', event.what === 'internet' ? 'No internet' : 'No Box'));
-    this.say("The copy can't go online, and it can't open your Box.");
-    await this.wait(quick ? 160 : 800);
+    $('.stamps').append(make('span', 'stamp', doors[event.what]));
+    this.say('It tries every way back to you.');
+    await this.wait(quick ? 110 : 400);
   }
 
   async arrived(quick) {
-    const { name, who } = this.week.standin;
-    this.say(quick ? `${name} moves back in.` : `${name}, ${who}, moves in. He has your notes and nothing else.`);
+    const { name } = this.week.standin;
+    this.say(quick ? `${name} moves back in.` : `${name} moves in, with your notes and nothing else.`);
     const keith = $('.keith-arrives', this.picture);
-    const time = quick ? 900 : 1900;
+    const time = quick ? 900 : 1700;
     const steps = 9;
     const frames = Array.from({ length: steps + 1 }, (_, i) => ({ transform: `translate(${(keith.dataset.far * (i - steps)) / steps}px, ${i % 2 ? -9 : 0}px) rotate(${i % 2 ? 2 : -2}deg)` }));
     for (let i = 1; i < 7 && !this.fast; i++) setTimeout(() => this.sound('step'), (i * time) / steps);
@@ -284,7 +325,7 @@ export class Stage {
     await this.wait(260);
   }
 
-  async start(job, quick) {
+  async start(job, quick, known) {
     const { weekday, clock, date, part } = moment(job.at);
     this.wipe();
     if (weekday !== this.weekday) await this.newDay();
@@ -294,7 +335,7 @@ export class Stage {
     this.window(job.id).classList.add('busy');
     this.sound('pop');
     if (job.icon === 'bell') this.ring();
-    await this.wait((quick ? 320 : 850) * this.pace);
+    await this.wait(quick ? 320 : known ? 620 : 850);
   }
 
   /** The burglar alarm goes on until somebody does something about it. */
@@ -356,25 +397,25 @@ export class Stage {
     await this.wait(quick ? 60 : 220);
   }
 
-  async lit(event, count, quick) {
+  async lit(event, count, quick, brief) {
     const window = this.window(event.job);
     this.hush();
     this.lines.replaceChildren();
     this.light(window, event);
     window.classList.add('glad', 'busy');
     this.sound('note', count);
-    this.say(event.says);
-    await this.wait((quick ? 900 : 2000) * this.pace);
+    if (!brief) this.say(event.says);
+    await this.wait(brief ? 700 : quick ? 900 : 1900);
     window.classList.remove('busy', 'glad');
   }
 
   /** A light comes on. For what you told him yourself the curtains are drawn. */
-  light(window, { job, from }, note = from[0].note) {
+  light(window, { job, from }) {
     if (this.told.includes(job)) {
       window.setAttribute('class', 'window told');
       return;
     }
-    $('.tag', window).innerHTML = tag(note);
+    $('.tag', window).innerHTML = tag(from[0].note);
     window.setAttribute('class', 'window done');
   }
 
@@ -388,14 +429,14 @@ export class Stage {
     window.setAttribute('class', 'window dark stuck');
     paper.innerHTML = sticky(words ?? '?', Number(paper.dataset.tilt));
     this.sound('dark');
-    this.say(words ? `${event.stuck.note} says “${words}”` : 'Nothing in the notes about this one.');
+    this.say(words ? `${event.stuck.note} says “${words}”` : event.call ? 'Nothing in the notes about this one.' : 'Keith never answered about this one.');
     if (event.call) await this.missedCall(event, text);
     window.classList.remove('stuck');
     await this.wait(120);
   }
 
   async missedCall(event, words) {
-    await this.wait(550);
+    await this.wait(450);
     this.phone.classList.add('buzz');
     this.sound('buzz');
     const item = make('li', 'call playing');
@@ -409,7 +450,7 @@ export class Stage {
     text.append(...words);
     item.append(top, text);
     this.calls.prepend(item);
-    await this.wait(520);
+    await this.wait(450);
     this.phone.classList.remove('buzz');
     if (event.audio && !this.fast) {
       this.sound('beep');
@@ -419,25 +460,71 @@ export class Stage {
     item.classList.remove('playing');
   }
 
+  /**
+   * The copy never knew, but this is the home, and you're still here: did you ever say? Your phone shows the
+   * likeliest things you've said, each tried on the job's own lock.
+   */
+  async lookBack({ among, hits, line }, again) {
+    const pace = again ? 0.7 : 1;
+    this.wipe();
+    this.say(`At home, it searches the ${among} things you've told it, with Pinecone.`);
+    this.talk(true);
+    this.add(make('p', 'bubble', 'Did you ever tell me that?'));
+    await this.wait(800 * pace);
+    const right = hits.find(({ opens }) => opens);
+    const wrong = hits.filter((hit) => hit !== right);
+    for (const hit of wrong.slice(0, 2)) await this.tryOut(hit, pace);
+    if (wrong.length > 2) this.add(make('p', 'others', `And ${wrong.length - 2} more that didn't open it.`));
+    if (right) await this.tryOut(right, pace);
+    if (line) return;
+    this.add(make('p', 'bubble', 'No. You never told me either.'));
+    await this.wait(2200);
+  }
+
+  /** One thing you said, and what the lock makes of it. */
+  async tryOut({ on, said, tried, opens }, pace) {
+    const card = make('p', 'spoken');
+    const words = make('q', '');
+    const [from, to] = this.where(said, opens ?? tried[0]);
+    words.append('“', said.slice(0, from), make('mark', '', said.slice(from, to)), said.slice(to), '”');
+    card.append(make('small', '', `You, on ${moment(on).date}`), words);
+    card.insertAdjacentHTML('beforeend', padlock);
+    this.add(card);
+    this.sound('sheet');
+    await this.wait(950 * pace);
+    card.classList.add(opens ? 'open' : 'wrong');
+    this.sound(opens ? 'unlock' : 'wrong');
+    this.say(opens ? 'That opens the lock.' : `“${tried[0]}” doesn't open the lock.`);
+    await this.wait((opens ? 450 : 750) * pace);
+  }
+
+  /** Where in the line the thing it tried is. */
+  where(said, tried) {
+    const from = said.toLowerCase().indexOf(tried.toLowerCase());
+    return from < 0 ? [0, 0] : [from, from + tried.length];
+  }
+
   async over({ lit, dark }) {
     const all = lit + dark;
     this.wipe();
-    this.say(dark ? `${lit} of ${all}. The other ${inWords(dark)} ${dark === 1 ? 'was' : 'were'} only in your head.` : `${all} of ${all}. Every light is on.`);
-    await this.wait(dark ? 2600 : 900);
+    this.say(dark ? `Without you, ${lit} of ${all}. The other ${inWords(dark)} ${dark === 1 ? 'was' : 'were'} only in your head.` : `Without you, ${all} of ${all}. Every light is on.`);
+    await this.wait(dark ? 2400 : 1500);
   }
 
-  /** The end of the second week: how many lights are on, and what's left for you to do. */
+  /** The end of the second week: how many lights are on, and what did it. */
   async total() {
     const all = this.jobs.length;
     const stuck = this.picture.querySelectorAll('.window.dark').length;
     const { name } = this.week.standin;
-    let rest = 'Every light is on.';
-    if (this.told.length) rest = `${startsBig(inWords(this.told.length))} of those you'll tell ${name} yourself.`;
-    if (stuck) rest = `${name} still got stuck on ${inWords(stuck)}.`;
-    else this.sound('finish');
+    const few = (list, one, more) => `${inWords(list.length)} ${list.length === 1 ? one : more}`;
+    const did = [
+      this.wrote.length && `${few(this.wrote, 'line', 'lines')} in Box`,
+      this.told.length && `${few(this.told, 'thing', 'things')} you'll tell ${name} yourself`,
+    ].filter(Boolean).join(', and ');
+    if (!stuck) this.sound('finish');
     this.wipe();
-    this.say(`${all - stuck} of ${all}. ${rest}`);
-    await this.wait(2300);
+    this.say(`${all - stuck} of ${all}. ${stuck ? `${name} still got stuck on ${inWords(stuck)}.` : `${startsBig(did)}: that's the whole difference.`}`);
+    await this.wait(2800);
   }
 
   async bye(event) {
@@ -447,6 +534,7 @@ export class Stage {
 
   /** You said yes: the line goes up into your Box folder, and onto the window it was missing from. */
   async file(job, line, slip, count) {
+    this.say(`Saved in your Box folder: “${line}”`);
     const paper = $('.sticky', this.window(job));
     const [from, to] = [slip, $('svg', this.box)].map((element) => element.getBoundingClientRect());
     const flying = slip.cloneNode(true);
@@ -465,12 +553,17 @@ export class Stage {
     this.box.classList.add('full');
     this.label("If I'm away.txt", count === 1 ? '1 line' : `${count} lines`);
     this.move(this.box, [{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], { duration: 260 });
+    this.talk(false);
+    await this.wait(900);
   }
 
   /** You'll tell him this one yourself, so the curtains close and nothing is written down. */
-  keep(job) {
+  async keep(job) {
+    this.say(`That one stays between you and ${this.week.standin.name}.`);
     this.sound('pop');
     this.window(job).setAttribute('class', 'window dark told');
+    this.talk(false);
+    await this.wait(900);
   }
 
   /** Every light is on, so you can go. */
@@ -494,15 +587,15 @@ export class Stage {
     this.body.add('gone');
   }
 
-  /** The second week: the lights come on one by one, and the ten of them play a tune. `noteOf` names each note. */
-  async lights(events, noteOf) {
+  /** The second week: the lights come on one by one, and the ten of them play a tune. */
+  async lights(events) {
     const beat = 455;
     let i = 0;
     for (const event of events) {
       const window = this.window(event.job);
       const { weekday, clock, date } = moment(this.job(event.job).at);
       this.clock(`${weekday} ${date}`, clock);
-      this.light(window, event, noteOf(event));
+      this.light(window, event);
       window.classList.add('glad');
       this.sound('note', i);
       this.say(event.says);
