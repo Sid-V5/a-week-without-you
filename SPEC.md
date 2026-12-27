@@ -1,6 +1,6 @@
 # A Week Without You: how it is built
 
-**In two sentences.** You'd love a week off, but would your house survive it? This agent copies its whole Sprite, takes you out of the copy, and lives a week there on the notes you left in Box; a window goes dark for every job only you knew how to do.
+**In two sentences.** Could Keith, your brother-in-law, run your house from your notes? This agent copies its whole Sprite, deletes you from the copy, and leaves Keith there for a week with the notes from your Box folder; a window goes dark for every job only you knew how to do.
 
 This file is the contract between the parts.
 
@@ -9,7 +9,7 @@ This file is the contract between the parts.
 - Node 22 or newer, ES modules, **no packages at all**. Browser code is plain JavaScript, HTML, CSS and SVG with no build step.
 - Small and readable. Judges will read it. Short functions, plain names, comments only where the reason isn't obvious.
 - Words people see are plain British English: short sentences, no jargon, no exclamation marks from the program itself.
-- **Code decides, never the model.** A window lights only when a lock opens and a real line of the notes was given for it.
+- **A window lights only when a lock opens** and real lines of the notes back the answer up. The model only proposes.
 - **Never pretend.** Anything recorded says when it was recorded. Anything that ran against stand-ins for Fly.io, Box, Gemini or Deepgram is marked `"kind": "rehearsal"`, and the page says so.
 - No keys in files, logs, events or errors. Never.
 
@@ -18,7 +18,7 @@ This file is the contract between the parts.
 | Name | What it is |
 |---|---|
 | the home | The Sprite the agent lives on, named `a-week-without-you`, label `week` |
-| the copy | A fork of the home, named `without-you-XXXXXX`, alive for about two minutes |
+| the copy | A fork of the home, named `without-you-HHHH-XXXXXX`, alive for a few minutes. `HHHH` comes from the home's name, so two homes never clear away each other's copies |
 | you | The person. Also **a real Linux user called `you`** on the home. Everything the agent knows from you is in `/home/you` |
 | Keith | The stand-in: a Linux user made in the copy, an AI model that has only the notes |
 
@@ -33,6 +33,7 @@ The copy runs `userdel -r you`. That is the whole trick, so it has to be real.
   week.json                the jobs, with no answers
   locks.json               one lock per job. Mode 0600: Keith can't read it
   home.json                {"name":"a-week-without-you","model":"...","gateway":"...","gap":ms?}: no secrets
+  copy-name                the copy's name. At home it exists only while the disk is being saved
 /home/you/                 mode 0700
   told.jsonl               everything you told the agent: {"id","on","said"}
   answers.json             the answer to each job, and where you told it
@@ -40,7 +41,8 @@ The copy runs `userdel -r you`. That is the whole trick, so it has to be real.
   weeks/ID/week.json       each practice week as recorded (format below)
   weeks/ID/calls/JOB.mp3   the voicemails
 /run/week-home             marker in memory, made when the home starts. Memory isn't copied by a fork,
-                           so a copy never has it. Made by bin/start. take-you-out refuses to run where it exists
+                           so a copy never has it. Made by bin/start. take-you-out refuses to run where it exists,
+                           and where /house/copy-name is not the name it was called with
 ```
 
 Every path hangs off `WEEK_ROOT` (default `/`) so tests can use a folder.
@@ -64,9 +66,9 @@ Every path hangs off `WEEK_ROOT` (default `/`) so tests can use a folder.
 
 ## The answers: `answers.json` (only in `/home/you`)
 
-`{ JOB: {"answer":{KEY:VALUE}, "says":"what happens when it goes right", "told":"t3"?, "line":"what the agent would write in the notes"?} }`
+`{ JOB: {"answer":{KEY:VALUE}, "says":"what happens when it goes right", "told":"t3"?, "line":"what the agent would write in the notes"?, "inPerson":true?} }`
 
-`told` and `line` are there only for things you told the agent and never wrote down.
+`told` and `line` are there only for things you told the agent and never wrote down. `inPerson` marks the ones it wouldn't leave lying about, such as the code to the safe: there it suggests telling Keith yourself.
 
 ## Locks: `lib/locks.mjs`
 
@@ -88,7 +90,7 @@ For each job in order: ask the model once with all the notes, the job, its form,
 
 `{ "can": true|false, "answer": {KEY: VALUE}|null, "from": [{"note","quote"}], "call": "..."|null, "stuck": {"note","quote"}|null }`
 
-- `can` true: check every quote in `from` is really in that note (compare with spaces squashed and case ignored). No good quote: no go at the lock; he is told so, and the second time he has to ring. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again.
+- `can` true: keep the quotes in `from` that are really in that note (compare with spaces squashed and case ignored). If the answer is written in the notes, one of them must have it in. If it isn't, he worked it out, and needs at least two. Without that, no go at the lock; he is told so, and the second time he has to ring. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again.
 - `can` false, or no tries left, or still no good quote: **dark**, with Keith's voicemail `call` and the line that let him down, `stuck`. If `stuck` isn't really in the notes, drop it; never show an invented quote.
 - A model that fails or answers rubbish gets asked once more, then the job is dark with `"why":"no answer"` and no call. Never invent a call.
 
@@ -100,15 +102,17 @@ The copy prints one JSON object per line. The home adds its own, stamps every ev
 
 | type | fields |
 |---|---|
+| `read` | `files` (how many notes came from Box, or `null` if it couldn't be read), `skipped?` |
+| `written` | `file`, `lines`: what was saved in Box because you said so (public page only) |
 | `saved` | `id` (the week's own id), `took` |
 | `copied` | `name`, `took` |
-| `offline` | `took` (network rules are set while the copy is still asleep, so it has never been online) |
+| `offline` | `took` (network rules set, services and automations removed, all while the copy is still asleep) |
 | `woke` | `took` |
 | `gone` | `user:"you"`, `files`, `bytes`, `ran:"userdel -r you"` (sent only after `id you` fails) |
 | `check` | `what:"internet"\|"box"`, `refused:true\|false`, `got` (the real error or reason, shortened) |
 | `arrived` | `user:"keith"` |
 | `start` | `job` |
-| `try` | `job`, `answer`, `opens`, `left` |
+| `try` | `job`, `from:[{note,quote}]`, `answer`, `opens`, `left` |
 | `lit` | `job`, `says`, `from:[{note,quote}]` |
 | `dark` | `job`, `why:"called"\|"locked out"\|"no answer"`, `call`, `stuck:{note,quote}?`, `audio:"calls/wifi.mp3"?`, `seconds?` |
 | `over` | `lit`, `dark` (the copy also sends `asked`, which goes in the recorded week) |
@@ -116,24 +120,30 @@ The copy prints one JSON object per line. The home adds its own, stamps every ev
 | `destroyed` | `name`, `took` |
 | `failed` | `step`, `error` (plain words, no secrets) |
 
+They come in this order. Between `arrived` and `over`, each job has a `start`, any number of `try`, and then a `lit` or a `dark`.
+
 ## A recorded week: `week.json` in `weeks/ID/`
 
-`{ "id", "kind":"real"|"rehearsal", "started", "ended", "home", "copy", "model", "voice", "asked": number of model calls, "standin", "jobs", "wrote": [JOB...], "events": [...], "questions": [...] }`
+`{ "id", "kind":"real"|"rehearsal", "started", "ended", "home", "copy", "model", "voice", "asked": number of model calls, "standin", "jobs", "wrote": [JOB...], "told": [JOB...], "events": [...], "questions": [...] }`
 
-`wrote` lists the jobs whose `line` was added to the notes for this week. `questions` is worked out at home afterwards, one per dark job that you did tell the agent about: `{ "job", "on", "said", "line" }`.
+`wrote` lists the jobs whose `line` you let the agent write down before this week, and `told` the ones you said you'd tell Keith yourself. `questions` is worked out at home afterwards, one per dark job that you did tell the agent about: `{ "job", "on", "said", "line", "inPerson"? }`.
+
+The two weeks in `web/recorded/` are what the public page plays when nobody asks for a live one.
 
 ## Running a practice week: `lib/practice.mjs`
 
-`practise({ paths, sprites, voice, wrote=[], emit, copyName, longest }) → recorded week`, also when the week failed: look for a `failed` event. `tidyUp({ sprites })` destroys left-over copies. `bin/practise.mjs [JOB...]` runs one week from a command line, as `you`. `bin/start PROGRAM`, as root, is how a service starts `server.mjs` or `desk.mjs`: it makes the marker, tidies up and becomes `you`.
+`practise({ paths, sprites, voice, box, before, wrote=[], told=[], emit, copyName, longest }) → recorded week`, also when the week failed: look for a `failed` event. Only one can run at a time on a home (`lib/turn.mjs`). `tidyUp({ sprites, home })` destroys copies that a stopped week left behind. `bin/practise.mjs [JOB...] [--told JOB]...` runs one week from a command line, as `you`. `bin/start PROGRAM`, as root, is how a service starts `server.mjs` or `desk.mjs`: it makes the marker, tidies up and becomes `you`.
 
-1. Lock the jobs up with fresh salts. If `wrote` names jobs, their lines go in the copy's notes as `If I'm away.txt`.
-2. Save (checkpoint) the home, fork it, and while the copy is still asleep: remove its services and its automations, then set its network rules to deny everything. (Fly.io doesn't let the `http` service be deleted, so it stays with nothing to run.)
-3. `exec` as root: `/opt/week/bin/take-you-out COPY_NAME`. It refuses if `/run/week-home` exists or the name is the home's. It stops anything of yours, counts and deletes with `userdel -r you`, checks `id you` fails, gives `/house` to root, removes every part of the program Keith doesn't need (the rest holds past weeks and the made-up house's answers), makes the user `keith`, and allows him one thing through sudo: `/opt/week/bin/try`.
-4. As `keith`: `node /opt/week/bin/live.mjs`, through `runuser`, because Fly.io's `exec` may only know users that are in the image. It stops the week if the internet or Box is not refused, passing its lines on as they come.
-5. For each `dark` with a call, and for `bye`, make the voicemail at home before passing the event on.
-6. **Always** destroy the copy, whatever happened, then delete the checkpoint. When the home starts it also destroys any left-over `without-you-*` older than 15 minutes.
+1. Destroy anything an earlier week left behind. Read the notes again from Box (`before`).
+2. Lock the jobs up with fresh salts.
+3. Write the copy's name on the disk, save (checkpoint) the home, wipe the name again, and fork the save. While the copy is still asleep: set its network rules to refuse everything, then remove its services and its automations. (Fly.io doesn't let the `http` service be deleted, so it stays with nothing to run, and `bin/start` won't start anything on a disk that has a copy's name on it.)
+4. `exec` as root: `/opt/week/bin/take-you-out COPY_NAME`. It refuses if `/run/week-home` exists, if the name isn't the one on this disk, or if it is the home's. It stops anything of yours, gives `/house` to root, counts and deletes with `userdel -r you`, checks that `id you` fails and `/home/you` is gone, removes every part of the program Keith doesn't need (the rest holds past weeks and the made-up house's answers), makes the user `keith`, and allows him one thing through sudo: `/opt/week/bin/try`.
+5. Add to the copy's notes what you decided. A line you wanted written down goes in `If I'm away.txt`, unless Box already has it. A line you'd rather say goes in `Told in person.txt`, which is only ever written in a copy.
+6. As `keith`: `node /opt/week/bin/live.mjs`, through `runuser`, because Fly.io's `exec` may only know users that are in the image. It knocks on the internet and on Box, and the week stops if either one answers. Its lines are passed on as they come.
+7. For each `dark` with a call, and for `bye`, make the voicemail at home before passing the event on. One that takes longer than 15 seconds is left as text.
+8. **Always** destroy the copy, whatever happened, then delete the checkpoint.
 
-The whole thing must finish inside five minutes.
+The whole thing must finish inside four and a half minutes.
 
 ## Talking to Fly.io: `lib/sprites.mjs`
 
@@ -151,14 +161,14 @@ Header `Sprites-Api-Version: 2026-12-01`. Slow calls answer 200 and then one JSO
 
 | Connector | Used by | Who may use it |
 |---|---|---|
-| Box | the home reads the notes folder and writes one file of its own, `If I'm away.txt` | Sprites whose name starts `a-week-without-you` |
+| Box | the home reads the notes folder and writes two files of its own, `If I'm away.txt` and `How the practice went.txt` | Sprites whose name starts `a-week-without-you` |
 | Google Gemini | Keith in the copy, and the agent at home | Sprites with the label `week` |
 | Deepgram | the home makes Keith's voicemails | Sprites whose name starts `a-week-without-you` |
 | Fly.io's own API (custom) | the home copies itself | Sprites whose name starts `a-week-without-you` |
 
 - `lib/think.mjs`: `createThinker({base, headers, model, gap}) → think({system, prompt, schema, max}) → object`. Gemini `generateContent` with a JSON schema. Keeps to 15 calls a minute, waits and retries on 429 and 5xx, counts calls.
 - `lib/voice.mjs`: `createVoice({base, headers, voice}) → speak(text) → {mp3, seconds}`. Deepgram text to speech.
-- `lib/box.mjs`: `createBox({base}) → {list(folder), read(file), write(folder, name, text)}`. Upload goes to `upload/files/content` with `attributes` before `file`; a new version of an existing file to `upload/files/ID/content`.
+- `lib/box.mjs`: `createBox({base}) → {list(folder), read(file), write(folder, name, text)}`. Upload goes to `upload/files/content` with `attributes` before `file`; a new version of an existing file to `upload/files/ID/content`, with `if-match`, so that an edit made a moment ago is never lost.
 
 ## The public page: `server.mjs`, service `http`, port 8080
 
@@ -168,16 +178,16 @@ Serves `web/` and:
 |---|---|
 | `GET /api/status` | `{ live: {left, running: ID\|null}, notes: {left} }` |
 | `GET /recorded/first/week.json`, `/recorded/second/week.json` and their `calls/*.mp3` | the two recorded weeks (files under `web/recorded/`, so the page also works as plain files with no server) |
-| `POST /api/live {"wrote":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote}`, or `429 {left:0}` |
+| `POST /api/live {"wrote":[],"told":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote, told}`, or `429 {left:0}` |
 | `GET /api/live/ID` | server-sent events: everything so far, then live. The last one is `record`: `{kind, started, ended, model, asked, wrote, questions}` |
 | `GET /api/live/ID/calls/JOB.mp3` | a voicemail |
 | `POST /api/note {"task","note"}` | Keith has one go at a visitor's own note: `{can, answer, call, stuck}`. Nothing is saved |
 
-Limits: one live week at a time, 20 a day, 120 notes a day, note at most 600 characters. The public page only ever shows the made-up house.
+Limits: one live week at a time, 20 a day and 4 for each visitor, 120 notes a day and 25 for each visitor, a note at most 600 characters. The public page only ever shows the made-up house: if anything on the disk or in the Box folder differs from what is in `demo/`, no live week starts.
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 
-Fly.io keeps this address private to you. You tell the agent things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Yes** writes the line to `If I'm away.txt` in Box. **No** leaves the window dark on purpose.
+Fly.io keeps this address private to you. You tell the agent things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing: in later practices Keith hears that line in the copy, and the report says which windows are lit only because you'll tell him.
 
 After each practice it writes `How the practice went.txt` in the same Box folder: how many windows were lit, where Keith got stuck and why, and how many of the answers it was once told. It never repeats an answer there, and it never gives that file to Keith.
 

@@ -85,7 +85,10 @@ function offerSlip({ id, job, entry, source }) {
   return slip;
 }
 
-/** The house as it stands: windows from the last practice, or from the one going on now. */
+/**
+ * The house as it stands: windows from the last practice, or from the one going on now.
+ * Before the first practice every light is on. After that, a job Keith hasn't come to yet is dark, with nothing on it.
+ */
 function drawHouse(jobs, windows) {
   const place = byId('house');
   const plan = JSON.stringify([jobs.map(({ id }) => id), upright.matches]);
@@ -95,9 +98,9 @@ function drawHouse(jobs, windows) {
     place.innerHTML = `<svg class="street" viewBox="0 0 ${art.width} ${art.height}" role="img" aria-label="Your house, with a window for each job">${art.svg}</svg>`;
   }
   for (const window of place.querySelectorAll('.window')) {
-    const { state = 'lit', note } = windows[window.dataset.job] ?? {};
-    window.setAttribute('class', `window ${{ lit: 'done', told: 'told', dark: 'dark', busy: 'dark busy' }[state]}`);
-    if (note) window.querySelector('.tag').innerHTML = tag(note); // art.js escapes it
+    const { state, note } = windows?.[window.dataset.job] ?? { state: windows ? 'waiting' : 'home' };
+    window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'told', waiting: 'dark', dark: 'dark', busy: 'dark busy' }[state]}`);
+    window.querySelector('.tag').innerHTML = note ? tag(note) : ''; // art.js escapes it
   }
 }
 
@@ -137,7 +140,7 @@ async function refresh() {
   const off = [!state.connected.think && 'Gemini', !state.connected.box && 'Box', !state.connected.sprites && 'Fly.io'].filter(Boolean);
   byId('unplugged').textContent = off.length ? `Not connected: ${off.join(', ')}.` : '';
   byId('last').textContent = lastWords(state.last);
-  drawHouse(state.jobs, state.practice.running ? state.practice.windows : state.last?.windows ?? {});
+  drawHouse(state.jobs, state.practice.running ? state.practice.windows : state.last?.windows);
   for (const [name, list, draw] of [['question', state.questions, questionSlip], ['offer', state.offers, offerSlip]]) {
     byId(`${name}s`).hidden = !list.length;
     byId(`${name}-list`).replaceChildren(...list.map(draw));

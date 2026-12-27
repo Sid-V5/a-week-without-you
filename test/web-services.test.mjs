@@ -1,11 +1,15 @@
 // The gateway, Gemini, Deepgram and Box, each against a stand-in on this machine.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { promisify } from 'node:util';
 import { createBox } from '../lib/box.mjs';
 import { find, readList } from '../lib/connectors.mjs';
 import { createThinker } from '../lib/think.mjs';
 import { createVoice, mp3Seconds } from '../lib/voice.mjs';
-import { fake, fakeBox, mp3, says } from './web-fakes.mjs';
+import { DEMO, fake, fakeBox, folder, mp3, says } from './web-fakes.mjs';
 
 const LIST = {
   connections: [
@@ -196,4 +200,24 @@ test('box: refusals and huge files are errors', async (t) => {
   const huge = await fake(t, () => ({ body: 'x'.repeat(300 * 1024) }));
   await assert.rejects(createBox({ base: huge.url }).read('1'), { status: 'too big' });
   await assert.rejects(createBox({ base: 'http://127.0.0.1:9', tries: 1 }).list('77'), /no reply/);
+});
+
+test('fill-box: the made-up notes go in an empty folder, and never in one that is somebody\'s own', async (t) => {
+  const { url: gate } = await fake(t, () => ({ body: { connections: [{ provider: 'box', id: 'b', gateway_base_url: address }] } }));
+  let address;
+  const fill = async (box) => {
+    address = box.url;
+    const env = { ...process.env, WEEK_GATEWAY: gate, WEEK_BOX_FOLDER: '77', WEEK_ROOT: await folder(t) };
+    return promisify(execFile)(process.execPath, [join(DEMO, '../bin/fill-box.mjs')], { env });
+  };
+  const empty = await fakeBox(t);
+  assert.match((await fill(empty)).stdout, /all 10 notes. 10 of them are new/);
+  assert.equal(empty.text('bins.txt'), await readFile(join(DEMO, 'notes/bins.txt'), 'utf8'));
+  assert.match((await fill(empty)).stdout, /all 10 notes. 0 of them are new/);
+  assert.equal(empty.uploads.length, 10);
+  for (const files of [{ 'bins.txt': 'our own bins' }, { 'diary.txt': 'private' }]) {
+    const own = await fakeBox(t, files);
+    await assert.rejects(fill(own), /nothing was put there/);
+    assert.equal(own.uploads.length, 0);
+  }
 });
