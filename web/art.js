@@ -88,6 +88,14 @@ export function sticky(words, tilt, fresh = false) {
     ${lines.map((line, i) => `<text class="hand" y="${top + i * size * 1.02}" text-anchor="middle" font-size="${size}" fill="${ink.ink}">${safeText(line)}</text>`).join('')}</g>`;
 }
 
+/** Your Box folder, with a few notes looking out of it. The last sheet is the one the agent adds. */
+export const folder = `<svg viewBox="0 0 132 108" role="img" aria-label="Your Box folder"><path d="M6 28q0-8 8-8h28l12 11h64q8 0 8 8v56H6z" fill="#17498c"/>
+  <path d="M20 14h44v56H20z" fill="#dfe8f7" transform="rotate(-5 42 42)"/><path d="M62 10h44v60H62z" fill="${ink.note}" transform="rotate(4 84 40)"/><path d="M40 6h46v64H40z" fill="#fff"/><path d="M48 16h30M48 23h24" stroke="#a9bcd9" stroke-width="3" stroke-linecap="round"/>
+  <g class="new-sheet"><path d="M24 0h84v60H24z" fill="#fff" stroke="#a9bcd9" stroke-width="1.5"/><text x="66" y="17" text-anchor="middle" font-size="12.5" fill="${ink.ink}">If I'm away.txt</text><path d="M34 25h58" stroke="#a9bcd9" stroke-width="3" stroke-linecap="round"/></g>
+  <path d="M2 48q0-8 8-8h112q8 0 8 8l-4 48q-1 8-9 8H15q-8 0-9-8z" fill="#2d6fc4"/><text x="66" y="84" text-anchor="middle" font-size="32" fill="#fff" class="box-name">Box</text></svg>`;
+
+export const padlock = `<svg class="padlock" viewBox="0 0 26 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path class="shut" d="M7 16V9a6 6 0 0 1 12 0v7"/><path class="undone" d="M7 16V7a6 6 0 0 1 12 0v1.5"/></g><rect x="2" y="14" width="22" height="16" rx="3" fill="currentColor"/></svg>`;
+
 // The stand-in's head, seen in whichever window he is busy with.
 const keithHead = `<path d="M-34 62q0-34 34-34t34 34v20h-68z" fill="#4d7a3a"/><path d="M-9 26h18v12q-9 8-18 0z" fill="#d99f7a"/>
   <ellipse cy="4" rx="25" ry="28" fill="#e9b592"/><path d="M-25 2q-7-1-6 9t9 8M25 2q7-1 6 9t-9 8" fill="#e9b592"/>
@@ -95,6 +103,9 @@ const keithHead = `<path d="M-34 62q0-34 34-34t34 34v20h-68z" fill="#4d7a3a"/><p
   <circle cx="-10" cy="3" r="8.5" fill="#fff" stroke="#2a2340" stroke-width="2.6"/><circle cx="10" cy="3" r="8.5" fill="#fff" stroke="#2a2340" stroke-width="2.6"/><path d="M-1.5 2h3" stroke="#2a2340" stroke-width="2.6"/>
   <g class="keith-eyes"><circle cx="-9" cy="4" r="2.7" fill="#2a2340"/><circle cx="11" cy="4" r="2.7" fill="#2a2340"/></g>
   <path d="M-14 20q6-8 14-3 8-5 14 3-7 5-14 1-7 4-14-1z" fill="#b5562a"/>`;
+
+/** Keith, as you first meet him. */
+export const face = `<svg viewBox="-46 -44 92 92" role="img" aria-label="Keith"><clipPath id="round"><circle r="44"/></clipPath><circle r="44" fill="#56639f"/><g clip-path="url(#round)"><g transform="translate(0 2)">${keithHead}</g></g></svg>`;
 
 export const suitcase = `<path d="M-14-62v-10q0-7 7-7h14q7 0 7 7v10" fill="none" stroke="#5b3417" stroke-width="6"/><rect x="-38" y="-62" width="76" height="58" rx="8" fill="#b8702c"/><path d="M-22-62v58M22-62v58" stroke="#8c4d17" stroke-width="7"/><path d="M-6-44l12 12M6-44l-12 12" stroke="${ink.lampPale}" stroke-width="5" stroke-linecap="round"/>`;
 
@@ -222,7 +233,7 @@ export function street(jobs, columns) {
     <path d="M-3000 ${ground + 30}H-600Q-260 ${ground + 26} 0 ${ground + 6}Q${width * 0.18} ${ground - 16} ${width * 0.36} ${ground + 6}T${width * 0.8} ${ground + 4}T${width + 260} ${ground + 12}T${width + 3000} ${ground + 30}V${height + 2200}H-3000z" fill="${ink.snow}"/>
     <g transform="translate(${person[0]} ${person[1]}) scale(${person[2]})">
       <g class="hole"><path d="${cutLine}" fill="#1a2350"/><path d="${cutLine}" fill="none" stroke="#fff" stroke-width="4.5" stroke-dasharray="11 8" mask="url(#cut)"/></g>
-      <g class="you-walk"><g class="you"><ellipse rx="70" ry="9" fill="#9fb6d6" opacity=".55"/>${you}</g><g class="your-case" transform="translate(-92 0)">${suitcase}</g></g>
+      <g class="you-walk"><g class="you"><ellipse rx="70" ry="9" fill="#9fb6d6" opacity=".55"/>${you}<text class="hand" y="36" text-anchor="middle" font-size="30" fill="${ink.ink}">you</text></g><g class="your-case" transform="translate(-92 0)">${suitcase}</g></g>
       <g class="scissors">${scissors}</g>
     </g>
     <g clip-path="url(#outside)"><g transform="translate(${goesIn} ${person[1] + 2})"><g class="keith-arrives" data-far="${goesIn + 110}"><g transform="scale(${person[2] * 0.96})">${keith}</g></g></g></g>` };

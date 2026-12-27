@@ -14,8 +14,8 @@ export async function demoFiles() {
   return new Map((await readNotes(join(PROGRAM, 'demo', 'notes'))).map(({ name, text }) => [name, text]));
 }
 
-/** `gap` is the wait between calls to the model. A scripted one needs none. */
-export async function moveIn(fly, { gap = 0, services = false } = {}) {
+/** With the script instead of a model there is no need to wait between calls, and the record says it was a script. */
+export async function moveIn(fly, { scripted = true, services = false } = {}) {
   async function call(method, path, content) {
     const bytes = Buffer.isBuffer(content);
     const reply = await fetch(fly.base + path, {
@@ -31,7 +31,9 @@ export async function moveIn(fly, { gap = 0, services = false } = {}) {
   await call('POST', '/sprites', { name: HOME, labels: ['week'] });
   await call('PUT', `/sprites/${HOME}/fs/write?path=/tmp/week.tgz`, execFileSync('tar', ['-cz', '-C', PROGRAM, '.'], { maxBuffer: 2 ** 26 }));
   await asRoot('mkdir -p /opt/week && tar -xzf /tmp/week.tgz -C /opt/week && rm /tmp/week.tgz && /opt/week/bin/install --demo --box 1');
-  await asRoot('node -e \'const f = "/house/home.json", h = require(f); h.gap = +process.argv[1]; fs.writeFileSync(f, JSON.stringify(h))\' "$1"', String(gap));
+  if (scripted) {
+    await asRoot('node -e \'const f = "/house/home.json"; fs.writeFileSync(f, JSON.stringify({ ...require(f), gap: 0, model: "a-script-not-a-model" }))\'');
+  }
   if (services) {
     const service = (program, port) => ({
       process: { argv: ['sudo', '/opt/week/bin/start', program] }, endpoint: { port, protocol: 'http' }, restart: 'always',

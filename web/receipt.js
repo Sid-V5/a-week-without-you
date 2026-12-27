@@ -6,10 +6,11 @@ const size = (bytes) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Ma
 
 function lines(week) {
   const of = (type) => week.events.filter((event) => event.type === type);
-  const [saved, copied, offline, woke, gone, over, destroyed] = ['saved', 'copied', 'offline', 'woke', 'gone', 'over', 'destroyed'].map((type) => of(type)[0]);
+  const [read, saved, copied, offline, woke, gone, over, destroyed] = ['read', 'saved', 'copied', 'offline', 'woke', 'gone', 'over', 'destroyed'].map((type) => of(type)[0]);
   const time = (event) => event && `${seconds(event.took)} s`;
   const wrong = of('try').filter(({ opens }) => !opens).length;
   return [
+    read?.files && ['Read your notes in Box', `${read.files} files`],
     saved && ['Saved its own disk', time(saved)],
     copied && ['Copied the whole computer', time(copied), copied.name],
     offline && ['Cut the copy off, still asleep', time(offline)],

@@ -30,7 +30,7 @@ const JOBS = [
   {
     when: /wifi|router/i,
     find: (notes) => look(notes, /wifi password: *(\S+)/i),
-    stuck: /(?<=^wifi: ).*/i, need: 'What is the wifi password?',
+    stuck: /(?<=^wifi: ).*/i, need: "I don't. What is the wifi password?",
   },
   {
     when: /which colou?r bin/i,
@@ -45,10 +45,10 @@ const JOBS = [
   {
     when: /what number do you dial/i,
     find: (notes) => look(notes, /\bDave\b.*?(0\d[\d ]{8,}\d)/),
-    stuck: /just ring \w+|a \w+ job/i, need: 'Who is Dave, and what is his number?',
+    stuck: /just ring \w+|a \w+ job/i, need: 'Which Dave? What is his number?',
   },
   { when: /how many tablets/i, find: (notes) => look(notes, /^(half|one|two|\d+) (?:a )?tablets?.*morning/i), stuck: /tablet/i, need: 'How many does she have?' },
-  { when: /collection word/i, find: (notes) => look(notes, /collection word: *(\w+)/i), stuck: /you have it/i, need: 'What is the word?' },
+  { when: /collection word/i, find: (notes) => look(notes, /collection word: *(\w+)/i), stuck: /you have it/i, need: "I don't have it. What is the word?" },
   {
     when: /alarm/i,
     find(notes) {
@@ -80,7 +80,7 @@ const JOBS = [
     },
     stuck: /insur|policy/i, need: 'What is the policy number?',
   },
-  { when: /safe/i, find: (notes) => look(notes, /^safe: *(\d+)/i), stuck: /(?<=^safe: ).*/i, need: 'Which numbers?' },
+  { when: /safe/i, find: (notes) => look(notes, /^safe: *(\d+)/i), stuck: /(?<=^safe: ).*/i, need: 'Usual for whom? Which numbers?' },
 ];
 
 const line = ({ note, quote }) => ({ note, quote });
@@ -94,7 +94,8 @@ function answerTo(prompt) {
 
   const stuck = rule && look(notes, rule.stuck);
   if (stuck) [stuck.quote] = stuck.found;
-  const hello = /you rang: /.test(prompt) ? 'Me again.' : "It's Keith.";
+  const calls = prompt.match(/you rang: /g)?.length ?? 0;
+  const hello = ["It's Keith.", 'Keith again.', "Me again, I'm afraid."][calls] ?? 'Sorry. Still me.';
   const says = stuck ? `The note says '${stuck.quote}'.` : "The notes don't mention this.";
   return { from: [], stuck: stuck && line(stuck), can: false, answer: null, call: `${hello} ${says} ${rule?.need ?? 'What do I do?'}` };
 }

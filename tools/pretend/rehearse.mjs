@@ -45,7 +45,7 @@ function describe(e) {
 const began = Date.now();
 const fly = await startPretend({ files: await demoFiles(), realModel: base && { base, key } });
 try {
-  const sprites = await moveIn(fly, { gap: base ? 4100 : 0, services: options.stay });
+  const sprites = await moveIn(fly, { scripted: !base, services: options.stay });
   say(`The home is ready after ${((Date.now() - began) / 1000).toFixed(1)}s\n`);
 
   /** One week, run at home by the Linux user called you. Gives its folder in the home. */

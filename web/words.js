@@ -4,6 +4,10 @@ const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const numbers = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 export const inWords = (n) => numbers[n] ?? String(n);
+export const startsBig = (words) => words[0].toUpperCase() + words.slice(1);
+export const startsSmall = (words) => words[0].toLowerCase() + words.slice(1);
+/** "a, b and c" */
+export const listed = (things) => [things.slice(0, -1).join(', '), things.at(-1)].filter(Boolean).join(' and ');
 
 /** "2027-01-04T18:10" is the house's own clock, so it is read as written and never shifted. */
 export function moment(at) {
@@ -17,7 +21,7 @@ export function moment(at) {
 
 /** The words of the note that Keith repeats in his message, as they are written in the note. */
 function sharedWords(call, quote) {
-  const split = (text) => [...String(text).matchAll(/[\p{L}\p{N}'’]+/gu)].map((m) => ({ word: m[0].toLowerCase().replace('’', "'"), from: m.index, to: m.index + m[0].length }));
+  const split = (text) => [...String(text).matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)].map((m) => ({ word: m[0].toLowerCase().replace('’', "'"), from: m.index, to: m.index + m[0].length }));
   const said = split(call);
   const written = split(quote);
   let best = { length: 0 };
@@ -43,6 +47,31 @@ export function marked(call, quote) {
   const [from, to] = shared.call;
   const mark = Object.assign(document.createElement('mark'), { textContent: call.slice(from, to) });
   return { text: [call.slice(0, from), mark, call.slice(to)], note: shared.note };
+}
+
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Where the answer is in a line, or at least four letters of it in a row: "spring 2019" for "mj2019". Gives [from, to]. */
+function answerIn(line, answer) {
+  const whole = new RegExp(`(?<![\\p{L}\\p{N}])${answer === '0.5' ? '(?:half|½|0\\.5)' : escaped(answer)}(?![\\p{L}\\p{N}])`, 'iu').exec(line);
+  if (whole) return [whole.index, whole.index + whole[0].length];
+  for (let length = answer.length - 1; length > 3; length--) {
+    for (let i = 0; i + length <= answer.length; i++) {
+      const at = line.toLowerCase().indexOf(answer.slice(i, i + length).toLowerCase());
+      if (at >= 0) return [at, at + length];
+    }
+  }
+  return null;
+}
+
+/** The part of a line worth showing: all of it if it's short enough, or else the sentence with the answer in it. */
+export function gist(quote, answer, most = 75) {
+  let text = quote.trim();
+  if (text.length > most) {
+    const sentences = text.split(/(?<=[.!?])\s+/);
+    text = sentences.find((sentence) => answerIn(sentence, answer)) ?? sentences[0];
+  }
+  return { text, mark: answerIn(text, answer) };
 }
 
 export const seconds = (ms) => (ms / 1000).toFixed(1);

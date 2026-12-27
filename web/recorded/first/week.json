@@ -1,12 +1,12 @@
 {
- "id": "draft-first",
+ "id": "w20261227170516-b2c2",
  "kind": "rehearsal",
- "started": "2026-12-27T12:02:11.000Z",
- "ended": "2026-12-27T12:02:56.740Z",
+ "started": "2026-12-27T17:05:16.273Z",
+ "ended": "2026-12-27T17:05:20.139Z",
  "home": "a-week-without-you",
- "copy": "without-you-k3f9ax",
- "model": "draft",
- "voice": "draft",
+ "copy": "without-you-9180-546bc8",
+ "model": "a-script-not-a-model",
+ "voice": null,
  "asked": 10,
  "standin": {
   "name": "Keith",
@@ -166,91 +166,100 @@
   }
  ],
  "wrote": [],
+ "told": [],
  "events": [
   {
-   "at": 420,
+   "type": "read",
+   "files": 10,
+   "at": 333
+  },
+  {
    "type": "saved",
-   "id": "practice",
-   "took": 420
+   "id": "w20261227170516-b2c2",
+   "took": 325,
+   "at": 1446
   },
   {
-   "at": 1330,
    "type": "copied",
-   "name": "without-you-k3f9ax",
-   "took": 910
+   "name": "without-you-9180-546bc8",
+   "took": 74,
+   "at": 1521
   },
   {
-   "at": 1590,
    "type": "offline",
-   "took": 260
+   "took": 110,
+   "at": 1631
   },
   {
-   "at": 3490,
    "type": "woke",
-   "took": 1900
+   "took": 251,
+   "at": 1882
   },
   {
-   "at": 4190,
    "type": "gone",
    "user": "you",
-   "files": 214,
-   "bytes": 9123004,
-   "ran": "userdel -r you"
+   "files": 6,
+   "bytes": 7203,
+   "ran": "userdel -r you",
+   "at": 2088
   },
   {
-   "at": 4490,
-   "type": "arrived",
-   "user": "keith"
-  },
-  {
-   "at": 4610,
    "type": "check",
    "what": "internet",
    "refused": true,
-   "got": "Could not resolve host: example.com"
+   "got": "EAI_AGAIN",
+   "at": 2281
   },
   {
-   "at": 4700,
    "type": "check",
    "what": "box",
    "refused": true,
-   "got": "restricted: this Sprite is not in the access policy"
+   "got": "403 Box is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-546bc8.",
+   "at": 2335
   },
   {
-   "at": 5000,
+   "type": "arrived",
+   "user": "keith",
+   "at": 2335
+  },
+  {
    "type": "start",
-   "job": "wifi"
+   "job": "wifi",
+   "at": 2388
   },
   {
-   "at": 8900,
    "type": "dark",
    "job": "wifi",
    "why": "called",
-   "call": "It's Keith. The router wants a password. Your note says, you know this one! I do not know this one.",
+   "call": "It's Keith. The note says 'you know this one!'. I don't. What is the wifi password?",
    "stuck": {
     "note": "passwords.txt",
-    "quote": "Wifi: you know this one!"
+    "quote": "you know this one!"
    },
-   "audio": "calls/wifi.mp3",
-   "seconds": 6.9
+   "at": 2466
   },
   {
-   "at": 9200,
    "type": "start",
-   "job": "bins"
+   "job": "bins",
+   "at": 2466
   },
   {
-   "at": 12800,
    "type": "try",
    "job": "bins",
+   "from": [
+    {
+     "note": "bins.txt",
+     "quote": "Tue 5 Jan 2027 - recycling (blue)"
+    }
+   ],
    "answer": {
     "colour": "blue"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 2615
   },
   {
-   "at": 12820,
    "type": "lit",
    "job": "bins",
    "says": "Blue bin, out by the lamp post. The lorry takes it at ten to seven.",
@@ -259,169 +268,227 @@
      "note": "bins.txt",
      "quote": "Tue 5 Jan 2027 - recycling (blue)"
     }
-   ]
+   ],
+   "at": 2615
   },
   {
-   "at": 13120,
    "type": "start",
-   "job": "boiler"
+   "job": "boiler",
+   "at": 2615
   },
   {
-   "at": 16720,
    "type": "try",
    "job": "boiler",
+   "from": [
+    {
+     "note": "boiler.txt",
+     "quote": "Grey lever underneath, turn it slowly until the needle says 1.5. NOT past 2."
+    }
+   ],
    "answer": {
     "pressure": "1.5"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 2780
   },
   {
-   "at": 16740,
    "type": "lit",
    "job": "boiler",
    "says": "1.5 and holding. The radiators start to tick.",
    "from": [
     {
      "note": "boiler.txt",
-     "quote": "turn it slowly until the needle says 1.5"
+     "quote": "Grey lever underneath, turn it slowly until the needle says 1.5. NOT past 2."
     }
-   ]
+   ],
+   "at": 2780
   },
   {
-   "at": 17040,
    "type": "start",
-   "job": "engineer"
+   "job": "engineer",
+   "at": 2780
   },
   {
-   "at": 20940,
    "type": "dark",
    "job": "engineer",
    "why": "called",
-   "call": "Me again. The note says, just ring Dave. Who is Dave? There are three Daves in your phone book.",
+   "call": "Keith again. The note says 'just ring Dave'. Which Dave? What is his number?",
    "stuck": {
     "note": "READ ME FIRST.txt",
     "quote": "just ring Dave"
    },
-   "audio": "calls/engineer.mp3",
-   "seconds": 6.9
+   "at": 2861
   },
   {
-   "at": 21240,
    "type": "start",
-   "job": "tablet"
+   "job": "tablet",
+   "at": 2861
   },
   {
-   "at": 24840,
    "type": "try",
    "job": "tablet",
+   "from": [
+    {
+     "note": "Biscuit - vet.txt",
+     "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
+    }
+   ],
    "answer": {
-    "tablets": "0.5"
+    "tablets": "Half"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 3002
   },
   {
-   "at": 24860,
    "type": "lit",
    "job": "tablet",
    "says": "Half a tablet, in the wet food. She ate the lot and suspects nothing.",
    "from": [
     {
      "note": "Biscuit - vet.txt",
-     "quote": "Half a tablet each morning and half each evening"
+     "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
     }
-   ]
+   ],
+   "at": 3002
   },
   {
-   "at": 25160,
    "type": "start",
-   "job": "school"
+   "job": "school",
+   "at": 3002
   },
   {
-   "at": 29060,
    "type": "dark",
    "job": "school",
    "why": "called",
-   "call": "The school wants a collection word. Your note says, you have it. I don't have it. They're looking at me.",
+   "call": "Me again, I'm afraid. The note says 'You have it'. I don't have it. What is the word?",
    "stuck": {
     "note": "kids.txt",
-    "quote": "You have it."
+    "quote": "You have it"
    },
-   "audio": "calls/school.mp3",
-   "seconds": 6.6
+   "at": 3076
   },
   {
-   "at": 29360,
    "type": "start",
-   "job": "alarm"
+   "job": "alarm",
+   "at": 3076
   },
   {
-   "at": 32960,
    "type": "try",
    "job": "alarm",
+   "from": [
+    {
+     "note": "alarm.txt",
+     "quote": "The code is the year we moved in."
+    },
+    {
+     "note": "house papers.txt",
+     "quote": "Completion and keys: 14 August 2016."
+    }
+   ],
    "answer": {
     "code": "2016"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 3265
   },
   {
-   "at": 32980,
    "type": "lit",
    "job": "alarm",
    "says": "Silence. The light next door goes off again.",
    "from": [
     {
+     "note": "alarm.txt",
+     "quote": "The code is the year we moved in."
+    },
+    {
      "note": "house papers.txt",
      "quote": "Completion and keys: 14 August 2016."
     }
-   ]
+   ],
+   "at": 3265
   },
   {
-   "at": 33280,
    "type": "start",
-   "job": "photos"
+   "job": "photos",
+   "at": 3265
   },
   {
-   "at": 36880,
    "type": "try",
    "job": "photos",
+   "from": [
+    {
+     "note": "passwords.txt",
+     "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+    },
+    {
+     "note": "kids.txt",
+     "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+    },
+    {
+     "note": "kids.txt",
+     "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+    },
+    {
+     "note": "Biscuit - vet.txt",
+     "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
+    }
+   ],
    "answer": {
     "password": "mj2019"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 3457
   },
   {
-   "at": 36900,
    "type": "lit",
    "job": "photos",
    "says": "In. 212 photos, and one of them is Biscuit in a bobble hat.",
    "from": [
     {
      "note": "passwords.txt",
-     "quote": "kids' initials, oldest first, small letters, then the year Biscuit was born"
+     "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+    },
+    {
+     "note": "kids.txt",
+     "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+    },
+    {
+     "note": "kids.txt",
+     "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+    },
+    {
+     "note": "Biscuit - vet.txt",
+     "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
     }
-   ]
+   ],
+   "at": 3458
   },
   {
-   "at": 37200,
    "type": "start",
-   "job": "insurance"
+   "job": "insurance",
+   "at": 3458
   },
   {
-   "at": 40800,
    "type": "try",
    "job": "insurance",
+   "from": [
+    {
+     "note": "home insurance 2026.txt",
+     "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
+    }
+   ],
    "answer": {
     "policy": "HX-2026-90318"
    },
    "opens": true,
-   "left": 2
+   "left": 2,
+   "at": 3630
   },
   {
-   "at": 40820,
    "type": "lit",
    "job": "insurance",
    "says": "Claim opened. A plumber is on the way tonight.",
@@ -430,37 +497,36 @@
      "note": "home insurance 2026.txt",
      "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
     }
-   ]
+   ],
+   "at": 3630
   },
   {
-   "at": 41120,
    "type": "start",
-   "job": "safe"
+   "job": "safe",
+   "at": 3630
   },
   {
-   "at": 45020,
    "type": "dark",
    "job": "safe",
    "why": "called",
-   "call": "It's me. The usual four numbers, it says. Whose usual? I have two tries left and I'm not brave.",
+   "call": "Sorry. Still me. The note says 'the usual four numbers'. Usual for whom? Which numbers?",
    "stuck": {
     "note": "passwords.txt",
-    "quote": "Safe: the usual four numbers"
+    "quote": "the usual four numbers"
    },
-   "audio": "calls/safe.mp3",
-   "seconds": 6.8
+   "at": 3713
   },
   {
-   "at": 45100,
    "type": "over",
    "lit": 6,
-   "dark": 4
+   "dark": 4,
+   "at": 3713
   },
   {
-   "at": 45740,
    "type": "destroyed",
-   "name": "without-you-k3f9ax",
-   "took": 640
+   "name": "without-you-9180-546bc8",
+   "took": 153,
+   "at": 3866
   }
  ],
  "questions": [
@@ -480,13 +546,15 @@
    "job": "school",
    "on": "2026-06-11",
    "said": "collecting mia today, i can never remember the school word. it's PELICAN isn't it. yes it's pelican",
-   "line": "School collection word: PELICAN"
+   "line": "School collection word: PELICAN",
+   "inPerson": true
   },
   {
    "job": "safe",
    "on": "2026-08-23",
    "said": "passports are back in the safe. still 4471",
-   "line": "Safe: 4471"
+   "line": "Safe: 4471",
+   "inPerson": true
   }
  ]
 }

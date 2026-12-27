@@ -1,14 +1,21 @@
+import { face } from './art.js';
 import { begin, status, watch } from './live.js';
 import { printReceipt } from './receipt.js';
 import { snow } from './snow.js';
 import { prepare, setSound, sounds, wake } from './sound.js';
 import { Stage } from './stage.js';
-import { inWords, moment } from './words.js';
+import { inWords, listed, moment, startsBig, startsSmall } from './words.js';
 import { yourHouse } from './yours.js';
 
 const $ = (selector) => document.querySelector(selector);
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
 const body = document.body.classList;
+
+// A phone on its side is too low for the picture: let it show a wider page, smaller.
+const sideways = matchMedia('(orientation: landscape) and (pointer: coarse) and (max-device-height: 540px)');
+const fit = () => { $('meta[name="viewport"]').content = sideways.matches ? 'width=1280' : 'width=device-width, initial-scale=1'; };
+sideways.addEventListener('change', fit);
+fit();
 
 async function recorded(name) {
   const week = await (await fetch(`recorded/${name}/week.json`)).json();
@@ -17,8 +24,10 @@ async function recorded(name) {
 }
 
 const [first, second] = await Promise.all([recorded('first'), recorded('second')]);
+const { name } = first.standin;
 const stage = new Stage(first);
 stage.clean();
+$('#face').innerHTML = face;
 const day = new Date(first.started).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 $('#made').textContent = first.kind === 'real'
   ? `The family is made up. The copy is real: you'll see the one made on ${day}, with the voicemails it left.`
@@ -32,10 +41,10 @@ function replay(week, events = week.events) {
   return { next: async () => left.shift(), week: () => week };
 }
 
-/** The agent says something on your phone, with buttons if it needs an answer. */
-function ask({ text, quote, slip, choices }) {
+/** The agent says something on your phone, with buttons for the answer. The likely one comes first. */
+function ask({ text, quote, after = '', slip, choices }) {
   const bubble = make('p', 'bubble', text);
-  if (quote) bubble.append(' ', make('q', '', `“${quote}”`));
+  if (quote) bubble.append(' ', make('q', '', `“${quote}”`), after);
   const parts = [bubble];
   if (slip) parts.push(make('p', 'slip', slip));
   return new Promise((answer) => {
@@ -47,33 +56,43 @@ function ask({ text, quote, slip, choices }) {
       buttons.append(button);
     });
     parts.push(buttons);
-    $('.chat').replaceChildren(...parts);
+    const chat = $('.chat');
+    chat.replaceChildren(...parts);
+    chat.scrollTop = chat.scrollHeight;
     buttons.firstChild.focus({ preventScroll: true });
   });
 }
 
-/** Asks about each dark window that you did tell the agent about. Gives back the ones you keep to yourself. */
+function whatNow(wrote, told) {
+  const lines = (n) => `${inWords(n)} ${n === 1 ? 'line is' : 'lines are'}`;
+  if (!wrote.length) return `Then nothing gets written down. Shall we see how ${name} gets on once you've told him?`;
+  const saved = `${startsBig(lines(wrote.length))} in your Box folder now.`;
+  return told.length ? `${saved} The other ${told.length === 1 ? 'one is' : `${inWords(told.length)} are`} yours to tell him. Shall we see if it helps?` : `${saved} Shall we see if it helps?`;
+}
+
+/** Asks about each dark window that you did tell the agent about: save the line in Box, or tell Keith yourself? */
 async function questions(list) {
-  const kept = [];
+  const [wrote, told] = [[], []];
+  const [save, tell] = [['Save it to my Box folder', true], ["I'll tell him myself", false]];
   stage.phone.classList.add('asking');
   stage.calls.hidden = true;
   stage.chat.hidden = false;
-  for (const { job, on, said, line } of list) {
+  for (const { job, on, said, line, inPerson } of list) {
     const window = stage.window(job);
     window.classList.add('asked');
-    const title = stage.jobs.find(({ id }) => id === job).short;
-    const yes = await ask({ text: `About the ${title}. You told me on ${moment(on).date}:`, quote: said, slip: line, choices: [['Write it in the notes', true], ['Keep it to myself', false]] });
+    const yes = await ask({
+      text: `About the ${stage.job(job).short}. You told me on ${moment(on).date}:`, quote: said, slip: line,
+      after: inPerson ? " I wouldn't leave that one lying about." : '',
+      choices: inPerson ? [tell, ['Save it anyway', true]] : [save, tell],
+    });
     window.classList.remove('asked');
-    if (yes) { sounds.write(); stage.rewrite(job, line); } else { kept.push(job); sounds.pop(); stage.keep(job); }
+    (yes ? wrote : told).push(job);
+    if (yes) await stage.file(job, line, $('.chat .slip'), wrote.length);
+    else stage.keep(job);
   }
-  const sorted = list.length - kept.length;
-  const words = inWords(sorted);
-  await ask({
-    text: sorted ? `Done. ${sorted === list.length ? 'All of it is' : `${words[0].toUpperCase()}${words.slice(1)} of them ${sorted === 1 ? 'is' : 'are'}`} written down now. Shall we see if it helps?` : 'All right, my lips are sealed. Shall we see how it goes?',
-    choices: [['Send Keith back in', true]],
-  });
+  await ask({ text: whatNow(wrote, told), choices: [[`Send ${name} back in`, true]] });
   stage.phone.classList.remove('asking');
-  return kept;
+  return { wrote, told };
 }
 
 /** Throws the old copy away before a new one is made. */
@@ -86,28 +105,30 @@ async function toss() {
 }
 
 /** The week after you have answered: a live one if the first was live and the Sprite can do another. */
-async function secondWeek(kept, wrote, live) {
+async function secondWeek({ wrote, told }, live) {
   await toss();
-  stage.clean({ lights: false });
-  const id = live && await begin(wrote).catch(() => null);
+  stage.clean();
+  const id = live && await begin({ wrote, told }).catch(() => null);
   if (id) {
     stage.dated(Date.now(), true);
-    stage.say('Saving this computer once more.');
-    return stage.play(watch(id), { kept });
+    return stage.play(watch(id), { wrote, told });
   }
   if (live) {
     stage.say("There's no room for another live week just now, so this one is from earlier.");
     await stage.wait(2400);
   }
   stage.dated(second.started);
-  const opening = second.events.filter(({ type }) => ['copied', 'gone', 'check', 'arrived'].includes(type));
-  await stage.play(replay(second, opening), { kept });
-  const lit = second.events.filter(({ type }) => type === 'lit');
-  await stage.lights(lit, kept);
-  await stage.total(lit.map(({ job }) => job).filter((job) => !kept.includes(job)), kept);
-  const bye = second.events.find(({ type }) => type === 'bye');
-  if (bye && !kept.length) await stage.bye(bye);
+  const act = (...types) => stage.play(replay(second, second.events.filter(({ type }) => types.includes(type))), { wrote, told });
+  await act('read', 'copied', 'gone', 'check', 'arrived');
+  await stage.lights(second.events.filter(({ type }) => type === 'lit'), ({ job, from }) => (wrote.includes(job) ? "If I'm away.txt" : from[0].note));
+  await act('over', 'bye');
   return true;
+}
+
+/** The last words before you go: what you said you'd tell him yourself. */
+function beforeYouGo(told) {
+  const jobs = told.map((job) => startsSmall(stage.job(job).title));
+  $('#before-you-go').textContent = jobs.length ? `Before you go, tell ${name} how to ${listed(jobs)}.` : `${name} has everything he needs.`;
 }
 
 /** Runs a week from start to end. A live one is watched as it happens; the recorded one is replayed. */
@@ -123,12 +144,13 @@ async function start({ live = false } = {}) {
       return;
     }
   }
-  for (const { file } of [...(live ? [] : first.events), ...second.events]) if (file) prepare(file);
+  for (const { audio, file } of [...(live ? [] : first.events), ...second.events]) if (audio) prepare(file);
   stage.slowly();
   stage.clean();
   stage.dated(live ? Date.now() : first.started, live);
   body.add('playing-week');
-  if (live) stage.say('Saving this computer as it is right now.');
+  document.body.dataset.scene = 'reading';
+  stage.say(live ? 'Asking Box for your notes.' : '');
   scrollTo({ top: 0, behavior: 'smooth' });
   if (!await stage.play(source)) return brokeOff();
   const week = source.week() ?? first;
@@ -137,22 +159,25 @@ async function start({ live = false } = {}) {
   stage.slowly();
   const dark = new Set([...document.querySelectorAll('.picture .window.dark')].map((window) => window.dataset.job));
   const asked = week.questions.filter(({ job }) => dark.has(job));
+  let told = [];
   if (asked.length) {
-    const kept = await questions(asked);
-    const wrote = asked.map(({ job }) => job).filter((job) => !kept.includes(job));
-    if (!await secondWeek(kept, wrote, live)) return brokeOff();
+    const answers = await questions(asked);
+    told = answers.told;
+    if (!await secondWeek(answers, live)) return brokeOff();
     await stage.wait(700);
     body.remove('playing-week');
   }
+  beforeYouGo(told);
   await stage.leave();
 }
 
 /** A live week stopped early. The page has said so, and the recorded one is always there. */
 async function brokeOff() {
   body.remove('playing-week');
-  if (document.body.dataset.scene !== 'week') {
+  if (!body.contains('print')) {
+    document.body.dataset.scene = 'home';
+    body.remove('with-phone');
     $('#live-problem').textContent = 'That live week stopped early. The recorded one still works.';
-    stage.say('');
     return;
   }
   stage.phone.classList.add('asking');
@@ -161,6 +186,7 @@ async function brokeOff() {
   await ask({ text: 'Sorry, that live week broke off. The recorded one always gets to Sunday.', choices: [['Watch the recorded week', true]] });
   stage.phone.classList.remove('asking');
   await toss();
+  body.remove('with-phone');
   start();
 }
 
