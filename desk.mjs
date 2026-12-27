@@ -34,13 +34,13 @@ function actions(desk) {
 export function createDeskServer({ files, desk }) {
   const posts = actions(desk);
   return makeServer(async (req, res, path) => {
-    const site = req.headers['sec-fetch-site'];
-    if (site && site !== 'same-origin' && site !== 'none') throw new HttpError(403, 'Not from there.');
-
-    if (req.method === 'POST' && Object.hasOwn(posts, path)) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      // Opening the page is always fine: you may have just come from Fly.io's sign-in, which is another site.
+      const site = req.headers['sec-fetch-site'];
+      if (site && site !== 'same-origin' && site !== 'none') throw new HttpError(403, 'Not from there.');
+      if (req.method !== 'POST' || !Object.hasOwn(posts, path)) throw new HttpError(405, 'Not like that.');
       return sendJson(res, 200, await posts[path](await readBody(req, 8192)));
     }
-    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Not like that.');
     if (path === '/api/desk') return sendJson(res, 200, await desk.state());
     if (path === '/api/practise') return sendJson(res, 200, desk.progress());
     const entry = files.get(path);

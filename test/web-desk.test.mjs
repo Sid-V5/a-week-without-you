@@ -1,13 +1,15 @@
 // The private desk: telling, asking, new jobs, practising, and the questions afterwards.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDeskServer } from '../desk.mjs';
 import { createBox } from '../lib/box.mjs';
-import { checkOffer, createDesk, holds, REPORT, reportOf } from '../lib/desk.mjs';
+import { checkOffer, createDesk, reportOf } from '../lib/desk.mjs';
 import { readJson, readNotes, readTold } from '../lib/house.mjs';
+import { holds } from '../lib/locks.mjs';
+import { AWAY, REPORT } from '../lib/notes.mjs';
 import { createThinker } from '../lib/think.mjs';
 import { fileList } from '../server.mjs';
 import { DEMO, fake, fakeBox, house, listen, says } from './web-fakes.mjs';
@@ -74,6 +76,14 @@ test('say: kept even when the model is missing, refuses or talks rubbish', async
   kit.think = null;
   assert.match((await d.say('thing 3')).reply, /I've kept that/);
   assert.equal((await readTold(paths.told)).length, 12);
+});
+
+test('say: a damaged line in what you told it doesn\'t stop the desk', async (t) => {
+  const { desk: d, paths } = await desk(t, { replies: [noted()] });
+  await appendFile(paths.told, '{"id":"t9","on":"2026-12-2\n"just words"\nnull\n');
+  assert.equal((await d.say('still here')).reply, 'I\'ve kept that.');
+  const told = await readTold(paths.told);
+  assert.deepEqual([told.length, told.at(-1).said], [9, 'still here']);
 });
 
 test('say: two at once get different ids', async (t) => {
@@ -160,8 +170,9 @@ test('holds: an answer is found the way the lock would read it', () => {
 });
 
 /** A practise that leaves a week on disk with these windows dark, as the real one does. */
-const fakePractise = (dark) => async ({ paths, emit, wrote }) => {
+const fakePractise = (dark) => async ({ paths, before, emit, wrote }) => {
   assert.deepEqual(wrote, []);
+  await before(emit);
   emit({ type: 'saved', id: 'v1', took: 1 });
   emit({ type: 'start', job: 'wifi' });
   emit({ type: 'try', job: 'wifi', answer: { password: 'guess-77' }, opens: false, left: 2 });
@@ -208,6 +219,9 @@ test('practise: a failure or a missing connector is said plainly', async (t) => 
   assert.deepEqual((await finished(early.desk)).lines, ['The practice stopped early (copy). Fly.io is busy']);
 
   const broken = await desk(t, { practise: async () => { throw new Error('token at /home/you'); } });
+  const busy = await desk(t, { practise: async () => { throw Object.assign(new Error('x'), { busy: true }); } });
+  await busy.desk.startPractice();
+  assert.match((await finished(busy.desk)).lines[0], /^Somebody is watching a practice/);
   await broken.desk.startPractice();
   const { lines, failed } = await finished(broken.desk);
   assert.equal(failed, true);
@@ -240,6 +254,23 @@ test('questions: what you said and when, then write it down or keep it', async (
   assert.deepEqual(await readJson(join(paths.weeks, 'w1', 'replies.json')), { engineer: 'written', wifi: 'kept', school: 'written' });
 });
 
+test('questions: somebody else saving the same file at the same moment loses nothing', async (t) => {
+  let once = true;
+  const beforeUpload = (store) => {
+    const file = [...store.values()].find(({ name }) => name === AWAY);
+    if (!once || !file) return;
+    once = false;
+    Object.assign(file, { text: `${file.text}Water the fern.\n`, etag: '7' });
+  };
+  const box = await fakeBox(t, { [AWAY]: 'Feed the fish.\n' }, { beforeUpload });
+  const { desk: d, kit } = await desk(t, { practise: fakePractise(['wifi']) });
+  await d.startPractice();
+  await finished(d);
+  kit.box = createBox({ base: box.url });
+  assert.equal((await d.answerQuestion('w1', 'wifi', true)).ok, true);
+  assert.equal(box.text(AWAY), 'Feed the fish.\nWater the fern.\nWifi password: marmalade-on-toast-41\n');
+});
+
 test('questions: without Box nothing is written and the question stays', async (t) => {
   const { desk: d, kit } = await desk(t, { practise: fakePractise(['wifi']) });
   await d.startPractice();
@@ -269,9 +300,30 @@ test('notes: the Box folder is brought down before practising, and only text fil
   const box = await fakeBox(t, { 'bins.txt': 'New bins note.', 'photo.jpg': 'x', '../../escape.txt': 'x', '.hidden.txt': 'x' });
   const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise([]) });
   await d.startPractice();
-  await finished(d);
+  assert.equal((await finished(d)).lines[0], 'Read the one note in your Box folder.');
   assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
   assert.equal(await readFile(join(paths.notes, 'bins.txt'), 'utf8'), 'New bins note.');
+});
+
+test('notes: one that is far too long is left out and named, and the rest are still read', async (t) => {
+  const box = await fakeBox(t, { 'bins.txt': 'New bins note.', 'novel.txt': 'x'.repeat(300 * 1024) });
+  const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise([]) });
+  await d.startPractice();
+  assert.equal((await finished(d)).lines[0], 'Read the one note in your Box folder. I left out novel.txt: too long to be a note.');
+  assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
+});
+
+test('notes: an empty folder, or one it can\'t reach, leaves the notes it read last', async (t) => {
+  const empty = await fakeBox(t, { 'photo.jpg': 'x' });
+  const down = await fake(t, () => ({ status: 403 }));
+  for (const [base, words] of [[empty.url, /^I found no notes in your Box folder/], [down.url, /^I couldn't reach your Box folder/]]) {
+    const { desk: d, paths } = await desk(t, { box: createBox({ base }), practise: fakePractise([]) });
+    await d.startPractice();
+    const { lines } = await finished(d);
+    assert.match(lines[0], words);
+    assert.match(lines[0], /using the notes I read last/);
+    assert.equal((await readdir(paths.notes)).length, 10);
+  }
 });
 
 test('report: left in Box, each time as a new version, and never read as a note', async (t) => {
@@ -335,6 +387,8 @@ test('the desk page: serves itself, and other sites can\'t press its buttons', a
   const page = await fetch(url);
   assert.match(await page.text(), /Your desk/);
   assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  // Fly.io's sign-in page is another site, and it sends you here.
+  assert.equal((await fetch(url, { headers: { 'sec-fetch-site': 'cross-site' } })).status, 200);
   const post = (path, body, headers = {}) => fetch(url + path, {
     method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
   });

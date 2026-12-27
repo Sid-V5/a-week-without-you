@@ -1,4 +1,4 @@
-// Runs in the copy, as Keith. Shows that he is cut off, then lives the week.
+// Runs in the copy, as Keith: live.mjs [BOX_ADDRESS]. Shows that he is cut off, then lives the week.
 // Every line printed is one event, for the home to pick up.
 import { spawn } from 'node:child_process';
 import { userInfo } from 'node:os';
@@ -21,9 +21,22 @@ async function checkInternet() {
   }
 }
 
-async function checkBox(gateway) {
-  const { state, why } = await find('box', { gateway });
-  return { type: 'check', what: 'box', refused: state !== 'connected', got: (why || state).slice(0, 120) };
+/** Really ask Box for its folders, at the very address the home uses, and pass on whatever comes back. */
+async function checkBox(address) {
+  const says = (refused, got) => ({ type: 'check', what: 'box', refused, got: got.replace(/\s+/g, ' ').trim().slice(0, 160) });
+  try {
+    const reply = await fetch(`${address}/2.0/folders/0/items?limit=1`, { signal: AbortSignal.timeout(8000) });
+    const text = await reply.text();
+    if (reply.ok) return says(false, `answered ${reply.status}`);
+    let why = '';
+    try {
+      const { error, message } = JSON.parse(text);
+      why = error?.message ?? message ?? error ?? '';
+    } catch { /* not every refusal is JSON */ }
+    return says(true, `${reply.status} ${typeof why === 'string' ? why : ''}`);
+  } catch (error) {
+    return says(true, String(error.cause?.code ?? error.message));
+  }
 }
 
 /** Keith may run one thing as root: a try at a lock. The answer goes in on stdin, never in the command. */
@@ -42,9 +55,10 @@ function tryLock(job, answer) {
 
 const at = paths();
 const { model, gateway, gap } = await readJson(at.home);
+const box = process.argv[2]; // only if the home has Box
 
 emit(await checkInternet());
-emit(await checkBox(gateway));
+if (box) emit(await checkBox(box));
 emit({ type: 'arrived', user: userInfo().username });
 
 const gemini = await find('gemini', { gateway });

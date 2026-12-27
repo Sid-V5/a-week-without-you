@@ -10,10 +10,13 @@ node=/opt/week/bin/node
 
 refuse() { echo "Refused: $1 Nothing was deleted." >&2; exit 1; }
 
-# This must never run at home. A fork copies the disk and not the memory, so a copy has no marker.
+# This must not run at home. Two things tell a copy from the home. The home has a mark in its memory, and a
+# fork copies the disk but not the memory. And a copy's name is on its disk, where the home writes it just
+# before the disk is saved, and wipes it from its own just after.
 [[ $EUID -eq 0 ]]                    || refuse "this needs root."
 [[ ! -e /run/week-home ]]            || refuse "this is the home, not a copy."
 [[ $copy == without-you-* ]]         || refuse "$copy is not the name of a copy."
+[[ $copy == "$(cat /house/copy-name 2>/dev/null)" ]] || refuse "this disk was not made for $copy."
 [[ $copy != "$($node -p 'require("/house/home.json").name')" ]] || refuse "$copy is the home."
 id you >/dev/null 2>&1               || refuse "you are not here."
 
@@ -22,7 +25,7 @@ for _ in {1..50}; do pkill -KILL -u you || break; sleep 0.1; done
 
 # The house stays, but from now on nobody who arrives can change it.
 chown -R root:root /house
-rm -rf /house/tries
+rm -rf /house/tries /house/copy-name
 chmod 600 /house/locks.json
 
 # You go, with everything you ever told the agent.

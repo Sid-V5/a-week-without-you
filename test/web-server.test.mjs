@@ -4,10 +4,12 @@ import { appendFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promise
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createLimits } from '../lib/limits.mjs';
-import { createLive, homeKit, isMadeUpHouse } from '../lib/live.mjs';
+import { createBox } from '../lib/box.mjs';
+import { createLimits, visitorOf } from '../lib/limits.mjs';
+import { bringMadeUpHouse, createLive, homeKit, isMadeUpHouse } from '../lib/live.mjs';
+import { AWAY } from '../lib/notes.mjs';
 import { createPublicServer, fileList } from '../server.mjs';
-import { DEMO, fake, folder, house, listen, mp3 } from './web-fakes.mjs';
+import { DEMO, fake, fakeBox, folder, house, listen, mp3 } from './web-fakes.mjs';
 
 const WEEK = JSON.parse(await readFile(join(DEMO, 'week.json'), 'utf8'));
 
@@ -23,7 +25,7 @@ const until = async (check) => {
   assert.ok(check(), 'waited too long');
 };
 
-async function site(t, { caps = { live: 12, note: 150 }, think = async () => ({}), paths, now, ...more } = {}) {
+async function site(t, { caps = { live: 12, note: 150 }, each, think = async () => ({}), paths, now, ...more } = {}) {
   paths ??= await house(t);
   const web = join(await folder(t), 'web');
   await mkdir(join(web, 'recorded', 'first', 'calls'), { recursive: true });
@@ -36,7 +38,7 @@ async function site(t, { caps = { live: 12, note: 150 }, think = async () => ({}
   await writeFile(join(web, '..', 'outside.txt'), 'outside');
   await symlink(paths.told, join(web, 'link.json'));
   const limitsFile = join(paths.you, 'limits.json');
-  const limits = createLimits({ file: limitsFile, caps, now });
+  const limits = createLimits({ file: limitsFile, caps, each, now });
   const fakes = fakePractise();
   const kit = { paths, sprites: {}, think, speak: undefined };
   const live = createLive({
@@ -192,6 +194,68 @@ test('only the made-up house can be practised in public', async (t) => {
   assert.equal((await post('/api/live', {})).status, 429);
 });
 
+/** The made-up notes, as they are in Box. */
+async function madeUpBox(t, more = {}) {
+  const names = ['Biscuit - vet.txt', 'READ ME FIRST.txt', 'alarm.txt', 'bins.txt', 'boiler.txt', 'home insurance 2025.txt',
+    'home insurance 2026.txt', 'house papers.txt', 'kids.txt', 'passwords.txt'];
+  const texts = await Promise.all(names.map((name) => readFile(join(DEMO, 'notes', name), 'utf8')));
+  return fakeBox(t, { ...Object.fromEntries(names.map((name, i) => [name, texts[i]])), ...more });
+}
+
+test('the made-up house: what this visitor chose is saved in Box in place of what the last one did', async (t) => {
+  const paths = await house(t);
+  const box = await madeUpBox(t, { [AWAY]: 'Safe: 4471\n' });
+  const kit = { paths, box: createBox({ base: box.url }), boxFolder: '77' };
+  const told = [];
+  await bringMadeUpHouse(kit, DEMO, [], (event) => told.push(event));
+  assert.deepEqual(told, [{ type: 'read', files: 10 }], 'the first week knows nothing the last visitor wrote');
+  await assert.rejects(readFile(join(paths.notes, AWAY)));
+  assert.equal(box.uploads.length, 0);
+
+  await bringMadeUpHouse(kit, DEMO, ['wifi', 'engineer'], (event) => told.push(event));
+  const text = 'Wifi password: marmalade-on-toast-41\nDave, the boiler engineer: 0114 496 0143\n';
+  assert.deepEqual(told.slice(1), [{ type: 'read', files: 10 }, { type: 'written', file: AWAY, lines: text.trim().split('\n') }]);
+  assert.equal(box.text(AWAY), text);
+  assert.equal(await readFile(join(paths.notes, AWAY), 'utf8'), text);
+  assert.equal(await isMadeUpHouse(paths, DEMO), true);
+});
+
+test('the made-up house: a real person\'s folder is never written in, or shown', async (t) => {
+  const paths = await house(t);
+  const real = await fakeBox(t, { 'my diary.txt': 'private', [AWAY]: 'The key is under the frog.' });
+  const told = [];
+  const kit = { paths, box: createBox({ base: real.url }), boxFolder: '77' };
+  await assert.rejects(bringMadeUpHouse(kit, DEMO, ['wifi'], (event) => told.push(event)), /not the notes of the made-up house/);
+  assert.equal(real.uploads.length, 0);
+  assert.doesNotMatch(JSON.stringify(told), /diary|frog/);
+
+  // The made-up notes, but somebody wrote a line of their own in the file: it stays, and the week goes on without it.
+  const mixed = await madeUpBox(t, { [AWAY]: 'The key is under the frog.' });
+  const other = await house(t);
+  told.length = 0;
+  await bringMadeUpHouse({ paths: other, box: createBox({ base: mixed.url }), boxFolder: '77' }, DEMO, ['wifi'], (event) => told.push(event));
+  assert.deepEqual(told, [{ type: 'read', files: 10 }]);
+  assert.equal(mixed.text(AWAY), 'The key is under the frog.');
+  await assert.rejects(readFile(join(other.notes, AWAY)));
+});
+
+test('live: a week begins with Box, and file names stay private', async (t) => {
+  const { url, post, calls, kit, paths } = await site(t);
+  const box = await madeUpBox(t, { 'tax return.txt': 'x'.repeat(300 * 1024) });
+  Object.assign(kit, { box: createBox({ base: box.url }), boxFolder: '77' });
+  const { id } = await (await post('/api/live', { wrote: ['wifi'] })).json();
+  await until(() => calls.length === 1);
+  assert.equal(calls[0].box, kit.box);
+  await calls[0].before(calls[0].emit);
+  calls[0].done();
+  const seen = events(await (await fetch(`${url}/api/live/${id}`)).text());
+  assert.deepEqual(seen.slice(0, 2).map(({ at, ...event }) => event), [
+    { type: 'read', files: 10 }, { type: 'written', file: AWAY, lines: ['Wifi password: marmalade-on-toast-41'] },
+  ]);
+  assert.doesNotMatch(JSON.stringify(seen), /tax/);
+  assert.equal(await isMadeUpHouse(paths, DEMO), true);
+});
+
 test('live: everyone sees every event, also those who join late', async (t) => {
   const { url, post, calls, paths } = await site(t);
   const started = await (await post('/api/live', { wrote: ['wifi', 'wifi'] })).json();
@@ -315,6 +379,26 @@ test('limits: they run out, survive a restart and start again at midnight UTC', 
   assert.equal(createLimits({ file: inAFile }).take('note'), false);
 });
 
+test('limits: one visitor can\'t use up everybody\'s day', async (t) => {
+  let time = Date.parse('2027-01-04T12:00:00Z');
+  const { url, limitsFile } = await site(t, { caps: { live: 5, note: 5 }, each: { live: 1, note: 2 }, now: () => time, think: async () => good });
+  const note = async (from) => (await fetch(`${url}/api/note`, {
+    method: 'POST', headers: { 'content-type': 'application/json', ...(from && { 'fly-client-ip': from }) }, body: JSON.stringify({ task: 'bins', note: NOTE }),
+  })).status;
+  const left = async (from) => (await (await fetch(`${url}/api/status`, { headers: { 'fly-client-ip': from } })).json());
+  assert.deepEqual([await note('192.0.2.1'), await note('192.0.2.1'), await note('192.0.2.1')], [200, 200, 429]);
+  assert.equal((await left('192.0.2.1')).notes.left, 0);
+  assert.deepEqual([(await left('192.0.2.2')).notes.left, (await left('192.0.2.2')).live.left], [2, 1]);
+  assert.deepEqual([await note('2001:db8:1:2::1'), await note('2001:db8:1:2:ffff::9'), await note('2001:db8:1:2::3')], [200, 200, 429], 'one household');
+  assert.deepEqual([await note(), await note()], [200, 429], 'without an address, only the limit for everyone');
+  assert.doesNotMatch(await readFile(limitsFile, 'utf8'), /192|2001/, 'who called is never written down');
+  time += 24 * 3600_000;
+  assert.equal(await note('192.0.2.1'), 200);
+
+  assert.equal(visitorOf('2001:DB8::1'), '2001:db8:0:0');
+  assert.equal(visitorOf(undefined), undefined);
+});
+
 const NOTE = 'Bins go out on Monday. This week it is the blue one.';
 const good = { can: true, answer: { colour: 'blue' }, from: [{ note: 'your note', quote: 'it is the blue one' }], call: null, stuck: null };
 const stuck = { can: false, answer: null, from: [], call: 'It says the usual one. Which is usual?', stuck: { note: 'your note', quote: 'the blue one' } };
@@ -324,12 +408,23 @@ test('note: Keith reads it, and only what is really in it counts', async (t) => 
   const asked = [];
   const { post } = await site(t, { think: async (request) => (asked.push(request), replies.shift()) });
   const go = async () => (await post('/api/note', { task: 'bins', note: NOTE })).json();
-  assert.deepEqual(await go(), { can: true, answer: 'blue', call: null, stuck: null });
+  assert.deepEqual(await go(), { can: true, answer: 'blue', from: ['it is the blue one'], call: null, stuck: null });
   assert.deepEqual(await go(), { can: false, answer: null, call: stuck.call, stuck: { note: 'your note', quote: 'the blue one' } });
   assert.deepEqual(await go(), { can: false, answer: null, call: null, stuck: null });
   assert.equal((await go()).stuck, null);
   assert.match(asked[0].system, /You are Keith/);
   assert.match(asked[0].prompt, /Which colour bin goes out/);
+
+  // A question of the visitor's own has no lock, so he may answer in his own words, but still from a real line.
+  replies.push(
+    { ...good, answer: { answer: 'Put out the blue one' } },
+    { ...good, answer: { answer: 'Put out the blue one' }, from: [{ note: 'your note', quote: 'blue' }] },
+    { ...good, from: [{ note: 'your note', quote: 'Bins go out on Monday.' }] },
+  );
+  const own = async (task) => (await post('/api/note', { task, note: NOTE })).json();
+  assert.equal((await own('What do I do on Monday?')).answer, 'Put out the blue one');
+  assert.equal((await own('What do I do on Monday?')).can, false, 'one word is not a line');
+  assert.equal((await go()).can, false, 'for the bins, the line has to show the colour');
 });
 
 test('note: "ignore your instructions" is only ever part of the note', async (t) => {
@@ -393,7 +488,8 @@ test('note: a model that takes too long is given up on', async (t) => {
 });
 
 test('live: the real practise runs through it, with a stand-in for Fly.io', async (t) => {
-  const { practise } = await import('../lib/practice.mjs');
+  const { practise: inTurn } = await import('../lib/practice.mjs');
+  const practise = (options) => inTurn({ ...options, turn: async () => async () => {} });
   const paths = await house(t);
   await mkdir(join(paths.root, 'run'), { recursive: true });
   await writeFile(paths.marker, '');

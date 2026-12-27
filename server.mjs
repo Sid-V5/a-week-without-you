@@ -5,7 +5,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createLimits, CAPS } from './lib/limits.mjs';
+import { CAPS, createLimits, EACH, visitorOf } from './lib/limits.mjs';
 import { askKeith, createLive, homeKit } from './lib/live.mjs';
 import { paths as housePaths, readJson } from './lib/house.mjs';
 
@@ -172,6 +172,9 @@ function stream(req, res, run, viewers, most) {
   });
 }
 
+/** Fly.io says who is calling. Without that, every visitor looks the same and shares one limit. */
+const visitor = (req) => visitorOf(req.headers['fly-client-ip']);
+
 const text = (value, most) => typeof value === 'string' && value.trim().length > 0 && value.length <= most;
 
 /**
@@ -195,7 +198,7 @@ export function createPublicServer({
     const think = await thinker();
     if (!think) return sendJson(res, 429, { left: 0 });
     if (thinking >= atOnce) throw new HttpError(503, 'Keith is busy. Try again in a moment.');
-    if (!limits.take('note')) return sendJson(res, 429, { left: 0 });
+    if (!limits.take('note', visitor(req))) return sendJson(res, 429, { left: 0 });
     thinking++;
     const work = askKeith(think, { standin: week.standin, job, note: body.note }).finally(() => thinking--);
     let timer;
@@ -211,15 +214,15 @@ export function createPublicServer({
 
   async function status(req, res) {
     only(req, 'GET');
-    const weeks = await live.status().catch(() => ({ left: 0, running: null }));
+    const weeks = await live.status(visitor(req)).catch(() => ({ left: 0, running: null }));
     const think = await thinker().catch(() => null);
-    sendJson(res, 200, { live: weeks, notes: { left: think ? limits.left('note') : 0 } });
+    sendJson(res, 200, { live: weeks, notes: { left: think ? limits.left('note', visitor(req)) : 0 } });
   }
 
   async function startWeek(req, res) {
     only(req, 'POST');
     const { wrote } = await readBody(req, 1024);
-    const result = await live.start(wrote ?? []);
+    const result = await live.start(wrote ?? [], visitor(req));
     if (result.bad) throw new HttpError(400, 'Those are not jobs that can be written down.');
     sendJson(res, result.id ? 200 : result.running ? 409 : 429, result);
   }
@@ -256,6 +259,7 @@ async function main() {
   const limits = createLimits({
     file: process.env.WEEK_LIMITS || join(paths.you, 'limits.json'),
     caps: { ...CAPS, ...settings.limits },
+    each: { ...EACH, ...settings.limitsEach },
   });
   let kit = null;
   let looked = 0;

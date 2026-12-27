@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { instructions, question } from '../lib/keith.mjs';
-import { liveTheWeek } from '../lib/standin.mjs';
+import { liveTheWeek, proof } from '../lib/standin.mjs';
 
 const week = {
   standin: { name: 'Keith', who: 'your brother-in-law' },
@@ -62,17 +62,60 @@ test('an invented line is never shown, and never earns a try', async () => {
   const guessing = await live([{ ...good, from: [invented] }, { ...good, from: [] }, rings]);
   assert.equal(guessing.tried.length, 0);
   assert.equal(guessing.end.type, 'dark');
-  assert.match(guessing.prompts[1].prompt, /not in the notes/);
+  assert.match(guessing.prompts[1].prompt, /or aren't in the notes/);
   assert.match(guessing.prompts[2].prompt, /"can" is now false/);
 
   const mixed = await live([{ ...good, from: [invented, ...good.from] }, { call: 'Bye.' }]);
   assert.deepEqual(mixed.end.from, good.from);
 });
 
+test('a lucky guess earns no try: the lines he gives have to show the answer', async () => {
+  for (const [answer, quote] of [
+    ['77A', 'The other one'], // it is written, but not there
+    ['1234', 'The shed   code is'], // written nowhere, and only one line
+    ['1234', 'the'], // hardly a line at all
+  ]) {
+    const { tried, end, prompts } = await live([
+      { ...good, answer: { code: answer }, from: [{ note: 'shed.txt', quote }] },
+      { ...good, answer: { code: answer }, from: [{ note: 'shed.txt', quote }, { note: 'shed.txt', quote: ' THE ' }] },
+      rings,
+    ], { right: answer });
+    assert.deepEqual(tried, [], `${answer} from "${quote}"`);
+    assert.equal(end.type, 'dark');
+    assert.match(prompts[1].prompt, /don't show it/);
+  }
+});
+
+test('proof: where it is written, or two lines if he worked it out', () => {
+  const folder = [
+    { name: 'passwords.txt', text: "Laptop: kids' initials, then the year Biscuit was born.\nSafe: the usual four numbers" },
+    { name: 'kids.txt', text: 'Mia, born 9 May 2014.\nJonah, born 30 September 2017.' },
+    { name: 'vet.txt', text: 'Born 2019\nGive her half a tablet.' },
+  ];
+  const [laptop, safe, mia, jonah, born, tablet] = [
+    ['passwords.txt', "Laptop: kids' initials, then the year Biscuit was born."], ['passwords.txt', 'Safe: the usual four numbers'],
+    ['kids.txt', 'Mia, born 9 May 2014.'], ['kids.txt', 'Jonah, born 30 September 2017.'], ['vet.txt', 'Born 2019'], ['vet.txt', 'half a tablet'],
+  ].map(([note, quote]) => ({ note, quote }));
+  const job = (kind) => ({ asks: [{ key: 'a', kind }] });
+  const isProof = (kind, a, ...lines) => !!proof(folder, job(kind), { a }, lines);
+
+  assert.equal(isProof('exact', 'mj2019', laptop, mia, jonah, born), true);
+  assert.equal(isProof('exact', 'mj2019', laptop, born), true, 'a whole line counts, however short');
+  assert.equal(isProof('exact', 'mj2019', laptop), false);
+  assert.equal(isProof('exact', 'mj2019', laptop, laptop), false, 'the same line twice is one line');
+  assert.equal(isProof('exact', 'mj2019', laptop, { note: 'kids.txt', quote: 'May' }), false, 'a scrap is not a line');
+  assert.equal(isProof('exact', 'mj2019', laptop, { ...born, note: 'kids.txt' }), false, 'the right words in the wrong note');
+  assert.equal(isProof('code', '1234', safe), false);
+  assert.equal(isProof('number', '0.5', tablet), true, 'read the way the lock reads it');
+  assert.equal(isProof('number', '0.5', laptop, mia), false, 'it is written somewhere, so that line is wanted');
+  assert.equal(isProof('number', '0.5'), false);
+  assert.deepEqual(proof(folder, job('number'), { a: '0.5' }, [tablet, { note: 'vet.txt', quote: 'invented' }, null]), [tablet]);
+});
+
 test('three wrong answers and he is locked out, with a voicemail', async () => {
-  const wrong = (code) => ({ ...good, answer: { code } });
-  const { end, tried, prompts, events } = await live([wrong('1'), wrong('2'), wrong('3'), rings]);
-  assert.deepEqual(tried, ['1', '2', '3']);
+  const wrong = (code) => ({ ...good, answer: { code } }); // each is in the line he gives
+  const { end, tried, prompts, events } = await live([wrong('shed'), wrong('code'), wrong('is'), rings]);
+  assert.deepEqual(tried, ['shed', 'code', 'is']);
   assert.deepEqual(events.filter(({ type }) => type === 'try').map(({ left }) => left), [2, 1, 0]);
   assert.equal(end.why, 'locked out');
   assert.equal(end.call, rings.call);

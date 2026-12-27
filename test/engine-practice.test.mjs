@@ -5,10 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { paths as housePaths, writeJson } from '../lib/house.mjs';
-import { practise, tidyUp } from '../lib/practice.mjs';
+import { practise as practiseInTurn, tidyUp } from '../lib/practice.mjs';
+import { takeTurn } from '../lib/turn.mjs';
 
 const DEMO = fileURLToPath(new URL('../demo/', import.meta.url));
 const HOME = 'a-week-without-you';
+
+const myTurn = async () => async () => {};
+const practise = (options) => practiseInTurn({ turn: myTurn, ...options });
 
 async function house(t) {
   const root = await mkdtemp(join(tmpdir(), 'week-engine-'));
@@ -53,7 +57,7 @@ test('does everything in the order that keeps you safe', async (t) => {
   const paths = await house(t);
   const week = await practise({ paths, sprites, voice, emit: (event) => seen.push(event), copyName: 'without-you-abc123' });
   assert.deepEqual(names(), [
-    'stayAwake', 'checkpoint', 'fork', 'dropServices', 'dropAutomations', 'offline', 'true', 'take-you-out', 'live.mjs', 'destroy', 'dropCheckpoint',
+    'stayAwake', 'checkpoint', 'fork', 'offline', 'dropServices', 'dropAutomations', 'true', 'take-you-out', 'live.mjs', 'destroy', 'dropCheckpoint',
   ]);
   assert.deepEqual(calls.find(([name]) => name === 'live.mjs').slice(2, 6), ['runuser', '-u', 'keith', '--']);
   assert.deepEqual(calls.find(([name]) => name === 'destroy'), ['destroy', 'without-you-abc123']);
@@ -146,13 +150,75 @@ test('refuses to start with a name that is not a copy\'s, or away from home', as
   assert.equal(calls.length, 0);
 });
 
-test('clears away copies left behind, but not a new one', async () => {
-  const gone = [];
-  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
-  const sprites = {
-    list: async () => [{ name: 'without-you-old', created_at: ago(20) }, { name: 'without-you-new', created_at: ago(2) }, { name: 'without-you-odd' }],
-    destroy: async (name) => gone.push(name),
+test('only the saved disk says that it is a copy, and which', async (t) => {
+  const paths = await house(t);
+  const onDisk = () => readFile(paths.copyName, 'utf8').catch(() => null);
+  for (const works of [true, false]) {
+    const { sprites } = fakeSprites();
+    let saved;
+    sprites.checkpoint = async () => {
+      saved = await onDisk();
+      if (!works) throw new Error('no');
+    };
+    await practise({ paths, sprites, copyName: 'without-you-abc123' });
+    assert.equal(saved, 'without-you-abc123\n');
+    assert.equal(await onDisk(), null, 'never left at home');
+  }
+});
+
+test('the notes are read first, and a line that is already there is not written twice', async (t) => {
+  const paths = await house(t);
+  const { sprites, calls, names } = fakeSprites();
+  const week = await practise({
+    paths, sprites, wrote: ['safe', 'wifi'],
+    async before(tell) {
+      assert.ok(!names().includes('checkpoint'));
+      await writeFile(join(paths.notes, "If I'm away.txt"), 'Safe: 4471\n');
+      tell({ type: 'read', files: 11 });
+    },
+  });
+  assert.deepEqual(week.events.slice(0, 2).map(({ type }) => type), ['read', 'saved']);
+  assert.deepEqual(calls.find(([name]) => name === 'sh').slice(-2), ['sh', 'Wifi password: marmalade-on-toast-41']);
+
+  const broken = await practise({ paths, sprites: fakeSprites().sprites, before: async () => { throw new Error('not that folder'); } });
+  assert.deepEqual(broken.events.map(({ type, step }) => step ?? type), ['notes'], 'and nothing is copied');
+});
+
+test('the copy is given Box\'s own address to knock at, if the home has one', async (t) => {
+  for (const [box, last] of [[{ address: 'http://sprite.internal/v1/gateway/box/c1' }, 'http://sprite.internal/v1/gateway/box/c1'], [null, '/opt/week/bin/live.mjs']]) {
+    const { sprites, calls } = fakeSprites();
+    await practise({ paths: await house(t), sprites, box });
+    assert.equal(calls.find(([name]) => name === 'live.mjs').at(-1), last);
+  }
+});
+
+test('one practice at a time, and whoever starts one first clears away what was left behind', async (t) => {
+  const { sprites, names } = fakeSprites();
+  const listed = [];
+  sprites.list = async (prefix) => {
+    listed.push(prefix);
+    return [{ name: `${prefix}old` }];
   };
-  assert.deepEqual(await tidyUp({ sprites }), ['without-you-old']);
-  assert.deepEqual(gone, ['without-you-old']);
+  await practise({ paths: await house(t), sprites });
+  assert.match(listed[0], /^without-you-[0-9a-f]{4}-$/, 'only this home\'s own copies');
+  assert.ok(names().indexOf('destroy') < names().indexOf('checkpoint'));
+  assert.deepEqual(await tidyUp({ turn: myTurn, sprites, home: HOME }), [`${listed[0]}old`]);
+  assert.equal(listed[1], listed[0]);
+  await tidyUp({ turn: myTurn, sprites, home: 'another-house' });
+  assert.notEqual(listed[2], listed[0]);
+
+  const busy = fakeSprites();
+  await assert.rejects(practiseInTurn({ turn: async () => null, paths: await house(t), sprites: busy.sprites }), { busy: true });
+  assert.deepEqual(await tidyUp({ turn: async () => null, sprites: busy.sprites, home: HOME }), []);
+  assert.deepEqual(busy.calls, [], 'a week that is going on is left alone');
+});
+
+test('a turn is held by one at a time, waited for, and let go of', async () => {
+  const port = 18099;
+  const end = await takeTurn({ port });
+  assert.equal(await takeTurn({ port }), null);
+  const next = takeTurn({ port, wait: 3000 });
+  await end();
+  await (await next)();
+  await (await takeTurn({ port }))();
 });

@@ -1,9 +1,18 @@
 #!/bin/bash
 # Starts one of the home's programs as you: start server.mjs, as root.
-# Services aren't carried into a copy, so only the home ever has the marker made here.
 set -euo pipefail
-as_you=(runuser -u you -- /opt/week/bin/node)
 
+# Cutting a copy off can wake it, with the home's programs still in it. It must not pass for the home.
+# Its name is on its disk; at home that file is there only while the disk is being saved.
+name=/house/copy-name
+if [[ ! -e /run/week-home && -n $(find "$name" -mmin -10 2>/dev/null || true) ]]; then
+  echo "This is a copy, so nothing of the home's starts here." >&2
+  exit 1
+fi
+find "$name" -mmin +10 -delete 2>/dev/null || true
+
+# Memory isn't copied, so only the home ever has this mark.
 touch /run/week-home
+as_you=(runuser -u you -- /opt/week/bin/node)
 ("${as_you[@]}" /opt/week/bin/tidy.mjs &)
 exec "${as_you[@]}" "/opt/week/$1"

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { after, before, describe, test } from 'node:test';
+import { copiesOf } from '../lib/practice.mjs';
 import { HOME } from '../tools/pretend/connectors.mjs';
 import { startPretend } from '../tools/pretend/fly.mjs';
 import { demoFiles, moveIn } from '../tools/pretend/home.mjs';
@@ -42,9 +43,11 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
   async function practiseAtHome(options = '') {
     const script = `
       const { homeKit } = await import('/opt/week/lib/live.mjs');
+      const { readAgain } = await import('/opt/week/lib/notes.mjs');
       const { practise } = await import('/opt/week/lib/practice.mjs');
-      const { paths, sprites, speak: voice } = await homeKit();
-      console.log(JSON.stringify(await practise({ paths, sprites, voice, ${options} })));`;
+      const kit = await homeKit();
+      const { paths, sprites, box, speak: voice } = kit;
+      console.log(JSON.stringify(await practise({ paths, sprites, voice, box, before: (tell) => readAgain(kit, tell), ${options} })));`;
     const lines = [];
     await sprites.exec(HOME, [NODE, '--input-type=module', '-e', script], { user: 'you', timeout: 120_000, onLine: (line) => lines.push(line) });
     return JSON.parse(lines.at(-1));
@@ -62,7 +65,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     await sh(HOME, 'you', 'echo pelican > /tmp/scrap; echo pelican > /var/tmp/.hidden; mkdir -p weeks/old && echo 4471 > weeks/old/week.json; nohup sleep 600 >/dev/null 2>&1 &');
     Object.assign(fly.sprites.get(HOME), {
       automations: { practice: { name: 'practice', enabled: true } },
-      services: { http: { process: { argv: ['sleep', '601'] } }, desk: { process: { argv: ['sudo', 'touch', '/run/week-home'] } } },
+      services: { http: { process: { argv: ['sleep', '601'] } }, desk: { process: { argv: ['sudo', '/opt/week/bin/start', 'desk.mjs'] } } },
     });
   });
 
@@ -76,12 +79,14 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
       assert.equal(ok, false, name);
       assert.match(out, /Refused: this is the home|Which copy/);
     }
-    // Even with the marker gone, the name gives the home away.
+    // Even with the marker gone, its disk was never made for a copy.
     await sh(HOME, 'root', 'rm /run/week-home');
-    const { ok, out } = await sh(HOME, 'root', `/opt/week/bin/take-you-out ${HOME}`);
+    for (const name of [HOME, COPY]) {
+      const { ok, out } = await sh(HOME, 'root', `/opt/week/bin/take-you-out ${name}`);
+      assert.equal(ok, false, name);
+      assert.match(out, name === COPY ? /Refused: this disk was not made for without-you-tested/ : /Refused/);
+    }
     await sh(HOME, 'root', 'touch /run/week-home');
-    assert.equal(ok, false);
-    assert.match(out, /Refused/);
     assert.equal((await sh(HOME, 'you', '/opt/week/bin/take-you-out without-you-x')).ok, false);
     assert.equal(await homeAsItIs(), asItWas);
   });
@@ -101,7 +106,9 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
         const { paths, readJson, writeJson } = await import("/opt/week/lib/house.mjs");
         const at = paths();
         await writeJson(at.locks, lockUp(await readJson(at.week), await readJson(at.answers)), 0o600);'`);
+      await sh(HOME, 'you', `echo ${COPY} > /house/copy-name`);
       await sprites.checkpoint(HOME, 'test');
+      await sh(HOME, 'you', 'rm /house/copy-name');
       await sprites.fork(HOME, 'test', COPY);
     });
 
@@ -111,9 +118,9 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     });
 
     test('is cut off, with nothing of its own to run, before it first wakes', async () => {
+      await sprites.offline(COPY);
       await sprites.dropServices(COPY);
       await sprites.dropAutomations(COPY);
-      await sprites.offline(COPY);
       const copy = fly.sprites.get(COPY);
       assert.equal(copy.status, 'cold');
       assert.deepEqual(copy.automations, {});
@@ -132,6 +139,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
 
     test('take-you-out really deletes you', async () => {
       await sh(COPY, 'you', 'nohup sleep 600 >/dev/null 2>&1 &'); // still busy with something
+      assert.match((await sh(COPY, 'root', '/opt/week/bin/take-you-out without-you-other')).out, /not made for without-you-other/);
       const { ok, out } = await sh(COPY, 'root', `/opt/week/bin/take-you-out ${COPY}`);
       assert.equal(ok, true, out);
       const gone = JSON.parse(out);
@@ -219,9 +227,13 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     const asItWas = (await sh(HOME, 'root', 'md5sum /house/notes/* /home/you/*.json*')).out;
     const week = await practiseAtHome();
     assert.deepEqual(types(week).filter((type) => !['start', 'try'].includes(type)), [
-      'saved', 'copied', 'offline', 'woke', 'gone', 'check', 'check', 'arrived',
+      'read', 'saved', 'copied', 'offline', 'woke', 'gone', 'check', 'check', 'arrived',
       'dark', 'lit', 'lit', 'dark', 'lit', 'dark', 'lit', 'lit', 'lit', 'dark', 'over', 'destroyed',
     ]);
+    assert.equal(week.events[0].files, 10);
+    const [internet, box] = week.events.filter(({ type }) => type === 'check');
+    assert.match(internet.got, /EAI_AGAIN|ENOTFOUND|ENETUNREACH|ETIMEDOUT/);
+    assert.match(box.got, /^403 Box is only for Sprites whose name starts with a-week-without-you\. This one is without-you-/, 'it really knocked');
     const dark = week.events.filter(({ type }) => type === 'dark');
     assert.deepEqual(dark.map(({ job }) => job), ['wifi', 'engineer', 'school', 'safe']);
     assert.ok(dark.every(({ call, stuck, audio, seconds }) => call && stuck && audio && seconds > 0));
@@ -268,18 +280,40 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     Object.assign(fly.trouble, { busyForks: 2, lostDeletes: 2, rulesWake: true });
     const week = await practiseAtHome();
     assert.equal(types(week).at(-1), 'destroyed');
-    assert.ok(!types(week).includes('failed'));
+    assert.ok(!types(week).includes('failed'), JSON.stringify(week.events.at(-2)));
     assert.deepEqual(copies(), []);
   });
 
+  test('a home that stopped while its disk was being saved still starts, once that is long past', async () => {
+    const start = '/opt/week/bin/start /../../bin/true.mjs';
+    await sh(HOME, 'root', 'echo without-you-x > /house/copy-name; rm -f /run/week-home; echo 0 > /bin/true.mjs');
+    const early = await sh(HOME, 'root', start);
+    assert.equal(early.ok, false);
+    assert.match(early.out, /This is a copy/);
+    await sh(HOME, 'root', 'touch -d "11 minutes ago" /house/copy-name');
+    const later = await sh(HOME, 'root', start);
+    assert.equal(later.ok, true, later.out);
+    assert.equal((await sh(HOME, 'root', 'test -e /run/week-home && test ! -e /house/copy-name')).ok, true);
+    await sh(HOME, 'root', 'rm /bin/true.mjs');
+  });
+
   test('a home that stops half way leaves a copy, and clears it away when it next starts', async () => {
+    const [left, another] = [`${copiesOf(HOME)}left`, `${copiesOf('another-home')}busy`];
     await sprites.checkpoint(HOME, 'left');
-    await sprites.fork(HOME, 'left', 'without-you-old');
-    await sprites.fork(HOME, 'left', 'without-you-new');
-    fly.sprites.get('without-you-old').created_at = new Date(Date.now() - 20 * 60_000).toISOString();
-    assert.match((await sh(HOME, 'you', `${NODE} /opt/week/bin/tidy.mjs`)).out, /Destroyed without-you-old/);
-    assert.deepEqual(copies(), ['without-you-new']);
-    await sprites.destroy('without-you-new');
+    await sprites.fork(HOME, 'left', left);
+    await sprites.fork(HOME, 'left', another);
+    // While a week is going on, nothing is cleared away.
+    const during = await sh(HOME, 'you', `${NODE} --input-type=module -e '
+      const { takeTurn } = await import("/opt/week/lib/turn.mjs");
+      const end = await takeTurn();
+      const { execFileSync } = await import("node:child_process");
+      console.log(String(execFileSync("${NODE}", ["/opt/week/bin/tidy.mjs"])));
+      await end();'`);
+    assert.equal(during.ok, true, during.out);
+    assert.doesNotMatch(during.out, /Destroyed/);
+    assert.match((await sh(HOME, 'you', `${NODE} /opt/week/bin/tidy.mjs`)).out, new RegExp(`Destroyed ${left}`));
+    assert.deepEqual(copies(), [another], 'the copies of another home are not ours to destroy');
+    await sprites.destroy(another);
     await sprites.dropCheckpoint(HOME, 'left');
   });
 
