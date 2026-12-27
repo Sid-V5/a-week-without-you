@@ -3,7 +3,7 @@
 //   live.mjs --together                           as you, while you are still there: does all the jobs
 //   live.mjs [--box ADDRESS] [--memory ADDRESS]   as Keith, when you are gone: shows what he can't get
 //                                                 at, then lives the week
-// Nothing but `userdel` comes between the two.
+// What comes between the two is bin/take-you-out.
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
