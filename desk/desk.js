@@ -72,9 +72,9 @@ function questionSlip({ week, job, title, onWords, said, line, inPerson }) {
   return slip;
 }
 
-function offerSlip({ id, job, entry, source }) {
+function offerSlip({ id, job, answer, source }) {
   const slip = make('article', 'offer');
-  const answers = job.asks.map(({ key, label }) => `${label}: ${entry.answer[key]}`).join(', ');
+  const answers = job.asks.map(({ key, label }) => `${label}: ${answer[key]}`).join(', ');
   slip.append(
     make('h3', '', `${job.title}, ${when(job.at)}`),
     make('p', '', job.task),

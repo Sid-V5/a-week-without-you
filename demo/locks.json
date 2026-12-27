@@ -1,0 +1,62 @@
+{
+  "wifi": {
+    "salt": "GQHyTdotY+JT8X3onOv71Q==",
+    "iv": "Ddmnvejtp8u6uDnk",
+    "tag": "60MvuNt98oV79H8HPOA8Cg==",
+    "sealed": "nshRsqR9TkG0udOSSPWC/Lrdxav+FSB3hIsfYSb3GRrmYKdUbEcQsSzYzpFmjJ9lsITXRWSqA3m5H0IhcfXkmWG7Lg=="
+  },
+  "bins": {
+    "salt": "1Uvw1oL20xtpJj/+yYg37Q==",
+    "iv": "PQpAlU89V9SMGYqc",
+    "tag": "gh3E2v5bPZZDYk62jbd15A==",
+    "sealed": "GPmR6eR2u0B4ChAwtspvZR7PMEkjAxQfNsxnNgzg5K/xIsEVLBw0bWZOlieQWc+uZRym33IdcY8HqZp/36QJezwSLQ=="
+  },
+  "boiler": {
+    "salt": "Um519RelOltuv4oOBFrZxw==",
+    "iv": "0nAPxo4toMyaCdvu",
+    "tag": "AmrLrxCO/mJzIxcXBc59Lg==",
+    "sealed": "MC5yZtw9sHmSbq6a2dK+43CAXn161ieF1RcUuRyE4jSyIQkg0LTRC3Se5uSw"
+  },
+  "engineer": {
+    "salt": "ozeTffqMbKZByUd+ouiiHw==",
+    "iv": "TPH6msIhQ5qU5sC7",
+    "tag": "0otkPG2F7eHGP9hEk658xA==",
+    "sealed": "HfprENCcfbJvGQCocX50ASIzosK7NOwCAvqp6GYkXRtFpvzMcJdv+OHhxNrwNOM3BUFdHw4Fe7HlNoylUb/pneSnWahjrj8="
+  },
+  "tablet": {
+    "salt": "h9g0Q6fzJkjwb3pEPj/oqw==",
+    "iv": "CaiZcFQdAcjrwq5x",
+    "tag": "MXaZKUO/xoMqnp/EFu7zHg==",
+    "sealed": "YPx114RDlqPvXrGOVSJ4ar8SH+yzQ0FUlzC67l3Wlkp6Q3UIukhR17laNqZKKHytpBexnxlsQHTGTI1r2qulmYPE943l"
+  },
+  "school": {
+    "salt": "EoJFxTBhol7WCvCevxtX4Q==",
+    "iv": "L3XunGkWWd1q+Bsa",
+    "tag": "2r5dBzaSK//tEM5E0CmPVQ==",
+    "sealed": "RGlXffWooGM2oQJ/lVS8n8u0sOWz5If+b+arBj67/bMXRMFa3bqfCUdAZrCJsFDj+ZBuw3hXIQ=="
+  },
+  "alarm": {
+    "salt": "MeTcQyQ+vMDwoTpzkSjR7A==",
+    "iv": "Nfoel/uZZg3bFHH5",
+    "tag": "UbVAMhgDOv2w3BKrnDxhtA==",
+    "sealed": "xE+ld0nJmGPfeDO8r5yJRiqb59zjazfH82C+jALu4hvk2cySindYVQsl6SQ="
+  },
+  "photos": {
+    "salt": "x4GGDayHYqU4q/858L6J8w==",
+    "iv": "e6wmk8kstLK327//",
+    "tag": "SOklif8XlCDpAbTOLkUoZA==",
+    "sealed": "5yh9I2ewP3kwkNqdM+iWI7S71zdyuKzxLONfRSNhOqFLMxzkRtZ7ho2H6y2Jg5xMpiSS0EaVh191/QM="
+  },
+  "insurance": {
+    "salt": "VDXnBZkE+2vbfrNxk5y1Jg==",
+    "iv": "It/Ycy+5DfvdG+rr",
+    "tag": "/MuYskcLjAT/ZgVVf00OsA==",
+    "sealed": "DBZGe+d1pRtPc3UiCJGlZoQVfhbrkbzPdiiHk54D5ZR3zq/+wTywjG3349IF8g=="
+  },
+  "safe": {
+    "salt": "Y3Ui3AiPUJeSLOTvw13+qg==",
+    "iv": "0uM+dqRimhy2iX4q",
+    "tag": "LXEoRSq9Fg3o/dPKUH7KKw==",
+    "sealed": "9Y/arZYS49Rwb6YMVQfEDCg+uAyKcEm5KYiv9diQTNqTWFmOjc+Unbb0wQ=="
+  }
+}

@@ -2,23 +2,34 @@
 // The rules are the real ones, a name prefix or a set of labels, and nobody is let in by default.
 import { createHash } from 'node:crypto';
 import { reply as think } from './model.mjs';
+import { pretendPinecone, realPinecone } from './pinecone.mjs';
 
 export const HOME = 'a-week-without-you';
 
 const json = (status, body) => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-/** Gemini: a scripted model, or the real one when `real` gives its address and key. */
-const gemini = (real) => async ({ path, body }) => {
-  if (!real) return json(200, think(JSON.parse(body)));
-  const reply = await fetch(real.base + path, {
-    method: 'POST', body, headers: { 'content-type': 'application/json', ...(real.key && { 'x-goog-api-key': real.key }) },
-  });
-  return { status: reply.status, headers: { 'content-type': 'application/json' }, body: Buffer.from(await reply.arrayBuffer()) };
-};
+/** Passes a request on to the real service, with its key. */
+async function forward(base, { path, body }, key) {
+  const reply = await fetch(base + path, { method: 'POST', body, headers: { 'content-type': 'application/json', ...key } });
+  return {
+    status: reply.status,
+    headers: { 'content-type': reply.headers.get('content-type') ?? 'application/octet-stream' },
+    body: Buffer.from(await reply.arrayBuffer()),
+  };
+}
 
-/** Deepgram: silence, as long as the words would take to say. */
-async function deepgram({ body }) {
-  const words = JSON.parse(body).text.split(/\s+/).length;
+/** Gemini: a scripted model, or the real one if there is a key. */
+const gemini = (key) => async (request) => (key
+  ? forward('https://generativelanguage.googleapis.com', request, { 'x-goog-api-key': key })
+  : json(200, think(JSON.parse(request.body))));
+
+/** Deepgram: silence, as long as the words would take to say, or the real voice if there is a key. */
+const deepgram = (key) => async (request) => (key
+  ? forward('https://api.deepgram.com', request, { authorization: `Token ${key}` })
+  : silence(JSON.parse(request.body).text));
+
+function silence(text) {
+  const words = text.split(/\s+/).length;
   const frame = Buffer.alloc(417); // MPEG-1 layer III, 128 kbit/s, 44.1 kHz: 26 ms
   frame.set([0xff, 0xfb, 0x90, 0x00]);
   const frames = Math.ceil((words / 2.5) * (44100 / 1152));
@@ -48,10 +59,15 @@ const box = (files) => async ({ method, path, headers, body }) => {
   return json(404, { code: 'not_found' });
 };
 
-export const makeConnectors = ({ files, realModel, sprites }) => [
+/** keys has the real service's key for each connector that shouldn't be pretend: { gemini, deepgram, pinecone, pineconeIndex }. */
+export const makeConnectors = ({ files, indexes, sprites, keys = {} }) => [
   { id: 'conn_box', provider: 'box', name: 'Box', prefix: HOME, answer: box(files) },
-  { id: 'conn_gemini', provider: 'gemini', name: 'Google Gemini', labels: ['week'], answer: gemini(realModel) },
-  { id: 'conn_deepgram', provider: 'deepgram', name: 'Deepgram', prefix: HOME, answer: deepgram },
+  { id: 'conn_gemini', provider: 'gemini', name: 'Google Gemini', labels: ['week'], answer: gemini(keys.gemini) },
+  { id: 'conn_deepgram', provider: 'deepgram', name: 'Deepgram', prefix: HOME, answer: deepgram(keys.deepgram) },
+  {
+    id: 'conn_pinecone', provider: 'pinecone', name: 'Pinecone', prefix: HOME,
+    answer: keys.pinecone ? realPinecone({ key: keys.pinecone, index: keys.pineconeIndex }) : pretendPinecone(indexes),
+  },
   { id: 'conn_sprites', provider: 'custom_api', name: 'Sprites API', address: 'https://api.sprites.dev/v1', prefix: HOME, answer: sprites },
 ];
 

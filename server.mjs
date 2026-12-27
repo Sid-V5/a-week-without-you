@@ -272,8 +272,10 @@ async function main() {
     return kit;
   };
   const { practise } = await import('./lib/practice.mjs').catch(() => ({}));
+  const { questions = [] } = await readJson(join(HERE, 'web', 'recorded', 'first', 'week.json'), {});
   const live = createLive({
     connect: practise ? connect : async () => null, practise, limits, demo,
+    lines: Object.fromEntries(questions.map(({ job, line }) => [job, line])),
   });
   const server = createPublicServer({
     files: await fileList(join(HERE, 'web')),

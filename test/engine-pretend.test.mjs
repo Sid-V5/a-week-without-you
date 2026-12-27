@@ -20,6 +20,11 @@ function hasDocker() {
 const COPY = 'without-you-tested';
 const NODE = '/opt/week/bin/node';
 const SECRETS = ['marmalade-on-toast-41', '0114 496 0143', '01144960143', 'pelican', '4471', 'mj2019'];
+const LINES = {
+  wifi: 'Wifi password: marmalade-on-toast-41', engineer: "Boiler engineer's number: 0114 496 0143",
+  school: 'School collection word: PELICAN', safe: 'Safe code: 4471',
+};
+const only = (...jobs) => JSON.stringify(Object.fromEntries(jobs.map((job) => [job, LINES[job]])));
 
 describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root', concurrency: false }, () => {
   let fly;
@@ -46,14 +51,15 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
       const { readAgain } = await import('/opt/week/lib/notes.mjs');
       const { practise } = await import('/opt/week/lib/practice.mjs');
       const kit = await homeKit();
-      const { paths, sprites, box, speak: voice } = kit;
-      console.log(JSON.stringify(await practise({ paths, sprites, voice, box, before: (tell) => readAgain(kit, tell), ${options} })));`;
+      const { paths, sprites, box, memory, speak: voice } = kit;
+      console.log(JSON.stringify(await practise({ paths, sprites, voice, box, memory, before: (tell) => readAgain(kit, tell), ${options} })));`;
     const lines = [];
     await sprites.exec(HOME, [NODE, '--input-type=module', '-e', script], { user: 'you', timeout: 120_000, onLine: (line) => lines.push(line) });
     return JSON.parse(lines.at(-1));
   }
 
-  const types = (week) => week.events.map(({ type }) => type);
+  /** In order, but for the look back, which goes on at home at its own speed. */
+  const types = (week) => week.events.map(({ type }) => type).filter((type) => type !== 'found');
   const copies = () => [...fly.sprites.keys()].filter((name) => name !== HOME);
   const homeAsItIs = async () => (await sh(HOME, 'root', 'find /home/you /house -type f -exec md5sum {} + | sort; id you')).out;
 
@@ -62,7 +68,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     sprites = await moveIn(fly);
     // Things a careless home might have: a program of yours running, a file of yours outside your
     // folder, a service and a schedule.
-    await sh(HOME, 'you', 'echo pelican > /tmp/scrap; echo pelican > /var/tmp/.hidden; mkdir -p weeks/old && echo 4471 > weeks/old/week.json; nohup sleep 600 >/dev/null 2>&1 &');
+    await sh(HOME, 'you', 'echo pelican > /tmp/scrap; echo pelican > /var/tmp/.hidden; mkdir -p /home/you/weeks/old && echo 4471 > /home/you/weeks/old/week.json; nohup sleep 600 >/dev/null 2>&1 &');
     Object.assign(fly.sprites.get(HOME), {
       automations: { practice: { name: 'practice', enabled: true } },
       services: { http: { process: { argv: ['sleep', '601'] } }, desk: { process: { argv: ['sudo', '/opt/week/bin/start', 'desk.mjs'] } } },
@@ -92,7 +98,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
   });
 
   test('installing again changes nothing you told the agent', async () => {
-    await sh(HOME, 'you', 'echo \'{"id":"t9","on":"2026-12-27","said":"hello"}\' >> told.jsonl');
+    await sh(HOME, 'you', 'echo \'{"id":"t245","on":"2026-12-27","said":"hello"}\' >> /home/you/told.jsonl');
     const asItWas = await homeAsItIs();
     assert.equal((await sh(HOME, 'root', '/opt/week/bin/install --demo')).ok, true);
     assert.equal(await homeAsItIs(), asItWas);
@@ -100,12 +106,6 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
 
   describe('a copy', () => {
     before(async () => {
-      // The locks a practice week would have made.
-      await sh(HOME, 'you', `${NODE} --input-type=module -e '
-        const { lockUp } = await import("/opt/week/lib/locks.mjs");
-        const { paths, readJson, writeJson } = await import("/opt/week/lib/house.mjs");
-        const at = paths();
-        await writeJson(at.locks, lockUp(await readJson(at.week), await readJson(at.answers)), 0o600);'`);
       await sh(HOME, 'you', `echo ${COPY} > /house/copy-name`);
       await sprites.checkpoint(HOME, 'test');
       await sh(HOME, 'you', 'rm /house/copy-name');
@@ -132,9 +132,18 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
       assert.equal((await sh(COPY, 'root', 'id you')).ok, true);
       assert.equal((await sh(COPY, 'root', 'test -e /run/week-home')).ok, false);
       const holding = await filesHolding(COPY, SECRETS);
-      for (const file of ['/home/you/told.jsonl', '/home/you/answers.json', '/tmp/scrap', '/var/tmp/.hidden', '/opt/week/demo/answers.json']) {
+      for (const file of ['/home/you/told.jsonl', '/home/you/weeks/old/week.json', '/tmp/scrap', '/var/tmp/.hidden', '/opt/week/demo/told.jsonl']) {
         assert.ok(holding.includes(file), `the search should find ${file}`);
       }
+      assert.ok(!holding.some((file) => /answers|locks/.test(file)), 'and no list of the answers');
+    });
+
+    test('with you still there, the same program does every job', async () => {
+      const { ok, out } = await sh(COPY, 'you', `${NODE} /opt/week/bin/live.mjs --together`);
+      assert.equal(ok, true, out);
+      const { lit, dark, said } = JSON.parse(out);
+      assert.deepEqual([lit.length, dark, said], [10, [], 245]);
+      assert.deepEqual(lit.filter(({ note }) => note === 'what you told me').map(({ job }) => job), ['wifi', 'engineer', 'school', 'safe']);
     });
 
     test('take-you-out really deletes you', async () => {
@@ -211,33 +220,44 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
       }
     });
 
-    test('Box, the voice and Fly.io itself are refused to the copy, and the model is not', async () => {
+    test('Box, Pinecone, the voice and Fly.io itself are refused to the copy, and the model is not', async () => {
       const get = (path) => `${NODE} -e 'fetch("http://sprite.internal/v1/gateway" + process.argv[1]).then(async (r) => console.log(r.status, await r.text()))' '${path}'`;
       const boxFolder = get('/box/conn_box/2.0/folders/0/items');
       assert.match((await sh(HOME, 'you', boxFolder)).out, /^200 .*alarm\.txt/);
       assert.match((await sh(COPY, 'keith', boxFolder)).out, /^403 .*only for Sprites whose name starts with a-week-without-you/);
       assert.match((await sh(COPY, 'root', get('/custom_api/conn_sprites/sprites'))).out, /^403/);
       assert.match((await sh(COPY, 'root', get('/deepgram/conn_deepgram/v1/speak'))).out, /^403/);
+      assert.match((await sh(HOME, 'you', get('/pinecone/conn_pinecone/indexes'))).out, /^200/);
+      assert.match((await sh(COPY, 'root', get('/pinecone/conn_pinecone/indexes'))).out, /^403/);
       const list = JSON.parse((await sh(COPY, 'keith', get('/list'))).out.slice(4));
       assert.deepEqual(list.connections.map(({ name }) => name), ['Google Gemini']);
     });
   });
 
-  test('a whole week: six lit, four dark, and four questions for you', async () => {
+  test('a whole week: ten lit with you there, six without, and four questions for you', async () => {
     const asItWas = (await sh(HOME, 'root', 'md5sum /house/notes/* /home/you/*.json*')).out;
     const week = await practiseAtHome();
     assert.deepEqual(types(week).filter((type) => !['start', 'try'].includes(type)), [
-      'read', 'saved', 'copied', 'offline', 'woke', 'gone', 'check', 'check', 'arrived',
+      'read', 'saved', 'copied', 'offline', 'woke', 'together', 'gone', 'check', 'check', 'check', 'check', 'arrived',
       'dark', 'lit', 'lit', 'dark', 'lit', 'dark', 'lit', 'lit', 'lit', 'dark', 'over', 'destroyed',
     ]);
     assert.equal(week.events[0].files, 10);
-    const [internet, box] = week.events.filter(({ type }) => type === 'check');
+    const { lit, dark: none } = week.events.find(({ type }) => type === 'together');
+    assert.deepEqual([lit.length, none], [10, []]);
+    const [you, internet, box, memory] = week.events.filter(({ type }) => type === 'check');
+    assert.equal(you.got, "ENOENT: no such file or directory, open '/home/you/told.jsonl'");
+    assert.match(memory.got, /^403 Pinecone is only for Sprites whose name starts with a-week-without-you/);
     assert.match(internet.got, /EAI_AGAIN|ENOTFOUND|ENETUNREACH|ETIMEDOUT/);
     assert.match(box.got, /^403 Box is only for Sprites whose name starts with a-week-without-you\. This one is without-you-/, 'it really knocked');
     const dark = week.events.filter(({ type }) => type === 'dark');
     assert.deepEqual(dark.map(({ job }) => job), ['wifi', 'engineer', 'school', 'safe']);
     assert.ok(dark.every(({ call, stuck, audio, seconds }) => call && stuck && audio && seconds > 0));
-    assert.deepEqual(week.questions.map(({ on }) => on), ['2026-02-02', '2026-03-19', '2026-06-11', '2026-08-23']);
+    assert.deepEqual(Object.fromEntries(week.questions.map(({ job, on, line }) => [job, `${on} ${line}`])), {
+      wifi: `2026-02-02 ${LINES.wifi}`, engineer: `2026-03-19 ${LINES.engineer}`, school: `2026-06-11 ${LINES.school}`, safe: `2026-08-23 ${LINES.safe}`,
+    });
+    assert.deepEqual(week.questions.filter(({ inPerson }) => inPerson).map(({ job }) => job).sort(), ['safe', 'school']);
+    assert.equal(fly.indexes.get('a-week-without-you').get('said').size, 245, 'the whole year is in Pinecone');
+    assert.ok(week.events.filter(({ type }) => type === 'found').every(({ hits }) => hits.at(-1).meaning), 'and that is where it looked');
     assert.equal(week.kind, 'rehearsal');
     assert.deepEqual(copies(), []);
     assert.equal(fly.sprites.get(HOME).checkpoints.size, 0);
@@ -245,13 +265,13 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
   });
 
   test('with one line written down, one more window is lit', async () => {
-    const week = await practiseAtHome('wrote: ["school"]');
+    const week = await practiseAtHome(`wrote: ${only('school')}, together: false`);
     assert.deepEqual(week.events.filter(({ type }) => type === 'dark').map(({ job }) => job), ['wifi', 'engineer', 'safe']);
     assert.deepEqual(week.events.find(({ type, job }) => type === 'lit' && job === 'school').from, [{ note: "If I'm away.txt", quote: 'School collection word: PELICAN' }]);
   });
 
   test('with two lines written down and two secrets told in person, the whole house is lit and Keith says goodbye', async () => {
-    const week = await practiseAtHome('wrote: ["wifi", "engineer"], told: ["school", "safe"]');
+    const week = await practiseAtHome(`wrote: ${only('wifi', 'engineer')}, told: ${only('school', 'safe')}, together: false`);
     assert.deepEqual(types(week).slice(-3), ['over', 'bye', 'destroyed']);
     assert.equal(week.events.find(({ type }) => type === 'over').lit, 10);
     const lit = (id) => week.events.find(({ type, job }) => type === 'lit' && job === id).from[0];
@@ -271,7 +291,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
         Object.assign(fly.trouble, trouble);
         const week = await practiseAtHome(options);
         for (const key of Object.keys(trouble)) delete fly.trouble[key];
-        assert.deepEqual(week.events.slice(-2).map(({ type, step: at }) => at ?? type), [step, 'destroyed']);
+        assert.deepEqual(week.events.filter(({ type }) => type !== 'found').slice(-2).map(({ type, step: at }) => at ?? type), [step, 'destroyed']);
         assert.deepEqual(copies(), []);
         const left = execFileSync('docker', ['ps', '-aq', '--filter', `name=${fly.container('without-you')}`], { encoding: 'utf8' });
         assert.equal(left, '');
@@ -283,7 +303,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     Object.assign(fly.trouble, { busyForks: 2, lostDeletes: 2, rulesWake: true });
     const week = await practiseAtHome();
     assert.equal(types(week).at(-1), 'destroyed');
-    assert.ok(!types(week).includes('failed'), JSON.stringify(week.events.at(-2)));
+    assert.ok(!types(week).includes('failed'), JSON.stringify(week.events.find(({ type }) => type === 'failed')));
     assert.deepEqual(copies(), []);
   });
 
@@ -340,6 +360,8 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     for (const secret of SECRETS) assert.ok(!fly.files.get(report).includes(secret), secret);
     assert.deepEqual(copy.automations, {}, 'the copy has no schedule of its own');
     assert.deepEqual(copies(), []);
-    assert.equal((await sh(HOME, 'you', `ls notes | grep -c "${report}"`)).out.split('\n')[0], '0');
+    const kept = (await sh(HOME, 'you', 'ls /house/notes')).out;
+    assert.match(kept, /alarm\.txt/);
+    assert.ok(!kept.includes(report), 'its own report is not a note');
   });
 });

@@ -24,13 +24,16 @@ function look(notes, pattern, where = /./) {
 
 const dateIn = (text) => Date.parse(`${text.match(/\d{1,2} [A-Z][a-z]+ \d{4}/)?.[0]} UTC`);
 
+/** The first thing found, whichever way it was written. */
+const either = (notes, ...patterns) => patterns.reduce((found, pattern) => found ?? look(notes, pattern), null);
+
 // For each kind of job: how to find the answer (and the lines that lead to it), the line that is no
-// help, and what to ask for.
+// help, and what he says about it. Some answers are only in what you once told the agent.
 const JOBS = [
   {
     when: /wifi|router/i,
-    find: (notes) => look(notes, /wifi password: *(\S+)/i),
-    stuck: /(?<=^wifi: ).*/i, need: "I don't. What is the wifi password?",
+    find: (notes) => either(notes, /wifi password: *(\S+)/i, /wifi password the same, ([^\s,]+)/i),
+    stuck: /(?<=^wifi: ).*/i, call: (quote) => `It's Keith. The wifi note says '${quote}' I can promise you I don't.`,
   },
   {
     when: /which colou?r bin/i,
@@ -39,16 +42,20 @@ const JOBS = [
       const lines = notes.flatMap(({ name, lines: all }) => all.map((quote) => ({ note: name, quote, found: quote.match(/^\w{3} .*\((\w+)\)/) })));
       return lines.find(({ quote, found }) => found && dateIn(quote) > tonight);
     },
-    stuck: /\bbins?\b/i, need: 'Which bin is it?',
+    stuck: /\bbins?\b/i, call: () => 'I have three bins and a torch. The leaflet stops before tonight.',
   },
-  { when: /pressure do you/i, find: (notes) => look(notes, /needle says (\d+(?:\.\d+)?)/i), stuck: /boiler/i, need: 'What should the needle say?' },
+  { when: /pressure do you/i, find: (notes) => look(notes, /needle says (\d+(?:\.\d+)?)/i), stuck: /boiler/i, call: () => "There's a grey lever and a needle. How far is far enough?" },
   {
     when: /what number do you dial/i,
-    find: (notes) => look(notes, /\bDave\b.*?(0\d[\d ]{8,}\d)/),
-    stuck: /just ring \w+|a \w+ job/i, need: 'Which Dave? What is his number?',
+    find: (notes) => either(notes, /engineer's number: *(0[\d ]+\d)/i, /\bdave\b.*boiler.*?(0\d[\d ]{8,}\d)/i),
+    stuck: /that's a \w+ job/i, call: (quote) => `It's dropped again. '${quote}', says the note. I know three Daves, and one's a vet.`,
   },
-  { when: /how many tablets/i, find: (notes) => look(notes, /^(half|one|two|\d+) (?:a )?tablets?.*morning/i), stuck: /tablet/i, need: 'How many does she have?' },
-  { when: /collection word/i, find: (notes) => look(notes, /collection word: *(\w+)/i), stuck: /you have it/i, need: "I don't have it. What is the word?" },
+  { when: /how many tablets/i, find: (notes) => look(notes, /^(half|one|two|\d+) (?:a )?tablets?.*morning/i), stuck: /tablet/i, call: () => 'She is looking at me, and I am looking at the tablets. How many?' },
+  {
+    when: /collection word/i,
+    find: (notes) => either(notes, /collection word: *(\w+)/i, /hand mia over .* unless you say (\w+)/i),
+    stuck: /you have it/i, call: (quote) => `I'm at the school office. They want the word. '${quote}', says the note. I haven't.`,
+  },
   {
     when: /alarm/i,
     find(notes) {
@@ -56,7 +63,7 @@ const JOBS = [
       const keys = clue && look(notes, /keys: .*?(\d{4})/i);
       return keys && { ...keys, before: [clue] };
     },
-    stuck: /the code is/i, need: 'Which year was that?',
+    stuck: /the code is/i, call: () => 'The alarm would like a year. So would I.',
   },
   {
     when: /laptop/i,
@@ -69,7 +76,7 @@ const JOBS = [
       const initials = children.map(({ quote }) => quote[0].toLowerCase()).join('');
       return { ...cat, found: [null, initials + cat.found[1]], before: [clue, ...children] };
     },
-    stuck: /laptop/i, need: 'What is the password?',
+    stuck: /laptop/i, call: () => 'The laptop wants initials and a birthday. I have one of each, and they are mine.',
   },
   {
     when: /policy/i,
@@ -78,12 +85,29 @@ const JOBS = [
       const lines = notes.flatMap(({ name, lines: all }) => all.map((quote) => ({ note: name, quote, found: quote.match(/policy (\S+)\. cover from (.+) to (.+)\./i) })));
       return lines.find(({ found }) => found && dateIn(found[2]) <= today && today <= dateIn(found[3]));
     },
-    stuck: /insur|policy/i, need: 'What is the policy number?',
+    stuck: /insur|policy/i, call: () => 'The hall is wet and the insurer wants a number. I gave them mine.',
   },
-  { when: /safe/i, find: (notes) => look(notes, /^safe: *(\d+)/i), stuck: /(?<=^safe: ).*/i, need: 'Usual for whom? Which numbers?' },
+  {
+    when: /\bsafe\b/i,
+    find: (notes) => either(notes, /^safe code: *(\d+)/i, /passports are back in the safe\D*(\d+)/i),
+    stuck: /(?<=^safe: ).*/i, call: (quote) => `Passports. The safe wants '${quote}'. Usual for whom?`,
+  },
 ];
 
 const line = ({ note, quote }) => ({ note, quote });
+
+/** Every job at once, while you're still there. */
+function everyJob(prompt) {
+  const { notes } = readPrompt(prompt);
+  const jobs = prompt.split('\nThe jobs:\n')[1].trim().split('\n').flatMap((text) => {
+    const found = JOBS.find(({ when }) => when.test(text))?.find(notes, text);
+    return found ? [{
+      job: text.match(/^[\w-]+/)[0], from: [...(found.before ?? []), found].map(line),
+      form: [{ key: text.match(/Fill in: (\w+)/)[1], value: found.found[1] }],
+    }] : [];
+  });
+  return { jobs };
+}
 
 function answerTo(prompt) {
   if (/^The week is over/.test(prompt)) return { call: "It's Keith. All done, and I never had to ring you once. I rather like it here." };
@@ -94,10 +118,7 @@ function answerTo(prompt) {
 
   const stuck = rule && look(notes, rule.stuck);
   if (stuck) [stuck.quote] = stuck.found;
-  const calls = prompt.match(/you rang: /g)?.length ?? 0;
-  const hello = ["It's Keith.", 'Keith again.', "Me again, I'm afraid."][calls] ?? 'Sorry. Still me.';
-  const says = stuck ? `The note says '${stuck.quote}'.` : "The notes don't mention this.";
-  return { from: [], stuck: stuck && line(stuck), can: false, answer: null, call: `${hello} ${says} ${rule?.need ?? 'What do I do?'}` };
+  return { from: [], stuck: stuck && line(stuck), can: false, answer: null, call: stuck ? rule.call(stuck.quote) : "The notes don't mention this. What do I do?" };
 }
 
 const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g));
@@ -126,6 +147,7 @@ function deskReply({ message, told, notes }) {
 /** One generateContent reply. */
 export function reply({ contents }) {
   const prompt = contents[0].parts[0].text;
-  const text = JSON.stringify(prompt.startsWith('{') ? deskReply(JSON.parse(prompt)) : answerTo(prompt));
+  const say = prompt.startsWith('{') ? deskReply(JSON.parse(prompt)) : /\nThe jobs:\n/.test(prompt) ? everyJob(prompt) : answerTo(prompt);
+  const text = JSON.stringify(say);
   return { candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text }] } }] };
 }

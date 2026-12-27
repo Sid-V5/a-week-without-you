@@ -46,7 +46,7 @@ export async function house(t) {
   await mkdir(paths.you, { recursive: true });
   await cp(join(DEMO, 'notes'), paths.notes, { recursive: true });
   await cp(join(DEMO, 'week.json'), paths.week);
-  await cp(join(DEMO, 'answers.json'), paths.answers);
+  await cp(join(DEMO, 'locks.json'), paths.locks);
   await cp(join(DEMO, 'told.jsonl'), paths.told);
   return paths;
 }

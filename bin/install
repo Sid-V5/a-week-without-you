@@ -44,8 +44,8 @@ fi
 
 if [[ $demo ]]; then
   cp -n /opt/week/demo/notes/* /house/notes/
-  cp -n /opt/week/demo/week.json /house/week.json
-  cp -n /opt/week/demo/{told.jsonl,answers.json} /home/you/
+  cp -n /opt/week/demo/{week,locks}.json /house/
+  cp -n /opt/week/demo/told.jsonl /home/you/
 fi
 [[ -e /house/home.json ]] || cat > /house/home.json <<JSON
 { "name": "$name", "model": "gemini-flash-latest", "gateway": "http://sprite.internal/v1/gateway" }
@@ -53,6 +53,7 @@ JSON
 
 chown -R you:you /house /home/you
 chmod 755 /house /house/notes
+[[ ! -e /house/locks.json ]] || chmod 600 /house/locks.json
 chmod 700 /home/you
 [[ -z $box ]] || runuser -u you -- /opt/week/bin/node -e '
   const file = "/home/you/settings.json";

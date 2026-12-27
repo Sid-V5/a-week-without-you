@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -22,12 +22,18 @@ async function house(t) {
   await mkdir(join(root, 'run'));
   await writeFile(paths.marker, '');
   await cp(join(DEMO, 'notes'), paths.notes, { recursive: true });
-  for (const [from, to] of [['week.json', paths.week], ['answers.json', paths.answers], ['told.jsonl', paths.told]]) await cp(join(DEMO, from), to);
+  for (const [from, to] of [['week.json', paths.week], ['locks.json', paths.locks], ['told.jsonl', paths.told]]) await cp(join(DEMO, from), to);
   await writeJson(paths.home, { name: HOME, model: 'some-model', gateway: 'http://sprite.internal/v1/gateway' });
   return paths;
 }
 
 const DARK = { type: 'dark', job: 'wifi', why: 'called', call: 'Which wifi?' };
+const TOGETHER = { type: 'together', lit: [{ job: 'wifi', note: 'what you told me' }], dark: [], said: 244, asked: 1 };
+const LINES = {
+  wifi: 'Wifi password: marmalade-on-toast-41', school: 'School collection word: PELICAN', safe: 'Safe code: 4471',
+};
+/** What happened, without the look back, which goes on at home at its own speed. */
+const inTheCopy = (week) => week.events.filter(({ type }) => type !== 'found');
 
 /** Fly.io as a list of what was asked of it. `breaks` names the call that fails. */
 function fakeSprites({ breaks, says = [{ type: 'start', job: 'wifi' }, DARK, { type: 'over', lit: 9, dark: 1, asked: 11 }] } = {}) {
@@ -44,7 +50,8 @@ function fakeSprites({ breaks, says = [{ type: 'start', job: 'wifi' }, DARK, { t
     const what = argv.find((word) => word.includes('/opt/week/bin/') && !word.endsWith('node')) ?? argv[0];
     calls.push([what.split('/').at(-1), name, ...argv]);
     if (breaks === what.split('/').at(-1)) throw new Error('exec broke');
-    if (what.endsWith('live.mjs')) for (const event of says) await onLine(typeof event === 'string' ? event : JSON.stringify(event));
+    const lines = !what.endsWith('live.mjs') ? [] : argv.includes('--together') ? [TOGETHER] : says;
+    for (const event of lines) await onLine(typeof event === 'string' ? event : JSON.stringify(event));
   };
   return { sprites, calls, names: () => calls.map(([name]) => name) };
 }
@@ -57,15 +64,66 @@ test('does everything in the order that keeps you safe', async (t) => {
   const paths = await house(t);
   const week = await practise({ paths, sprites, voice, emit: (event) => seen.push(event), copyName: 'without-you-abc123' });
   assert.deepEqual(names(), [
-    'stayAwake', 'checkpoint', 'fork', 'offline', 'dropServices', 'dropAutomations', 'true', 'take-you-out', 'live.mjs', 'destroy', 'dropCheckpoint',
+    'stayAwake', 'checkpoint', 'fork', 'offline', 'dropServices', 'dropAutomations', 'true',
+    'live.mjs', 'take-you-out', 'live.mjs', 'destroy', 'dropCheckpoint',
   ]);
-  assert.deepEqual(calls.find(([name]) => name === 'live.mjs').slice(2, 6), ['runuser', '-u', 'keith', '--']);
+  const [withYou, without] = calls.filter(([name]) => name === 'live.mjs').map((argv) => argv.slice(4));
+  assert.deepEqual([withYou[0], without[0]], ['you', 'keith']);
+  assert.deepEqual(withYou.slice(1, -1), without.slice(1), 'the very same program, before and after');
   assert.deepEqual(calls.find(([name]) => name === 'destroy'), ['destroy', 'without-you-abc123']);
-  assert.deepEqual(week.events.map(({ type }) => type), ['saved', 'copied', 'offline', 'woke', 'start', 'dark', 'over', 'destroyed']);
+  assert.deepEqual(inTheCopy(week).map(({ type }) => type), ['saved', 'copied', 'offline', 'woke', 'together', 'start', 'dark', 'over', 'destroyed']);
   const last = seen.pop();
   assert.deepEqual([last.type, last.kind, last.questions], ['record', week.kind, week.questions], 'whoever listens hears how it ended');
   assert.deepEqual(seen, week.events);
   assert.ok(week.events.every(({ at }, i) => at >= (week.events[i - 1]?.at ?? 0)));
+});
+
+test('stuck: the home looks through what you said, and the lock says which line was right', async (t) => {
+  const paths = await house(t);
+  const { events, questions } = await practise({ paths, sprites: fakeSprites().sprites });
+  const found = events.find(({ type }) => type === 'found');
+  assert.equal(found.among, 244);
+  assert.deepEqual([found.job, found.on, found.line, found.inPerson], ['wifi', '2026-02-02', LINES.wifi, undefined]);
+  assert.equal(found.hits.at(-1).opens, 'marmalade-on-toast-41');
+  assert.ok(found.hits.slice(0, -1).every(({ opens, tried }) => opens === null && tried.length));
+  assert.deepEqual(questions, [{ job: 'wifi', on: found.on, said: found.said, line: LINES.wifi }]);
+
+  // He never answered, so there is nothing to look for. And if you never said it, there is nothing to ask you.
+  const silent = [{ ...DARK, why: 'no answer', call: null }];
+  assert.ok(!(await practise({ paths, sprites: fakeSprites({ says: silent }).sprites })).events.some(({ type }) => type === 'found'));
+  await writeFile(paths.told, '{"id":"t1","on":"2026-01-02","said":"the cottage wifi is seagull99"}\n');
+  const nothing = await practise({ paths, sprites: fakeSprites().sprites });
+  assert.deepEqual(nothing.events.filter(({ type }) => type === 'found').map(({ line, hits }) => [line, hits.length]), [[undefined, 1]]);
+  assert.deepEqual(nothing.questions, []);
+});
+
+test('Pinecone is sent what you said before anybody looks in it, and if it is down the week goes on', async (t) => {
+  const paths = await house(t);
+  const order = [];
+  const memory = {
+    address: 'http://pinecone',
+    async keep(told) { order.push(`keep ${told.length}`); },
+    async search(text) { order.push(text); return [{ id: 't28', words: 9, meaning: 1 }]; },
+  };
+  const { sprites, calls } = fakeSprites();
+  const week = await practise({ paths, sprites, memory });
+  assert.deepEqual(order, ['keep 244', 'Get back on the wifi. Which wifi?'], 'his voicemail is the search');
+  assert.deepEqual(week.events.find(({ type }) => type === 'found').hits.map(({ words, meaning }) => [words, meaning]), [[9, 1]]);
+  assert.deepEqual(calls.findLast(([name]) => name === 'live.mjs').slice(-2), ['--memory', 'http://pinecone'], 'so the copy can knock there too');
+
+  const down = async () => { throw new Error('down'); };
+  const without = await practise({ paths, sprites, memory: { address: 'http://pinecone', keep: down, search: down } });
+  assert.equal(without.questions.length, 1);
+});
+
+test('with you still there: left out when you have already seen it, and no harm done when it fails', async (t) => {
+  const paths = await house(t);
+  const { sprites, names } = fakeSprites();
+  await practise({ paths, sprites, together: false });
+  assert.equal(names().filter((name) => name === 'live.mjs').length, 1);
+  const { exec } = sprites;
+  sprites.exec = async (name, argv, options) => (argv.includes('--together') ? Promise.reject(new Error('busy')) : exec(name, argv, options));
+  assert.deepEqual(inTheCopy(await practise({ paths, sprites })).slice(-2).map(({ type }) => type), ['over', 'destroyed']);
 });
 
 test('records the week, with voicemails and the questions to ask you', async (t) => {
@@ -73,7 +131,7 @@ test('records the week, with voicemails and the questions to ask you', async (t)
   const week = await practise({ paths, sprites: fakeSprites().sprites, voice });
   const folder = join(paths.weeks, week.id);
   assert.deepEqual(JSON.parse(await readFile(join(folder, 'week.json'), 'utf8')), week);
-  assert.deepEqual({ kind: week.kind, asked: week.asked, voice: week.voice, model: week.model }, { kind: 'real', asked: 11, voice: 'a-voice', model: 'some-model' });
+  assert.deepEqual({ kind: week.kind, asked: week.asked, voice: week.voice, model: week.model }, { kind: 'real', asked: 12, voice: 'a-voice', model: 'some-model' });
   const dark = week.events.find(({ type }) => type === 'dark');
   assert.equal(dark.audio, 'calls/wifi.mp3');
   assert.equal(dark.seconds, 3.2);
@@ -81,7 +139,6 @@ test('records the week, with voicemails and the questions to ask you', async (t)
   assert.equal(week.questions.length, 1);
   assert.deepEqual(Object.keys(week.questions[0]), ['job', 'on', 'said', 'line']);
   assert.equal(week.questions[0].on, '2026-02-02');
-  assert.equal((await stat(paths.locks)).mode & 0o777, 0o600);
 });
 
 test('a week against stand-ins is marked as a rehearsal', async (t) => {
@@ -105,7 +162,7 @@ test('whatever breaks, the copy is destroyed and the week says what happened', a
   ]) {
     const { sprites, names } = fakeSprites({ breaks });
     const { events } = await practise({ paths: await house(t), sprites, copyName: 'without-you-abc123' });
-    assert.deepEqual(events.slice(-2).map(({ type, step: at }) => at ?? type), [step, 'destroyed'], breaks);
+    assert.deepEqual(events.filter(({ type }) => type !== 'found').slice(-2).map(({ type, step: at }) => at ?? type), [step, 'destroyed'], breaks);
     assert.deepEqual(names().slice(-2), ['destroy', 'dropCheckpoint']);
   }
 });
@@ -133,26 +190,33 @@ test('a listener that throws, or a line that is not an event, changes nothing', 
 test('the lines you agree to are written in the copy only', async (t) => {
   const paths = await house(t);
   const { sprites, calls, names } = fakeSprites();
-  const week = await practise({ paths, sprites, wrote: ['safe'] });
+  const week = await practise({ paths, sprites, wrote: { safe: LINES.safe } });
   assert.ok(names().indexOf('take-you-out') < names().indexOf('/bin/sh'.split('/').at(-1)));
-  assert.equal(calls.find(([name]) => name === 'sh').at(-1), 'Safe: 4471');
+  assert.equal(calls.find(([name]) => name === 'sh').at(-1), 'Safe code: 4471');
   assert.deepEqual(week.wrote, ['safe']);
   await assert.rejects(access(join(paths.notes, "If I'm away.txt")));
-  await assert.rejects(practise({ paths, sprites, wrote: ['bins'] }), /no line to write/);
+  await assert.rejects(practise({ paths, sprites, wrote: { attic: 'Attic: up' } }), /no such job/);
 });
 
 test('what you would tell Keith yourself is said in the copy, apart from the notes, and nowhere else', async (t) => {
   const paths = await house(t);
   const { sprites, calls } = fakeSprites();
   const box = { address: 'http://box', write: () => assert.fail('never in Box') };
-  const week = await practise({ paths, sprites, box, wrote: ['wifi'], told: ['school', 'safe'] });
+  const week = await practise({ paths, sprites, box, wrote: { wifi: LINES.wifi }, told: { school: LINES.school, safe: LINES.safe } });
   assert.deepEqual(calls.filter(([name]) => name === 'sh').map((argv) => argv.slice(argv.lastIndexOf('sh') + 1)), [
     ["/house/notes/If I'm away.txt", 'Wifi password: marmalade-on-toast-41'],
-    ['/house/notes/Told in person.txt', 'School collection word: PELICAN', 'Safe: 4471'],
+    ['/house/notes/Told in person.txt', 'School collection word: PELICAN', 'Safe code: 4471'],
   ]);
   assert.deepEqual([week.wrote, week.told], [['wifi'], ['school', 'safe']]);
   assert.equal((await readdir(paths.notes)).some((name) => /^(If I'm away|Told)/.test(name)), false);
-  await assert.rejects(practise({ paths, sprites, told: ['bins'] }), /no line to write/);
+});
+
+test('a job with no lock stops the week before anything is copied', async (t) => {
+  const paths = await house(t);
+  const { sprites, calls } = fakeSprites();
+  await writeFile(paths.locks, '{}');
+  await assert.rejects(practise({ paths, sprites }), /no lock/);
+  assert.equal(calls.length, 0);
 });
 
 test('refuses to start with a name that is not a copy\'s, or away from home', async (t) => {
@@ -184,10 +248,10 @@ test('the notes are read first, and a line that is already there is not written 
   const paths = await house(t);
   const { sprites, calls, names } = fakeSprites();
   const week = await practise({
-    paths, sprites, wrote: ['safe', 'wifi'],
+    paths, sprites, wrote: { safe: LINES.safe, wifi: LINES.wifi },
     async before(tell) {
       assert.ok(!names().includes('checkpoint'));
-      await writeFile(join(paths.notes, "If I'm away.txt"), 'Safe: 4471\n');
+      await writeFile(join(paths.notes, "If I'm away.txt"), 'Safe code: 4471\n');
       tell({ type: 'read', files: 11 });
     },
   });
@@ -199,10 +263,11 @@ test('the notes are read first, and a line that is already there is not written 
 });
 
 test('the copy is given Box\'s own address to knock at, if the home has one', async (t) => {
-  for (const [box, last] of [[{ address: 'http://sprite.internal/v1/gateway/box/c1' }, 'http://sprite.internal/v1/gateway/box/c1'], [null, '/opt/week/bin/live.mjs']]) {
+  const address = 'http://sprite.internal/v1/gateway/box/c1';
+  for (const [box, last] of [[{ address }, ['--box', address]], [null, ['/opt/week/bin/node', '/opt/week/bin/live.mjs']]]) {
     const { sprites, calls } = fakeSprites();
     await practise({ paths: await house(t), sprites, box });
-    assert.equal(calls.find(([name]) => name === 'live.mjs').at(-1), last);
+    assert.deepEqual(calls.findLast(([name]) => name === 'live.mjs').slice(-2), last);
   }
 });
 

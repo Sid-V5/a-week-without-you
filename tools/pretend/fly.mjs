@@ -25,11 +25,12 @@ class Refusal extends Error {
 const body = (code, message) => ({ error: { code, message, details: {}, request_id: 'pretend' } });
 
 /**
- * Starts it. `files` is the Box folder (name → text). `realModel` is { base, key } to use a real Gemini.
+ * Starts it. `files` is the Box folder (name → text). `keys` are for services that should be the real
+ * ones, as makeConnectors takes them.
  * `trouble` is for tests, and can be changed as they go:
  *   { busyForks, lostDeletes: how many to spoil, cutExec: a pattern, silentModel, openCopies, rulesWake }
  */
-export async function startPretend({ files = new Map(), realModel, trouble = {}, log = () => {} } = {}) {
+export async function startPretend({ files = new Map(), keys, trouble = {}, log = () => {} } = {}) {
   const run = `week-${randomBytes(3).toString('hex')}`;
   const token = `pretend-${randomBytes(12).toString('hex')}`;
   const sprites = new Map();
@@ -217,7 +218,8 @@ export async function startPretend({ files = new Map(), realModel, trouble = {},
     }
   }
 
-  const connectors = makeConnectors({ files, realModel, sprites: api });
+  const indexes = new Map(); // Pinecone's
+  const connectors = makeConnectors({ files, indexes, sprites: api, keys });
 
   /** Which Sprite is calling? Only the network can say, so a Sprite can't pretend to be another. */
   async function whoIs(ip) {
@@ -279,6 +281,7 @@ export async function startPretend({ files = new Map(), realModel, trouble = {},
     token,
     trouble,
     files,
+    indexes,
     sprites,
     container,
     /** Leaves nothing behind: containers, checkpoints and networks all go. */

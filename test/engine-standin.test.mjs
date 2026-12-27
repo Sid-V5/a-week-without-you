@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { instructions, question } from '../lib/keith.mjs';
-import { liveTheWeek, proof } from '../lib/standin.mjs';
+import { instructions, question, TOGETHER } from '../lib/keith.mjs';
+import { liveTheWeek, proof, together } from '../lib/standin.mjs';
 
 const week = {
   standin: { name: 'Keith', who: 'your brother-in-law' },
@@ -140,13 +140,41 @@ test('he remembers what he has already rung about', async () => {
   assert.match(prompts[1].prompt, /Open the shed \(you rang: "It's Keith\. Which shed\?"\)/);
 });
 
+test('with you still there: everything at once, a second go at what didn\'t open, and the same proof as Keith', async () => {
+  const jobs = ['shed', 'gate', 'loft'].map((id) => ({ ...week.jobs[0], id }));
+  const yours = { name: 'what you told me', text: '2026-02-02: the gate is 12B, and the loft is 9' };
+  const line = { note: yours.name, quote: 'the gate is 12B, and the loft is 9' };
+  const form = (value) => [{ key: 'code', value }];
+  const prompts = [];
+  const replies = [
+    { jobs: [
+      { job: 'shed', from: good.from, form: form('77A') },
+      { job: 'gate', from: [{ note: yours.name, quote: 'the gate is 12B, honest' }], form: form('12B') }, // an invented line
+      { job: 'loft', from: [line], form: form('12B') }, // the wrong number
+      { job: 'cellar', from: [line], form: form('9') }, null, { job: 'gate', form: 'x' },
+    ] },
+    { jobs: [{ job: 'gate', from: [line], form: form('12B') }] },
+  ];
+  const right = { shed: '77A', gate: '12B', loft: '9' };
+  const go = (think) => together({
+    week: { ...week, jobs }, notes: [...notes, yours], think, tryLock: async (job, { code }) => ({ opens: code === right[job] }),
+  });
+  assert.deepEqual(await go(async (request) => (prompts.push(request), replies.shift())), {
+    type: 'together', asked: 2, dark: ['loft'], lit: [{ job: 'shed', note: 'shed.txt' }, { job: 'gate', note: 'what you told me' }],
+  });
+  assert.match(prompts[0].prompt, /=== what you told me ===[^]*shed: Open the shed[^]*gate: [^]*loft: /);
+  assert.doesNotMatch(prompts[1].prompt, /^shed: /m, 'only what is left');
+  for (const rubbish of [null, {}, { jobs: 'x' }]) assert.equal((await go(async () => rubbish)).lit.length, 0);
+  assert.equal((await go(async () => { throw new Error('busy'); })).dark.length, 3);
+});
+
 test('if the lock itself is broken the week stops', async () => {
   const run = liveTheWeek({ week, notes, emit() {}, think: async () => good, tryLock: async () => { throw new Error('no lock'); } });
   await assert.rejects(run, /no lock/);
 });
 
 test('what Keith is told gives away nothing about the made-up house', () => {
-  const said = instructions(week.standin);
+  const said = instructions(week.standin) + TOGETHER;
   assert.doesNotMatch(said, /wifi|boiler|dave|alarm|safe\b|tablet|insur|pelican|laptop|you know/i);
   assert.match(question({ notes, job: week.jobs[0] }), /=== shed\.txt ===[\s\S]+=== end of the notes ===/);
 });

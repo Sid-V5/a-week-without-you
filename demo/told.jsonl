@@ -1,8 +1,244 @@
-{"id":"t1","on":"2026-01-14","said":"remind me to call the vet about biscuit's bloods"}
-{"id":"t2","on":"2026-02-02","said":"new router. kept the wifi password the same, marmalade-on-toast-41, so nobody has to change anything"}
-{"id":"t3","on":"2026-03-19","said":"dave's coming thursday for the boiler service. his number if he's late, 0114 496 0143"}
-{"id":"t4","on":"2026-04-08","said":"what was the name of the paint in the hall"}
-{"id":"t5","on":"2026-06-11","said":"collecting mia today, i can never remember the school word. it's PELICAN isn't it. yes it's pelican"}
-{"id":"t6","on":"2026-08-23","said":"passports are back in the safe. still 4471"}
-{"id":"t7","on":"2026-10-04","said":"jonah will now eat peas if they are called green dots"}
-{"id":"t8","on":"2026-12-12","said":"order the turkey, the small one"}
+{"id":"t1","on":"2026-01-01","said":"happy new year. remind me to take the tree down on the 6th"}
+{"id":"t2","on":"2026-01-01","said":"how long do you boil an egg if it's come straight out of the fridge"}
+{"id":"t3","on":"2026-01-02","said":"add bin bags and cat litter to the list"}
+{"id":"t4","on":"2026-01-03","said":"jonah says his new year's resolution is no peas"}
+{"id":"t5","on":"2026-01-04","said":"set an alarm for half six. back to school"}
+{"id":"t6","on":"2026-01-05","said":"mia's pe kit is in the car. remind me before eight"}
+{"id":"t7","on":"2026-01-06","said":"tree's out. we'll have needles till easter"}
+{"id":"t8","on":"2026-01-08","said":"text the piano lady, mia can't do thursday"}
+{"id":"t9","on":"2026-01-09","said":"order more of the wet food, the salmon one. biscuit won't look at the chicken"}
+{"id":"t10","on":"2026-01-11","said":"how do you get candle wax out of a carpet"}
+{"id":"t11","on":"2026-01-12","said":"the hall radiator is cold at the top again"}
+{"id":"t12","on":"2026-01-14","said":"remind me to call the vet about biscuit's bloods"}
+{"id":"t13","on":"2026-01-15","said":"the vet's number is 0114 496 0131. why do i never save it"}
+{"id":"t14","on":"2026-01-16","said":"vet says it's her thyroid. two halves a day, forever"}
+{"id":"t15","on":"2026-01-17","said":"how do you give a cat a tablet"}
+{"id":"t16","on":"2026-01-17","said":"how do you give a cat a tablet without losing a finger"}
+{"id":"t17","on":"2026-01-18","said":"wet food. the answer is wet food"}
+{"id":"t18","on":"2026-01-20","said":"the car needs its mot before the end of february"}
+{"id":"t19","on":"2026-01-21","said":"jonah swapped his whole lunch for a sticker. have a word with him"}
+{"id":"t20","on":"2026-01-22","said":"what's a good name for a hamster. asking for mia. the answer is still no"}
+{"id":"t21","on":"2026-01-24","said":"we're out of toothpaste, the grown up one"}
+{"id":"t22","on":"2026-01-25","said":"burns night at school on friday, find the tartan thing"}
+{"id":"t23","on":"2026-01-27","said":"how much is a new router, ours keeps dropping"}
+{"id":"t24","on":"2026-01-28","said":"it's dropped again. i had to do my meeting from the car"}
+{"id":"t25","on":"2026-01-29","said":"router's ordered, comes monday"}
+{"id":"t26","on":"2026-01-30","said":"renew the house insurance, it runs out tomorrow"}
+{"id":"t27","on":"2026-01-31","said":"remind me to pay for the school trip, the museum one"}
+{"id":"t28","on":"2026-02-02","said":"new router. kept the wifi password the same, marmalade-on-toast-41, so nobody has to change anything"}
+{"id":"t29","on":"2026-02-03","said":"how long can you leave a slow cooker on"}
+{"id":"t30","on":"2026-02-05","said":"parents' evening is the 12th, ten past six and twenty past"}
+{"id":"t31","on":"2026-02-07","said":"mia wants to be called mimi now. do not call her mimi"}
+{"id":"t32","on":"2026-02-08","said":"pancake day is the 17th, get lemons"}
+{"id":"t33","on":"2026-02-10","said":"whose turn is it to have mum on sunday"}
+{"id":"t34","on":"2026-02-12","said":"parents' evening. mia talks too much, jonah draws on things"}
+{"id":"t35","on":"2026-02-13","said":"book somewhere for valentine's. anywhere"}
+{"id":"t36","on":"2026-02-14","said":"everywhere's full. get fish and chips"}
+{"id":"t37","on":"2026-02-16","said":"half term. what's on that's indoors and free"}
+{"id":"t38","on":"2026-02-17","said":"we need more lemons than you'd think"}
+{"id":"t39","on":"2026-02-19","said":"the council want a photo of the drain. remind me when it's light"}
+{"id":"t40","on":"2026-02-20","said":"mia is over the hamster. she wants a lizard"}
+{"id":"t41","on":"2026-02-22","said":"the shower's gone cold again, look up f22 on the boiler"}
+{"id":"t42","on":"2026-02-22","said":"it's the pressure. grey lever, 1.5, done it. i am a genius"}
+{"id":"t43","on":"2026-02-23","said":"put how to do the boiler in the notes before i forget"}
+{"id":"t44","on":"2026-02-24","said":"car passed. it needs two tyres by summer"}
+{"id":"t45","on":"2026-02-26","said":"buy a card for dave at work, he's leaving friday"}
+{"id":"t46","on":"2026-02-27","said":"collection for dave at work is ten pounds, reception have the envelope"}
+{"id":"t47","on":"2026-03-01","said":"how do you get slime out of hair"}
+{"id":"t48","on":"2026-03-01","said":"scissors. the answer was scissors"}
+{"id":"t49","on":"2026-03-03","said":"world book day thursday. jonah wants to be a wardrobe"}
+{"id":"t50","on":"2026-03-05","said":"he was a wardrobe. he couldn't sit down all day"}
+{"id":"t51","on":"2026-03-06","said":"remind me to book the boiler service while i'm thinking about it"}
+{"id":"t52","on":"2026-03-08","said":"mother's day is next sunday, order the flowers for mum"}
+{"id":"t53","on":"2026-03-09","said":"the piano lady is 0114 496 0162 if mia's poorly"}
+{"id":"t54","on":"2026-03-11","said":"what time does the tip shut"}
+{"id":"t55","on":"2026-03-13","said":"mia's got a cold, ring school at half eight"}
+{"id":"t56","on":"2026-03-15","said":"flowers came. mum says they're too much. she loves them"}
+{"id":"t57","on":"2026-03-17","said":"add milk, bread, plasters, the green soap"}
+{"id":"t58","on":"2026-03-19","said":"dave's coming thursday for the boiler service. his number if he's late, 0114 496 0143"}
+{"id":"t59","on":"2026-03-20","said":"boiler man, thursday, between eight and one, so i lose a morning"}
+{"id":"t60","on":"2026-03-26","said":"boiler's serviced. he says the valve is on its way out but it'll do another winter"}
+{"id":"t61","on":"2026-03-28","said":"clocks go forward tonight"}
+{"id":"t62","on":"2026-03-29","said":"the oven clock is wrong now and will be till october"}
+{"id":"t63","on":"2026-03-31","said":"april fool's tomorrow, hide the good cereal"}
+{"id":"t64","on":"2026-04-01","said":"they swapped the salt and the sugar. my tea. my tea"}
+{"id":"t65","on":"2026-04-03","said":"easter weekend. keith's coming on sunday"}
+{"id":"t66","on":"2026-04-05","said":"keith broke the blender. he says it was like that"}
+{"id":"t67","on":"2026-04-06","said":"look up blenders"}
+{"id":"t68","on":"2026-04-08","said":"what was the name of the paint in the hall"}
+{"id":"t69","on":"2026-04-09","said":"it might be something badger"}
+{"id":"t70","on":"2026-04-11","said":"whitby next week. cottage wifi is seagull99, all one word"}
+{"id":"t71","on":"2026-04-12","said":"the cottage key safe is 5150, box is by the drainpipe"}
+{"id":"t72","on":"2026-04-13","said":"what time's high tide tomorrow"}
+{"id":"t73","on":"2026-04-14","said":"a gull had jonah's whole fish. whole"}
+{"id":"t74","on":"2026-04-16","said":"how do you get sand out of a car"}
+{"id":"t75","on":"2026-04-18","said":"back to school monday. find two of every shoe"}
+{"id":"t76","on":"2026-04-20","said":"the gate's sticking, plane a bit off the bottom"}
+{"id":"t77","on":"2026-04-22","said":"mia's in the choir, thursdays after school till half four"}
+{"id":"t78","on":"2026-04-24","said":"what do hedgehogs eat, there's one by the shed"}
+{"id":"t79","on":"2026-04-25","said":"cat food. he's eating biscuit's cat food"}
+{"id":"t80","on":"2026-04-26","said":"biscuit has watched him do it. she's done nothing about it"}
+{"id":"t81","on":"2026-04-28","said":"remind me to ring the roof man about the slate"}
+{"id":"t82","on":"2026-04-29","said":"roof man is 0114 496 0109, ask for either of them"}
+{"id":"t83","on":"2026-05-01","said":"bank holiday monday, no school"}
+{"id":"t84","on":"2026-05-03","said":"how long before you can walk on new grass"}
+{"id":"t85","on":"2026-05-04","said":"keep the football off the new grass"}
+{"id":"t86","on":"2026-05-05","said":"the football has been on the new grass"}
+{"id":"t87","on":"2026-05-07","said":"mia wants a sleepover for her birthday. how many is too many"}
+{"id":"t88","on":"2026-05-08","said":"pick the cake up at four, name of mia, it's a lizard"}
+{"id":"t89","on":"2026-05-09","said":"twelve today. she cried at the lizard cake, good crying"}
+{"id":"t90","on":"2026-05-10","said":"nine girls. nobody slept. i'm too old for this"}
+{"id":"t91","on":"2026-05-12","said":"slate's fixed, pay the roof man"}
+{"id":"t92","on":"2026-05-14","said":"the hedgehog is called gerald"}
+{"id":"t93","on":"2026-05-16","said":"look up whether hedgehogs can climb stairs"}
+{"id":"t94","on":"2026-05-17","said":"they can"}
+{"id":"t95","on":"2026-05-19","said":"jonah's reading a whole book to himself. nobody say anything"}
+{"id":"t96","on":"2026-05-21","said":"buy sun cream before the shops run out"}
+{"id":"t97","on":"2026-05-23","said":"half term. scouts want the camping money"}
+{"id":"t98","on":"2026-05-25","said":"how do you dry a tent indoors"}
+{"id":"t99","on":"2026-05-27","said":"the loft ladder pinches your fingers, warn people"}
+{"id":"t100","on":"2026-05-29","said":"mum's burglar alarm is 1952, the year she was born, in case she locks herself out"}
+{"id":"t101","on":"2026-05-31","said":"thirty degrees. where did we put the fan"}
+{"id":"t102","on":"2026-06-02","said":"paddling pool has a hole. so does the other paddling pool"}
+{"id":"t103","on":"2026-06-04","said":"order two paddling pool patches and a paddling pool"}
+{"id":"t104","on":"2026-06-06","said":"sports day is the 18th, wear a hat"}
+{"id":"t105","on":"2026-06-08","said":"mia's swimming's moved to tuesdays"}
+{"id":"t106","on":"2026-06-10","said":"can you be allergic to sports day, mia's asking"}
+{"id":"t107","on":"2026-06-11","said":"they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing"}
+{"id":"t108","on":"2026-06-13","said":"after school club have started a password as well now. theirs is tangerine"}
+{"id":"t109","on":"2026-06-15","said":"why is the fridge humming"}
+{"id":"t110","on":"2026-06-16","said":"the fridge has stopped humming. i'm more worried now"}
+{"id":"t111","on":"2026-06-18","said":"jonah won the egg and spoon. he glued the egg"}
+{"id":"t112","on":"2026-06-20","said":"write a letter to the school about the egg"}
+{"id":"t113","on":"2026-06-21","said":"father's day. they made me breakfast. it had gravy"}
+{"id":"t114","on":"2026-06-23","said":"how do you say sorry in portuguese. mia's got a pen friend"}
+{"id":"t115","on":"2026-06-25","said":"mum's birthday on the 30th, ring the garden centre about the bench"}
+{"id":"t116","on":"2026-06-27","said":"next door's alarm went off all night again"}
+{"id":"t117","on":"2026-06-28","said":"ours is the year we moved in, i've told everyone, nobody listens"}
+{"id":"t118","on":"2026-06-30","said":"the bench is too big for mum's car. it was too big for mine"}
+{"id":"t119","on":"2026-07-02","said":"what's the bike lock. i set it to 2290, don't let me forget"}
+{"id":"t120","on":"2026-07-04","said":"cut jonah's hair before the school photo"}
+{"id":"t121","on":"2026-07-05","said":"do not let keith cut jonah's hair again"}
+{"id":"t122","on":"2026-07-07","said":"school photo day. the fringe is what it is"}
+{"id":"t123","on":"2026-07-09","said":"choir concert at seven, mia has a solo, bring tissues"}
+{"id":"t124","on":"2026-07-10","said":"it was four words long and i cried at all four"}
+{"id":"t125","on":"2026-07-12","said":"how much squash is too much squash"}
+{"id":"t126","on":"2026-07-14","said":"last week of term, thank you presents for two teachers and the dinner lady"}
+{"id":"t127","on":"2026-07-16","said":"teacher presents wrapped. one of them is the candle somebody gave us"}
+{"id":"t128","on":"2026-07-17","said":"broken up for summer. forty six days. not counting"}
+{"id":"t129","on":"2026-07-19","said":"jonah wants to know if fish get thirsty"}
+{"id":"t130","on":"2026-07-20","said":"nobody knows if fish get thirsty"}
+{"id":"t131","on":"2026-07-22","said":"sun cream again, and wasp spray"}
+{"id":"t132","on":"2026-07-24","said":"passports, check the dates before i book anything"}
+{"id":"t133","on":"2026-07-24","said":"jonah's runs out in october. brilliant"}
+{"id":"t134","on":"2026-07-25","said":"jonah's passport form needs a photo with no smiling. good luck"}
+{"id":"t135","on":"2026-07-27","said":"took nineteen photos. he's smiling in all of them"}
+{"id":"t136","on":"2026-07-28","said":"passport form's in the post. three weeks they say"}
+{"id":"t137","on":"2026-07-30","said":"the washing machine is walking across the kitchen"}
+{"id":"t138","on":"2026-07-31","said":"put a paperback under the washing machine, left side"}
+{"id":"t139","on":"2026-08-01","said":"camping till tuesday. feed the cat, feed gerald"}
+{"id":"t140","on":"2026-08-02","said":"it has rained since the first peg"}
+{"id":"t141","on":"2026-08-03","said":"mia has been stung, jonah's jealous"}
+{"id":"t142","on":"2026-08-05","said":"home. wash everything"}
+{"id":"t143","on":"2026-08-07","said":"what temperature kills whatever that is on the tent"}
+{"id":"t144","on":"2026-08-09","said":"the tap in the bathroom drips. count is one every four seconds"}
+{"id":"t145","on":"2026-08-10","said":"plumber for the tap, sandra at number nine swears by hers, 0114 496 0188"}
+{"id":"t146","on":"2026-08-12","said":"plumber came, it was a washer, forty five quid for a washer"}
+{"id":"t147","on":"2026-08-14","said":"jonah has built a trap for the plumber"}
+{"id":"t148","on":"2026-08-16","said":"school shoes. all the shops, all the saturday"}
+{"id":"t149","on":"2026-08-18","said":"the hotel for the wedding is the grange, room's under my name"}
+{"id":"t150","on":"2026-08-19","said":"find a babysitter for the wedding that isn't keith"}
+{"id":"t151","on":"2026-08-20","said":"keith's babysitting"}
+{"id":"t152","on":"2026-08-21","said":"left keith a page of instructions. he rang four times"}
+{"id":"t153","on":"2026-08-22","said":"lovely wedding. the hotel safe was still on 1234, some safe"}
+{"id":"t154","on":"2026-08-23","said":"passports are back in the safe. still 4471"}
+{"id":"t155","on":"2026-08-25","said":"labels for school. every single sock"}
+{"id":"t156","on":"2026-08-26","said":"how do you get a label off a cat"}
+{"id":"t157","on":"2026-08-28","said":"what's the capital of australia, settle an argument"}
+{"id":"t158","on":"2026-08-28","said":"it's canberra. mia owes me the washing up"}
+{"id":"t159","on":"2026-08-31","said":"back to school wednesday, find the lunch boxes, brace yourself"}
+{"id":"t160","on":"2026-09-02","said":"jonah's in mr okafor's class. he's already told them about the boiler"}
+{"id":"t161","on":"2026-09-03","said":"mia's new teacher has a parrot. at home, not at school. she's furious"}
+{"id":"t162","on":"2026-09-05","said":"school gave mia a login for homework. it's on the sheet in her blazer"}
+{"id":"t163","on":"2026-09-07","said":"lost the blazer"}
+{"id":"t164","on":"2026-09-08","said":"found the blazer. it was on gerald"}
+{"id":"t165","on":"2026-09-10","said":"is it normal for an eleven year old to say bruh to a teacher"}
+{"id":"t166","on":"2026-09-10","said":"twelve. she's twelve"}
+{"id":"t167","on":"2026-09-12","said":"blackberries. bring every tub"}
+{"id":"t168","on":"2026-09-13","said":"how do you make jam with no sugar in the house"}
+{"id":"t169","on":"2026-09-14","said":"you don't"}
+{"id":"t170","on":"2026-09-16","said":"mia's phone pin is her business but it's on the contract if we ever need it"}
+{"id":"t171","on":"2026-09-18","said":"book jonah's party, not the trampoline place, not after last time"}
+{"id":"t172","on":"2026-09-20","said":"tyres. i forgot the tyres. book the tyres"}
+{"id":"t173","on":"2026-09-22","said":"tyres done, two hundred and ten pounds"}
+{"id":"t174","on":"2026-09-24","said":"the smoke alarm by the stairs is chirping"}
+{"id":"t175","on":"2026-09-25","said":"nine volt battery. the square one. it's always the square one"}
+{"id":"t176","on":"2026-09-27","said":"jonah wants a cake shaped like a boiler"}
+{"id":"t177","on":"2026-09-29","said":"the baker has asked me to confirm it's a boiler"}
+{"id":"t178","on":"2026-09-30","said":"nine today. the boiler cake was a triumph, the needle was on 1.5"}
+{"id":"t179","on":"2026-10-02","said":"dentist, both of them, half three on the 14th"}
+{"id":"t180","on":"2026-10-04","said":"jonah will now eat peas if they are called green dots"}
+{"id":"t181","on":"2026-10-06","said":"green dots, twice this week. nobody tell him"}
+{"id":"t182","on":"2026-10-07","said":"keith told him"}
+{"id":"t183","on":"2026-10-08","said":"it's back to no peas"}
+{"id":"t184","on":"2026-10-10","said":"heating on. i lasted till the tenth"}
+{"id":"t185","on":"2026-10-11","said":"what does it mean when a radiator knocks"}
+{"id":"t186","on":"2026-10-13","said":"biscuit's blood test. she bit the nurse"}
+{"id":"t187","on":"2026-10-14","said":"dentist. no holes. jonah asked for one"}
+{"id":"t188","on":"2026-10-15","said":"the vet says the half tablets are working, keep going"}
+{"id":"t189","on":"2026-10-17","said":"pumpkins, two big and one that looks like keith"}
+{"id":"t190","on":"2026-10-19","said":"the dressing up box is in the loft behind the suitcases"}
+{"id":"t191","on":"2026-10-21","said":"suitcase code is three noughts, it's never been anything else"}
+{"id":"t192","on":"2026-10-23","said":"half term. mia's got homework, a volcano"}
+{"id":"t193","on":"2026-10-24","said":"where do you buy bicarb at nine at night"}
+{"id":"t194","on":"2026-10-25","said":"clocks go back. the oven's right again"}
+{"id":"t195","on":"2026-10-26","said":"the volcano worked. we need to paint the ceiling"}
+{"id":"t196","on":"2026-10-28","said":"what was that hall paint called. it'd do for the ceiling"}
+{"id":"t197","on":"2026-10-30","said":"drizzly badger. the hall paint. it's called drizzly badger"}
+{"id":"t198","on":"2026-10-31","said":"forty trick or treaters. we ran out at twenty and gave out satsumas"}
+{"id":"t199","on":"2026-11-01","said":"apologise to the street about the satsumas"}
+{"id":"t200","on":"2026-11-03","said":"found the stopcock. it's behind the washing machine, turn it towards the window"}
+{"id":"t201","on":"2026-11-04","said":"i found it because i needed it. order a new hose for the washing machine"}
+{"id":"t202","on":"2026-11-05","said":"bonfire night. biscuit's in the airing cupboard with the radio on"}
+{"id":"t203","on":"2026-11-07","said":"radio four, not the music one, she prefers talking"}
+{"id":"t204","on":"2026-11-09","said":"gerald's asleep in the log pile, don't move the logs till spring"}
+{"id":"t205","on":"2026-11-11","said":"poppies, two pound coins, by the door"}
+{"id":"t206","on":"2026-11-13","said":"what do you get a nine year old who only wants boilers"}
+{"id":"t207","on":"2026-11-15","said":"christmas play. jonah's a sheep, he needs to be a sheep by the 11th"}
+{"id":"t208","on":"2026-11-16","said":"cotton wool. all of it"}
+{"id":"t209","on":"2026-11-18","said":"mia's got her first detention. for laughing"}
+{"id":"t210","on":"2026-11-19","said":"i laughed"}
+{"id":"t211","on":"2026-11-21","said":"flights to portugal in the first week of january are less than the train to london"}
+{"id":"t212","on":"2026-11-22","said":"booked it. the 4th to the 10th. just the two of us"}
+{"id":"t213","on":"2026-11-23","said":"who can have the house and the kids in the first week of january"}
+{"id":"t214","on":"2026-11-24","said":"mum's got her knee. ask next door"}
+{"id":"t215","on":"2026-11-25","said":"next door are away. ask sandra at number nine"}
+{"id":"t216","on":"2026-11-26","said":"sandra's allergic to cats"}
+{"id":"t217","on":"2026-11-27","said":"not keith"}
+{"id":"t218","on":"2026-11-28","said":"ask keith"}
+{"id":"t219","on":"2026-11-29","said":"keith says yes. he says how hard can it be"}
+{"id":"t220","on":"2026-11-30","said":"write some notes for keith. bins, boiler, biscuit, school, alarm"}
+{"id":"t221","on":"2026-12-01","said":"advent calendars. jonah ate all of his before school"}
+{"id":"t222","on":"2026-12-02","said":"buy another advent calendar"}
+{"id":"t223","on":"2026-12-04","said":"christmas jumper day is the 11th, same day as the sheep"}
+{"id":"t224","on":"2026-12-06","said":"the lights work till you put them on the tree"}
+{"id":"t225","on":"2026-12-07","said":"fairy light fuses are in the drawer with the takeaway menus"}
+{"id":"t226","on":"2026-12-08","said":"what's the last day to post to portugal. for mia's pen friend"}
+{"id":"t227","on":"2026-12-09","said":"is pick up ten past three or quarter past. quarter past, side gate"}
+{"id":"t228","on":"2026-12-11","said":"the sheep forgot its line and said moo. best one yet"}
+{"id":"t229","on":"2026-12-12","said":"order the turkey, the small one"}
+{"id":"t230","on":"2026-12-13","said":"wrap the thing in the wardrobe before mia finds it"}
+{"id":"t231","on":"2026-12-14","said":"she's found it"}
+{"id":"t232","on":"2026-12-15","said":"work's christmas do. set an alarm. set two"}
+{"id":"t233","on":"2026-12-16","said":"what stops a headache"}
+{"id":"t234","on":"2026-12-17","said":"the netflix password's on the fridge, under the pizza magnet, for keith"}
+{"id":"t235","on":"2026-12-18","said":"broken up. sixteen days. counting"}
+{"id":"t236","on":"2026-12-19","said":"dave the boiler man sent a card. it's got a boiler on it"}
+{"id":"t237","on":"2026-12-20","said":"show jonah the card"}
+{"id":"t238","on":"2026-12-21","said":"jonah has framed the card"}
+{"id":"t239","on":"2026-12-22","said":"read the notes for keith again. i think that's everything"}
+{"id":"t240","on":"2026-12-23","said":"pick up the turkey, before ten or they sell it"}
+{"id":"t241","on":"2026-12-24","said":"leave the side gate open for the big delivery. don't let mia look out of the window"}
+{"id":"t242","on":"2026-12-25","said":"lizard's called brenda"}
+{"id":"t243","on":"2026-12-26","said":"keith came for lunch. he asked where we keep the bins"}
+{"id":"t244","on":"2026-12-27","said":"read keith's notes one more time. bins, boiler, cat, school. it's all in there"}

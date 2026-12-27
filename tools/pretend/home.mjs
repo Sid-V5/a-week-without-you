@@ -14,7 +14,10 @@ export async function demoFiles() {
   return new Map((await readNotes(join(PROGRAM, 'demo', 'notes'))).map(({ name, text }) => [name, text]));
 }
 
-/** With the script instead of a model there is no need to wait between calls, and the record says it was a script. */
+/**
+ * The tests stay behind: they have the answers. With the script instead of a model there is no need to wait between
+ * calls, and the record says it was a script.
+ */
 export async function moveIn(fly, { scripted = true, services = false } = {}) {
   async function call(method, path, content) {
     const bytes = Buffer.isBuffer(content);
@@ -29,7 +32,7 @@ export async function moveIn(fly, { scripted = true, services = false } = {}) {
   const asRoot = (script, ...args) => sprites.exec(HOME, ['/bin/bash', '-ec', script, 'bash', ...args]);
 
   await call('POST', '/sprites', { name: HOME, labels: ['week'] });
-  await call('PUT', `/sprites/${HOME}/fs/write?path=/tmp/week.tgz`, execFileSync('tar', ['-cz', '-C', PROGRAM, '.'], { maxBuffer: 2 ** 26 }));
+  await call('PUT', `/sprites/${HOME}/fs/write?path=/tmp/week.tgz`, execFileSync('tar', ['-cz', '-C', PROGRAM, '--exclude=./test', '.'], { maxBuffer: 2 ** 26 }));
   await asRoot('mkdir -p /opt/week && tar -xzf /tmp/week.tgz -C /opt/week && rm /tmp/week.tgz && /opt/week/bin/install --demo --box 1');
   if (scripted) {
     await asRoot('node -e \'const f = "/house/home.json"; fs.writeFileSync(f, JSON.stringify({ ...require(f), gap: 0, model: "a-script-not-a-model" }))\'');

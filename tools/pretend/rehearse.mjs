@@ -5,10 +5,11 @@
 //   npm run rehearse                 a scripted model that reads the notes it is given
 //   npm run rehearse -- --out DIR    also save both weeks there, as first/ and second/
 //   npm run rehearse -- --stay       keep the home up afterwards, with its web pages, until Ctrl-C
-//   GEMINI_BASE=https://generativelanguage.googleapis.com GEMINI_API_KEY=... npm run rehearse
-//                                    the real Gemini in place of the script
+//
+// With GEMINI_API_KEY, DEEPGRAM_API_KEY or PINECONE_API_KEY set, that service is the real one. The real
+// Pinecone makes the index this agent uses, unless PINECONE_INDEX names another to use in its place.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { HOME } from './connectors.mjs';
@@ -16,7 +17,7 @@ import { startPretend } from './fly.mjs';
 import { demoFiles, moveIn } from './home.mjs';
 
 const { values: options } = parseArgs({ options: { out: { type: 'string' }, stay: { type: 'boolean' } } });
-const { GEMINI_BASE: base, GEMINI_API_KEY: key } = process.env;
+const { GEMINI_API_KEY: gemini, DEEPGRAM_API_KEY: deepgram, PINECONE_API_KEY: pinecone, PINECONE_INDEX: pineconeIndex } = process.env;
 const say = (text) => console.log(text);
 
 function describe(e) {
@@ -28,12 +29,14 @@ function describe(e) {
     copied: () => `Copied it to ${e.name}`,
     offline: () => 'Cut the copy off while it slept',
     woke: () => 'Woke the copy',
+    together: () => `With you still there: ${e.lit.length} lit, ${e.dark.length} dark, out of the notes and ${e.said} things you've said`,
     gone: () => `Ran ${e.ran}: ${e.files} files, ${e.bytes} bytes`,
     check: () => `${e.what}: ${e.refused ? 'refused' : 'NOT REFUSED'}, ${e.got}`,
     arrived: () => `${e.user} arrived`,
     try: () => `  ${e.job}: "${e.from.map(({ quote }) => quote).join('" + "')}", so ${Object.values(e.answer).join(', ')}, ${e.opens ? 'which opened it' : `wrong, ${e.left} left`}`,
     lit: () => `  ${e.job}: LIT   ${e.says}`,
     dark: () => `  ${e.job}: DARK  ${e.call ?? e.why}`,
+    found: () => [`  ${e.job}: looked through ${e.among} things`, ...e.hits.map((hit) => `      words ${hit.words ?? '-'}, meaning ${hit.meaning ?? '-'}: ${hit.on} "${hit.said}", ${hit.opens ? `opened with ${hit.opens}` : `${hit.tried.length} refused`}`), `      ${e.line ?? 'nothing opened it'}${e.inPerson ? ' (in person)' : ''}`].join('\n'),
     over: () => `${e.lit} lit, ${e.dark} dark`,
     bye: () => `Goodbye: ${e.call}`,
     destroyed: () => `Destroyed ${e.name}`,
@@ -43,9 +46,9 @@ function describe(e) {
 }
 
 const began = Date.now();
-const fly = await startPretend({ files: await demoFiles(), realModel: base && { base, key } });
+const fly = await startPretend({ files: await demoFiles(), keys: { gemini, deepgram, pinecone, pineconeIndex } });
 try {
-  const sprites = await moveIn(fly, { scripted: !base, services: options.stay });
+  const sprites = await moveIn(fly, { scripted: !gemini, services: options.stay });
   say(`The home is ready after ${((Date.now() - began) / 1000).toFixed(1)}s\n`);
 
   /** One week, run at home by the Linux user called you. Gives its folder in the home. */
@@ -63,13 +66,12 @@ try {
       },
     });
     say(`The week took ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
-    return { id: events.find(({ type }) => type === 'saved').id, dark: events.filter(({ type }) => type === 'dark').map(({ job }) => job) };
+    return { id: events.find(({ type }) => type === 'saved').id, found: events.filter(({ type, line }) => type === 'found' && line) };
   }
 
   const first = await week();
   // You do what the agent suggests: some lines go in Box, and the secrets you tell Keith yourself.
-  const answers = JSON.parse(readFileSync(new URL('../../demo/answers.json', import.meta.url)));
-  const second = await week(...first.dark.flatMap((job) => (answers[job].inPerson ? ['--told', job] : [job])));
+  const second = await week(...first.found.flatMap(({ job, inPerson }) => (inPerson ? ['--told', job] : [job])));
   if (options.out) {
     for (const [name, { id }] of Object.entries({ first, second })) {
       const to = resolve(options.out, name);

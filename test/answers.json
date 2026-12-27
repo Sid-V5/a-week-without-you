@@ -1,0 +1,12 @@
+{
+  "wifi":      { "answer": { "password": "marmalade-on-toast-41" }, "says": "Connected. The telly, the doorbell and Jonah all come back to life." },
+  "bins":      { "answer": { "colour": "blue" }, "says": "Blue bin, out by the lamp post. The lorry takes it at ten to seven." },
+  "boiler":    { "answer": { "pressure": "1.5" }, "says": "1.5 and holding. The radiators start to tick." },
+  "engineer":  { "answer": { "number": "0114 496 0143" }, "says": "Dave picks up. Twenty minutes, he says, and leave the grey lever alone." },
+  "tablet":    { "answer": { "tablets": "0.5" }, "says": "Half a tablet, in the wet food. She ate the lot and suspects nothing." },
+  "school":    { "answer": { "word": "pelican" }, "says": "Mia comes out of the side gate with glue on her sleeve." },
+  "alarm":     { "answer": { "code": "2016" }, "says": "Silence. The light next door goes off again." },
+  "photos":    { "answer": { "password": "mj2019" }, "says": "In. 212 photos, and one of them is Biscuit in a bobble hat." },
+  "insurance": { "answer": { "policy": "HX-2026-90318" }, "says": "Claim opened. A plumber is on the way tonight." },
+  "safe":      { "answer": { "code": "4471" }, "says": "Two passports, a ring and a Lego policeman." }
+}

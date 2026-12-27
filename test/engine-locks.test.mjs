@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { lock, lockUp, open, tidy } from '../lib/locks.mjs';
+import { lock, open, readings, tidy } from '../lib/locks.mjs';
 
-const demo = async (name) => JSON.parse(await readFile(new URL(`../demo/${name}`, import.meta.url), 'utf8'));
+const read = async (name) => JSON.parse(await readFile(new URL(`../${name}`, import.meta.url), 'utf8'));
 
 test('answers are tidied by kind', () => {
   const same = {
@@ -28,29 +28,41 @@ test('nonsense becomes nothing, and nothing throws', () => {
 
 const ASKS = [{ key: 'code', kind: 'code' }, { key: 'time', kind: 'time' }];
 
-test('the right answer opens a lock and nothing else does', () => {
-  const sealed = lock(ASKS, { code: 'ab-12', time: '3pm' }, 'Click.');
-  assert.equal(open(ASKS, sealed, { code: 'AB12', time: '15:00' }), 'Click.');
+test('the right answer opens a lock and nothing else does', async () => {
+  const sealed = await lock(ASKS, { code: 'ab-12', time: '3pm' }, 'Click.');
+  assert.equal(await open(ASKS, sealed, { code: 'AB12', time: '15:00' }), 'Click.');
   for (const wrong of [{ code: 'AB13', time: '15:00' }, { code: 'AB12' }, {}, null, { code: '15:00', time: 'AB12' }]) {
-    assert.equal(open(ASKS, sealed, wrong), null);
+    assert.equal(await open(ASKS, sealed, wrong), null);
   }
-  assert.equal(open(ASKS, { ...sealed, tag: lock(ASKS, { code: 'x', time: '1am' }, 'x').tag }, { code: 'AB12', time: '15:00' }), null);
+  const { tag } = await lock(ASKS, { code: 'x', time: '1am' }, 'x');
+  assert.equal(await open(ASKS, { ...sealed, tag }, { code: 'AB12', time: '15:00' }), null);
 });
 
-test('a lock gives away neither the answer nor the sentence, and is never the same twice', () => {
+test('a lock gives away neither the answer nor the sentence, and is never the same twice', async () => {
   const make = () => lock(ASKS, { code: 'marker77', time: '3pm' }, 'Secret sentence.');
-  const sealed = make();
+  const sealed = await make();
   assert.deepEqual(Object.keys(sealed).sort(), ['iv', 'salt', 'sealed', 'tag']);
   const bytes = Object.values(sealed).map((part) => Buffer.from(part, 'base64').toString('latin1')).join();
   assert.doesNotMatch(bytes + JSON.stringify(sealed), /marker77|MARKER77|Secret/);
-  assert.notEqual(make().sealed, sealed.sealed);
-  assert.throws(() => lock(ASKS, { code: '!!', time: '3pm' }, 'x'), /no usable answer/);
+  assert.notEqual((await make()).sealed, sealed.sealed);
+  await assert.rejects(lock(ASKS, { code: '!!', time: '3pm' }, 'x'), /no usable answer/);
 });
 
-test('the whole made-up house locks up, and its own answers open it', async () => {
-  const week = await demo('week.json');
-  const answers = await demo('answers.json');
-  const locks = lockUp(week, answers);
-  for (const { id, asks } of week.jobs) assert.equal(open(asks, locks[id], answers[id].answer), answers[id].says);
-  assert.throws(() => lockUp(week, {}), /wifi/);
+test('the made-up house: the answers open its locks, and are nowhere in what ships with it but the notes and what was said', async () => {
+  const [week, locks, answers] = [await read('demo/week.json'), await read('demo/locks.json'), await read('test/answers.json')];
+  for (const { id, asks } of week.jobs) assert.equal(await open(asks, locks[id], answers[id].answer), answers[id].says);
+  assert.deepEqual(Object.keys(locks).sort(), week.jobs.map(({ id }) => id).sort());
+  for (const secret of ['marmalade', 'pelican', '4471', '496 0143']) assert.ok(!JSON.stringify([week, locks]).toLowerCase().includes(secret), secret);
+});
+
+test('readings: what in a line might be the answer, likeliest first', () => {
+  const said = "collecting mia today. it's PELICAN isn't it. yes it's pelican, not flamingo99";
+  assert.deepEqual(readings(said, 'word').slice(0, 2), ['flamingo99', 'PELICAN']);
+  assert.equal(readings(said, 'word').filter((word) => /pelican/i.test(word)).length, 1, 'the same thing twice is one try');
+  assert.deepEqual(readings('the usual four, still 4471 or AB12.', 'code'), ['4471', 'AB12']);
+  assert.equal(readings("his number if he's late, 0114 496 0143. room 12", 'phone')[0], '0114 496 0143');
+  assert.deepEqual(readings('give her half a tablet', 'number'), ['half']);
+  assert.deepEqual(readings('fetch them at 3 pm', 'time').map((value) => tidy('time', value)), ['15:00']);
+  assert.equal(readings('the password is “two words, Then 7”', 'exact')[0], 'two words, Then 7');
+  for (const kind of ['exact', 'word', 'number', 'phone', 'code', 'time', 'nonsense']) assert.deepEqual(readings('', kind), []);
 });

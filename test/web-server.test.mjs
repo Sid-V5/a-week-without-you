@@ -12,6 +12,11 @@ import { createPublicServer, fileList } from '../server.mjs';
 import { DEMO, fake, fakeBox, folder, house, listen, mp3 } from './web-fakes.mjs';
 
 const WEEK = JSON.parse(await readFile(join(DEMO, 'week.json'), 'utf8'));
+const LINES = {
+  wifi: 'Wifi password: marmalade-on-toast-41', engineer: "Boiler engineer's number: 0114 496 0143",
+  school: 'School collection word: PELICAN', safe: 'Safe code: 4471',
+};
+const only = (...jobs) => Object.fromEntries(jobs.map((job) => [job, LINES[job]]));
 
 /** A practise that the test drives by hand: emit events, then finish or fail. */
 function fakePractise() {
@@ -42,7 +47,7 @@ async function site(t, { caps = { live: 12, note: 150 }, each, think = async () 
   const fakes = fakePractise();
   const kit = { paths, sprites: {}, think, speak: undefined };
   const live = createLive({
-    connect: async () => kit, practise: fakes.practise, limits, demo: DEMO, scratch: await folder(t), fresh: 0, ...more,
+    connect: async () => kit, practise: fakes.practise, limits, demo: DEMO, lines: LINES, scratch: await folder(t), fresh: 0, ...more,
   });
   const server = createPublicServer({
     files: await fileList(web), live, limits, week: WEEK, thinker: async () => kit.think, ...more,
@@ -87,8 +92,8 @@ test('files: no path trick gets anything else', async (t) => {
   const tricks = [
     '/../outside.txt', '/..%2foutside.txt', '/%2e%2e/outside.txt', '/%2e%2e%2foutside.txt', '/..%5coutside.txt',
     '/recorded/../../outside.txt', '/recorded/%2e%2e/%2e%2e/outside.txt', '//etc/passwd', '/etc/passwd',
-    '/home/you/told.jsonl', '/../../home/you/answers.json', '/%00', '/index.html%00.js', '/.secret', '/notes.bak',
-    '/link.json', '/demo/answers.json', '/server.mjs', '/__proto__', '/constructor', 'http://example.invalid/',
+    '/home/you/told.jsonl', '/../../home/you/told.jsonl', '/%00', '/index.html%00.js', '/.secret', '/notes.bak',
+    '/link.json', '/demo/locks.json', '/server.mjs', '/__proto__', '/constructor', 'http://example.invalid/',
     '/index.html/', '/index.html/../main.js', '/api/live/../../outside.txt',
     '/api/live/0000000000000000/calls/..%2f..%2ftold.mp3', '/api/live/0000000000000000/calls/../../x.mp3',
     '/%252e%252e/outside.txt', '/....//outside.txt', '/recorded//first/week.json', '/INDEX.HTML',
@@ -152,7 +157,7 @@ test('status: with nothing connected, no live weeks are left and recordings stil
 test('homeKit: builds the services the gateway offers, and uses a token if there is no connector', async (t) => {
   const paths = await house(t);
   const gate = await fake(t, () => ({ body: { connections: [
-    { provider: 'google_gemini', id: 'g' }, { provider: 'deepgram', id: 'd' }, { provider: 'box', id: 'b' },
+    { provider: 'google_gemini', id: 'g' }, { provider: 'deepgram', id: 'd' }, { provider: 'box', id: 'b' }, { provider: 'pinecone', id: 'p' },
     { provider: 'custom_api', id: 's', name: 'sprites-api' },
   ] } }));
   process.env.WEEK_GATEWAY = gate.url;
@@ -167,7 +172,7 @@ test('homeKit: builds the services the gateway offers, and uses a token if there
     if (error.code === 'ERR_MODULE_NOT_FOUND') return t.skip('the Fly.io client is not written yet');
     throw error;
   }
-  assert.ok(kit.think && kit.speak && kit.box && kit.sprites);
+  assert.ok(kit.think && kit.speak && kit.box && kit.sprites && kit.memory);
   assert.equal(kit.boxFolder, '77');
   assert.equal((await homeKit(paths)).think, kit.think, 'one thinker, so one pace');
 });
@@ -175,15 +180,16 @@ test('homeKit: builds the services the gateway offers, and uses a token if there
 test('only the made-up house can be practised in public', async (t) => {
   const paths = await house(t);
   assert.equal(await isMadeUpHouse(paths, DEMO), true);
-  await writeFile(join(paths.notes, "If I'm away.txt"), 'Safe: 4471\nSchool collection word: PELICAN\n');
+  await writeFile(join(paths.notes, "If I'm away.txt"), 'Safe code: 4471\nSchool collection word: PELICAN\n');
   assert.equal(await isMadeUpHouse(paths, DEMO), true);
-  await appendFile(paths.told, '{"id":"t9","on":"2026-12-20","said":"something real and private"}\n');
+  await appendFile(paths.told, '{"id":"t245","on":"2026-12-20","said":"something real and private"}\n');
   assert.equal(await isMadeUpHouse(paths, DEMO), false);
   for (const change of [
     (p) => writeFile(join(p.notes, 'diary.txt'), 'private'),
     (p) => appendFile(join(p.notes, 'bins.txt'), 'private'),
     (p) => appendFile(join(p.notes, "If I'm away.txt"), 'private'),
-    (p) => writeFile(p.answers, '{"wifi":{"answer":{"password":"real"},"says":"x"}}'),
+    (p) => appendFile(join(p.notes, "If I'm away.txt"), 'Safe code: 9999'), // it reads like one of ours, but opens nothing
+    (p) => writeFile(p.locks, '{"wifi":{}}'),
   ]) {
     const other = await house(t);
     await change(other);
@@ -204,16 +210,16 @@ async function madeUpBox(t, more = {}) {
 
 test('the made-up house: what this visitor chose is saved in Box in place of what the last one did', async (t) => {
   const paths = await house(t);
-  const box = await madeUpBox(t, { [AWAY]: 'Safe: 4471\n' });
+  const box = await madeUpBox(t, { [AWAY]: 'Safe code: 4471\n' });
   const kit = { paths, box: createBox({ base: box.url }), boxFolder: '77' };
   const told = [];
-  await bringMadeUpHouse(kit, DEMO, [], (event) => told.push(event));
+  await bringMadeUpHouse(kit, DEMO, {}, (event) => told.push(event));
   assert.deepEqual(told, [{ type: 'read', files: 10 }], 'the first week knows nothing the last visitor wrote');
   await assert.rejects(readFile(join(paths.notes, AWAY)));
   assert.equal(box.uploads.length, 0);
 
-  await bringMadeUpHouse(kit, DEMO, ['wifi', 'engineer'], (event) => told.push(event));
-  const text = 'Wifi password: marmalade-on-toast-41\nDave, the boiler engineer: 0114 496 0143\n';
+  await bringMadeUpHouse(kit, DEMO, only('wifi', 'engineer'), (event) => told.push(event));
+  const text = `${LINES.wifi}\n${LINES.engineer}\n`;
   assert.deepEqual(told.slice(1), [{ type: 'read', files: 10 }, { type: 'written', file: AWAY, lines: text.trim().split('\n') }]);
   assert.equal(box.text(AWAY), text);
   assert.equal(await readFile(join(paths.notes, AWAY), 'utf8'), text);
@@ -225,7 +231,7 @@ test('the made-up house: a real person\'s folder is never written in, or shown',
   const real = await fakeBox(t, { 'my diary.txt': 'private', [AWAY]: 'The key is under the frog.' });
   const told = [];
   const kit = { paths, box: createBox({ base: real.url }), boxFolder: '77' };
-  await assert.rejects(bringMadeUpHouse(kit, DEMO, ['wifi'], (event) => told.push(event)), /not the notes of the made-up house/);
+  await assert.rejects(bringMadeUpHouse(kit, DEMO, only('wifi'), (event) => told.push(event)), /not the notes of the made-up house/);
   assert.equal(real.uploads.length, 0);
   assert.doesNotMatch(JSON.stringify(told), /diary|frog/);
 
@@ -233,7 +239,7 @@ test('the made-up house: a real person\'s folder is never written in, or shown',
   const mixed = await madeUpBox(t, { [AWAY]: 'The key is under the frog.' });
   const other = await house(t);
   told.length = 0;
-  await bringMadeUpHouse({ paths: other, box: createBox({ base: mixed.url }), boxFolder: '77' }, DEMO, ['wifi'], (event) => told.push(event));
+  await bringMadeUpHouse({ paths: other, box: createBox({ base: mixed.url }), boxFolder: '77' }, DEMO, only('wifi'), (event) => told.push(event));
   assert.deepEqual(told, [{ type: 'read', files: 10 }]);
   assert.equal(mixed.text(AWAY), 'The key is under the frog.');
   await assert.rejects(readFile(join(other.notes, AWAY)));
@@ -262,7 +268,7 @@ test('live: everyone sees every event, also those who join late', async (t) => {
   assert.match(started.id, /^[0-9a-f]{16}$/);
   await until(() => calls.length === 1);
   const [run] = calls;
-  assert.deepEqual(run.wrote, ['wifi']);
+  assert.deepEqual([run.wrote, run.told, run.together], [only('wifi'), {}, false], 'the part with you there is for the first week');
   assert.notEqual(run.paths.weeks, paths.weeks);
   assert.equal(run.paths.told, paths.told);
 
@@ -309,7 +315,7 @@ test('live: two people at once get one week, and the next can start when it is o
   calls[0].done({});
   const next = await (await post('/api/live', { wrote: ['wifi', 'safe'], told: ['school', 'safe'] })).json();
   await until(() => calls.length === 2);
-  assert.deepEqual(calls[1].told, ['school']);
+  assert.deepEqual([calls[0].together, calls[1].told], [true, only('school')]);
   assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'], told: ['school'] }, 'so a page can tell it is not the same week');
 });
 
@@ -342,8 +348,20 @@ test('live: a week that never finishes is given up', async (t) => {
   assert.equal((await post('/api/live', {})).status, 200);
 });
 
-test('live: only lines the made-up house has can be written first', async (t) => {
-  const { post } = await site(t);
+test('live: only lines that a week has found can be written first', async (t) => {
+  const { url, post, calls } = await site(t, { lines: only('wifi') });
+  assert.equal((await post('/api/live', { wrote: ['safe'] })).status, 400, 'nobody has found that one yet');
+  const { id } = await (await post('/api/live', {})).json();
+  await until(() => calls.length === 1);
+  calls[0].emit({ type: 'found', job: 'safe', among: 244, hits: [], on: '2026-08-23', said: 'still 4471', line: LINES.safe, inPerson: true });
+  calls[0].emit({ type: 'found', job: 'school', among: 244, hits: [] });
+  calls[0].done();
+  await (await fetch(`${url}/api/live/${id}`)).text();
+  assert.equal((await post('/api/live', { told: ['school'] })).status, 400);
+  assert.equal((await post('/api/live', { told: ['safe'] })).status, 200);
+  await until(() => calls.length === 2);
+  assert.deepEqual(calls[1].told, only('safe'));
+  calls[1].done();
   for (const wrote of [['bins'], ['nothing'], ['__proto__'], 'wifi', [1], Array(30).fill('wifi')]) {
     assert.equal((await post('/api/live', { wrote })).status, 400, JSON.stringify(wrote));
     assert.equal((await post('/api/live', { told: wrote })).status, 400);
@@ -501,9 +519,8 @@ test('live: the real practise runs through it, with a stand-in for Fly.io', asyn
     stayAwake: does, checkpoint: does, dropCheckpoint: does, fork: does, offline: does,
     dropServices: does, dropAutomations: does, destroy: does, list: async () => [],
     exec: async (name, argv, { onLine }) => {
-      if (argv.some((a) => a.endsWith('live.mjs'))) {
-        await onLine('{"type":"dark","job":"safe","why":"called","call":"Which four numbers?"}');
-      }
+      if (argv.includes('--together')) await onLine('{"type":"together","lit":[],"dark":[],"said":244,"asked":1}');
+      else if (argv.some((a) => a.endsWith('live.mjs'))) await onLine('{"type":"dark","job":"safe","why":"called","call":"Which four numbers?"}');
     },
   };
   const speak = async () => ({ mp3: mp3(3), seconds: 0.1 });
@@ -514,9 +531,10 @@ test('live: the real practise runs through it, with a stand-in for Fly.io', asyn
   const url = await listen(t, server);
   const { id } = await (await fetch(`${url}/api/live`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
   const seen = events(await (await fetch(`${url}/api/live/${id}`)).text());
-  assert.deepEqual(seen.map((e) => e.type), ['saved', 'copied', 'offline', 'woke', 'dark', 'destroyed', 'record']);
+  assert.deepEqual(seen.map((e) => e.type).filter((type) => type !== 'found'), ['saved', 'copied', 'offline', 'woke', 'together', 'dark', 'destroyed', 'record']);
+  assert.match(seen.find((e) => e.type === 'found').said, /passports are back in the safe/);
   assert.deepEqual(seen.at(-1).questions.map(({ job }) => job), ['safe'], 'so the page can ask about the windows of this very week');
-  assert.equal(seen[4].audio, 'calls/safe.mp3');
+  assert.equal(seen[5].audio, 'calls/safe.mp3');
   assert.equal((await fetch(`${url}/api/live/${id}/calls/safe.mp3`)).status, 200);
   await assert.rejects(readFile(join(paths.weeks, 'week.json')), 'public weeks are not kept with yours');
 });

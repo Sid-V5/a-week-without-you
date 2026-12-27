@@ -45,5 +45,5 @@ try {
 
 const n = takeATry(join(dirname(at.locks), 'tries'), id);
 if (n === null) finish({ opens: false, left: 0 });
-const says = open(job.asks, locks[id], answer);
+const says = await open(job.asks, locks[id], answer);
 finish(says === null ? { opens: false, left: TRIES - n } : { opens: true, says });

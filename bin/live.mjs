@@ -1,13 +1,28 @@
-// Runs in the copy, as Keith: live.mjs [BOX_ADDRESS]. Shows that he is cut off, then lives the week.
-// Every line printed is one event, for the home to pick up.
+// Runs in the copy, twice, and reads whatever is on its disk. Every line it prints is one event, for the
+// home to pick up.
+//   live.mjs --together                           as you, while you are still there: does all the jobs
+//   live.mjs [--box ADDRESS] [--memory ADDRESS]   as Keith, when you are gone: shows what he can't get
+//                                                 at, then lives the week
+// Nothing but `userdel` comes between the two.
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
+import { parseArgs } from 'node:util';
 import { find } from '../lib/connectors.mjs';
-import { paths, readJson, readNotes } from '../lib/house.mjs';
-import { liveTheWeek } from '../lib/standin.mjs';
+import { paths, readJson, readNotes, readTold } from '../lib/house.mjs';
+import { open } from '../lib/locks.mjs';
+import { liveTheWeek, together } from '../lib/standin.mjs';
 import { createThinker } from '../lib/think.mjs';
 
+const { values: options } = parseArgs({ options: { together: { type: 'boolean' }, box: { type: 'string' }, memory: { type: 'string' } } });
 const emit = (event) => console.log(JSON.stringify(event));
+const at = paths();
+
+/** Really look for what you said. There has to be no such file. */
+const checkYou = () => readFile(at.told).then(
+  () => ({ type: 'check', what: 'you', refused: false, got: 'it is still there' }),
+  ({ code, message }) => ({ type: 'check', what: 'you', refused: code === 'ENOENT', got: message.slice(0, 160) }),
+);
 
 /** Really try the internet, and pass on whatever comes back. */
 async function checkInternet() {
@@ -21,11 +36,11 @@ async function checkInternet() {
   }
 }
 
-/** Really ask Box for its folders, at the very address the home uses, and pass on whatever comes back. */
-async function checkBox(address) {
-  const says = (refused, got) => ({ type: 'check', what: 'box', refused, got: got.replace(/\s+/g, ' ').trim().slice(0, 160) });
+/** Really ask Box or Pinecone, at the very address the home uses, and pass on whatever comes back. */
+async function checkConnector(what, url) {
+  const says = (refused, got) => ({ type: 'check', what, refused, got: got.replace(/\s+/g, ' ').trim().slice(0, 160) });
   try {
-    const reply = await fetch(`${address}/2.0/folders/0/items?limit=1`, { signal: AbortSignal.timeout(8000) });
+    const reply = await fetch(url, { signal: AbortSignal.timeout(8000) });
     const text = await reply.text();
     if (reply.ok) return says(false, `answered ${reply.status}`);
     let why = '';
@@ -53,21 +68,30 @@ function tryLock(job, answer) {
   });
 }
 
-const at = paths();
+const week = await readJson(at.week);
 const { model, gateway, gap } = await readJson(at.home);
-const box = process.argv[2]; // only if the home has Box
+// What you told the agent is read like one more note. Once you're gone there is nothing to read.
+const said = await readTold(at.told);
+const yours = said.length ? [{ name: 'what you told me', text: said.map(({ on, said: words }) => `${on}: ${words}`).join('\n') }] : [];
+const notes = [...await readNotes(at.notes), ...yours];
 
-emit(await checkInternet());
-if (box) emit(await checkBox(box));
-emit({ type: 'arrived', user: userInfo().username });
+if (!options.together) {
+  for (const check of [
+    checkYou(), checkInternet(),
+    options.box && checkConnector('box', `${options.box}/2.0/folders/0/items?limit=1`),
+    options.memory && checkConnector('memory', `${options.memory}/indexes`),
+  ]) if (check) emit(await check);
+  emit({ type: 'arrived', user: userInfo().username });
+}
 
 const gemini = await find('gemini', { gateway });
-if (gemini.state !== 'connected') throw new Error(`Keith can't reach the model. ${gemini.why}`);
+if (gemini.state !== 'connected') throw new Error(`Nobody here can reach the model. ${gemini.why}`);
+const think = createThinker({ base: gemini.base, model, gap });
 
-await liveTheWeek({
-  week: await readJson(at.week),
-  notes: await readNotes(at.notes),
-  think: createThinker({ base: gemini.base, model, gap }),
-  tryLock,
-  emit,
-});
+if (options.together) {
+  const locks = await readJson(at.locks); // yours to read, until you're gone
+  const tryIt = async (job, answer) => ({ opens: await open(week.jobs.find(({ id }) => id === job).asks, locks[job], answer) !== null });
+  emit({ ...await together({ week, notes, think, tryLock: tryIt }), said: said.length });
+} else {
+  await liveTheWeek({ week, notes, think, tryLock, emit });
+}
