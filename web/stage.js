@@ -95,8 +95,11 @@ export class Stage {
   async play(source, { quick = false } = {}) {
     let count = 0;
     let day;
+    let stopped;
     for (let event; (event = await source.next()); ) {
-      if (event.type === 'copied') await this.copied(event, quick);
+      if (event.type === 'saved') this.say('Everything is saved. Now for the copy.');
+      else if (event.type === 'offline') this.say("The copy can't reach the internet. Waking it up.");
+      else if (event.type === 'copied') await this.copied(event, quick);
       else if (event.type === 'gone') await this.gone(event, quick);
       else if (event.type === 'check') await this.check(event, quick);
       else if (event.type === 'arrived') await this.arrived(quick);
@@ -109,9 +112,10 @@ export class Stage {
       else if (event.type === 'dark') { await this.dark(event); count++; }
       else if (event.type === 'over') await this.over(event);
       else if (event.type === 'bye') await this.bye(event);
-      else if (event.type === 'failed') { this.say(`It stopped: ${event.error}`); return false; }
+      else if (event.type === 'failed') this.say(stopped = event.error);
+      else if (event.type === 'destroyed' && stopped) this.say(`${stopped} The copy has been deleted.`);
     }
-    return true;
+    return !stopped;
   }
 
   async copied(event, quick) {

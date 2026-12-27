@@ -122,6 +122,7 @@ async function start({ live = false } = {}) {
   stage.clean();
   stage.dated(live ? Date.now() : first.started, live);
   body.add('playing-week');
+  if (live) stage.say('Saving this computer as it is right now.');
   scrollTo({ top: 0, behavior: 'smooth' });
   const finished = await stage.play(source);
   body.remove('playing-week');

@@ -97,8 +97,32 @@ function answerTo(prompt) {
   return { from: [], stuck: stuck && line(stuck), can: false, answer: null, call: `${hello} ${says} ${rule?.need ?? 'What do I do?'}` };
 }
 
+const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g));
+
+/** The desk. A question gets the line that shares most of its words; "the X is in the Y" makes a job. */
+function deskReply({ message, told, notes }) {
+  const lines = [
+    ...told.map(({ id, said }) => ({ source: id, quote: said })),
+    ...notes.flatMap(({ name, text }) => text.split('\n').filter((l) => l.trim()).map((l) => ({ source: name, quote: l.trim() }))),
+  ];
+  if (/^(what|where|when|who|how|which)\b|\?$/i.test(message.said)) {
+    const asked = wordsOf(message.said);
+    const shared = ({ quote }) => [...wordsOf(quote)].filter((word) => asked.has(word)).length;
+    const [best] = lines.sort((a, b) => shared(b) - shared(a));
+    return best && shared(best) ? { type: 'answer', reply: best.quote, from: [best] } : { type: 'unknown', reply: '', from: [] };
+  }
+  const [, thing, where] = message.said.match(/\bthe (\w+) is (?:in|under|behind|on) the (\w+)/i) ?? [];
+  const offer = thing && {
+    title: `Find the ${thing}`, short: thing, at: '2027-01-08T19:00', icon: 'pipe', says: `Keith finds the ${thing}.`,
+    task: `You need the ${thing}, and quickly. Where do you look?`, asks: [{ label: 'Where', kind: 'word', answer: where }],
+    line: message.said, source: message.id, quote: message.said,
+  };
+  return { type: 'noted', reply: '', from: [], ...(offer && { offer }) };
+}
+
 /** One generateContent reply. */
 export function reply({ contents }) {
-  const text = JSON.stringify(answerTo(contents[0].parts[0].text));
+  const prompt = contents[0].parts[0].text;
+  const text = JSON.stringify(prompt.startsWith('{') ? deskReply(JSON.parse(prompt)) : answerTo(prompt));
   return { candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text }] } }] };
 }

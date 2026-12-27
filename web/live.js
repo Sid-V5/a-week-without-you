@@ -12,7 +12,7 @@ export function watch(id) {
     const event = JSON.parse(data);
     if (event.audio) event.file = `api/live/${id}/${event.audio}`;
     push(event);
-    if (event.type === 'destroyed' || event.type === 'failed') end();
+    if (event.type === 'destroyed') end(); // even a week that failed ends with this
   };
   line.onerror = () => { if (line.readyState === EventSource.CLOSED) end(); };
   return { next: () => (events.length ? Promise.resolve(events.shift()) : over ? Promise.resolve() : new Promise((ready) => waiting.push(ready))) };
