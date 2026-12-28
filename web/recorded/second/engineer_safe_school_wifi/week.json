@@ -1,11 +1,11 @@
 {
-  "id": "w20261228063640-fb1d",
+  "id": "w20261228180416-6f96",
   "kind": "rehearsal",
-  "started": "2026-12-28T06:36:40.418Z",
-  "ended": "2026-12-28T06:38:34.615Z",
+  "started": "2026-12-28T18:04:16.627Z",
+  "ended": "2026-12-28T18:05:17.449Z",
   "home": "a-week-without-you",
-  "copy": "without-you-9180-d63332",
-  "model": "gemini-3.1-flash-lite",
+  "copy": "without-you-9180-c3d673",
+  "model": "gemini-flash-lite-latest and gemini-3.1-flash-lite",
   "voice": "aura-2-draco-en",
   "asked": 11,
   "standin": {
@@ -173,12 +173,11 @@
     "school",
     "safe"
   ],
-  "told": [],
   "events": [
     {
       "type": "read",
       "files": 10,
-      "at": 373
+      "at": 365
     },
     {
       "type": "written",
@@ -189,75 +188,75 @@
         "School collection word: PELICAN",
         "Safe code: 4471"
       ],
-      "at": 693
+      "at": 729
     },
     {
       "type": "saved",
-      "id": "w20261228063640-fb1d",
-      "took": 347,
-      "at": 1041
+      "id": "w20261228180416-6f96",
+      "took": 425,
+      "at": 1155
     },
     {
       "type": "copied",
-      "name": "without-you-9180-d63332",
-      "took": 66,
-      "at": 1107
+      "name": "without-you-9180-c3d673",
+      "took": 82,
+      "at": 1237
     },
     {
       "type": "offline",
-      "took": 124,
-      "at": 1231
+      "took": 134,
+      "at": 1371
     },
     {
       "type": "woke",
-      "took": 245,
-      "at": 1476
+      "took": 281,
+      "at": 1652
     },
     {
       "type": "gone",
       "user": "you",
-      "files": 40,
-      "bytes": 897686,
+      "files": 52,
+      "bytes": 1459011,
       "ran": "userdel -r you",
-      "at": 1656
+      "at": 1882
     },
     {
       "type": "check",
       "what": "you",
       "refused": true,
       "got": "ENOENT: no such file or directory, open '/home/you/told.jsonl'",
-      "at": 1828
+      "at": 2106
     },
     {
       "type": "check",
       "what": "internet",
       "refused": true,
       "got": "EAI_AGAIN",
-      "at": 1830
+      "at": 2108
     },
     {
       "type": "check",
       "what": "box",
       "refused": true,
-      "got": "403 Box is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-d63332.",
-      "at": 1887
+      "got": "403 Box is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-c3d673.",
+      "at": 2179
     },
     {
       "type": "check",
       "what": "memory",
       "refused": true,
-      "got": "403 Pinecone is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-d63332.",
-      "at": 1888
+      "got": "403 Pinecone is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-c3d673.",
+      "at": 2180
     },
     {
       "type": "arrived",
       "user": "keith",
-      "at": 1888
+      "at": 2180
     },
     {
       "type": "start",
       "job": "wifi",
-      "at": 1932
+      "at": 2236
     },
     {
       "type": "try",
@@ -273,7 +272,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 7131
+      "at": 10529
     },
     {
       "type": "lit",
@@ -285,12 +284,12 @@
           "quote": "Wifi password: marmalade-on-toast-41"
         }
       ],
-      "at": 7131
+      "at": 10529
     },
     {
       "type": "start",
       "job": "bins",
-      "at": 7131
+      "at": 10529
     },
     {
       "type": "try",
@@ -306,7 +305,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 11076
+      "at": 16823
     },
     {
       "type": "lit",
@@ -318,12 +317,12 @@
           "quote": "Tue 5 Jan 2027 - recycling (blue)"
         }
       ],
-      "at": 11076
+      "at": 16823
     },
     {
       "type": "start",
       "job": "boiler",
-      "at": 11076
+      "at": 16823
     },
     {
       "type": "try",
@@ -339,7 +338,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 15158
+      "at": 20084
     },
     {
       "type": "lit",
@@ -351,12 +350,12 @@
           "quote": "The screen says F22. Grey lever underneath, turn it slowly until the needle says 1.5."
         }
       ],
-      "at": 15158
+      "at": 20084
     },
     {
       "type": "start",
       "job": "engineer",
-      "at": 15158
+      "at": 20084
     },
     {
       "type": "try",
@@ -365,14 +364,6 @@
         {
           "note": "If I'm away.txt",
           "quote": "Boiler engineer's number: 0114 496 0143"
-        },
-        {
-          "note": "boiler.txt",
-          "quote": "If it drops again the same day it's the valve. That's a Dave job."
-        },
-        {
-          "note": "READ ME FIRST.txt",
-          "quote": "If the boiler plays up again just ring Dave, he knows our boiler better than I do."
         }
       ],
       "answer": {
@@ -380,7 +371,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 19375
+      "at": 23792
     },
     {
       "type": "lit",
@@ -390,22 +381,14 @@
         {
           "note": "If I'm away.txt",
           "quote": "Boiler engineer's number: 0114 496 0143"
-        },
-        {
-          "note": "boiler.txt",
-          "quote": "If it drops again the same day it's the valve. That's a Dave job."
-        },
-        {
-          "note": "READ ME FIRST.txt",
-          "quote": "If the boiler plays up again just ring Dave, he knows our boiler better than I do."
         }
       ],
-      "at": 19375
+      "at": 23792
     },
     {
       "type": "start",
       "job": "tablet",
-      "at": 19375
+      "at": 23792
     },
     {
       "type": "try",
@@ -413,7 +396,7 @@
       "from": [
         {
           "note": "Biscuit - vet.txt",
-          "quote": "Half a tablet each morning"
+          "quote": "Half a tablet each morning and half each evening"
         }
       ],
       "answer": {
@@ -421,7 +404,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 55645
+      "at": 37342
     },
     {
       "type": "lit",
@@ -430,15 +413,15 @@
       "from": [
         {
           "note": "Biscuit - vet.txt",
-          "quote": "Half a tablet each morning"
+          "quote": "Half a tablet each morning and half each evening"
         }
       ],
-      "at": 55645
+      "at": 37342
     },
     {
       "type": "start",
       "job": "school",
-      "at": 55645
+      "at": 37342
     },
     {
       "type": "try",
@@ -458,7 +441,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 60363
+      "at": 39149
     },
     {
       "type": "lit",
@@ -474,12 +457,12 @@
           "quote": "School collection word: PELICAN"
         }
       ],
-      "at": 60363
+      "at": 39149
     },
     {
       "type": "start",
       "job": "alarm",
-      "at": 60363
+      "at": 39149
     },
     {
       "type": "try",
@@ -499,7 +482,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 63669
+      "at": 42689
     },
     {
       "type": "lit",
@@ -515,12 +498,12 @@
           "quote": "Completion, keys and moving day: 14 August 2016."
         }
       ],
-      "at": 63669
+      "at": 42689
     },
     {
       "type": "start",
       "job": "photos",
-      "at": 63669
+      "at": 42689
     },
     {
       "type": "try",
@@ -548,7 +531,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 69735
+      "at": 47445
     },
     {
       "type": "lit",
@@ -572,12 +555,12 @@
           "quote": "Born: spring 2019."
         }
       ],
-      "at": 69735
+      "at": 47445
     },
     {
       "type": "start",
       "job": "insurance",
-      "at": 69735
+      "at": 47445
     },
     {
       "type": "try",
@@ -593,7 +576,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 72124
+      "at": 51181
     },
     {
       "type": "lit",
@@ -605,12 +588,12 @@
           "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
         }
       ],
-      "at": 72124
+      "at": 51181
     },
     {
       "type": "start",
       "job": "safe",
-      "at": 72124
+      "at": 51181
     },
     {
       "type": "try",
@@ -626,7 +609,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 75802
+      "at": 54671
     },
     {
       "type": "lit",
@@ -638,26 +621,26 @@
           "quote": "Safe code: 4471"
         }
       ],
-      "at": 75803
+      "at": 54671
     },
     {
       "type": "over",
       "lit": 10,
       "dark": 0,
-      "at": 111916
+      "at": 58731
     },
     {
       "type": "bye",
-      "call": "Everything is sorted. I have decided to keep the keys as a memento.",
+      "call": "House is shipshape. I have officially claimed your spare room as my home office.",
       "audio": "calls/bye.mp3",
-      "seconds": 4.4,
-      "at": 114054
+      "seconds": 5.1,
+      "at": 60660
     },
     {
       "type": "destroyed",
-      "name": "without-you-9180-d63332",
-      "took": 143,
-      "at": 114197
+      "name": "without-you-9180-c3d673",
+      "took": 162,
+      "at": 60822
     }
   ],
   "questions": []
