@@ -176,6 +176,16 @@ test('a joke he has made before is swapped for another he wrote, if he wrote one
   assert.equal(bestCall({ call: again }, { notes: has }), again);
 });
 
+test('he doesn\'t say the notes never mention it when a line about it let him down', () => {
+  const has = [{ name: 'kids.txt', text: 'The office will ask for the collection word. You have it.' }];
+  const denies = 'They want the collection word. The note doesn\'t mention it.';
+  const quotes = '\'You have it\', says the note. I\'ve checked my pockets.';
+  const reply = { call: denies, drafts: [denies, quotes] };
+  assert.equal(bestCall(reply, { notes: has, stuck: { note: 'kids.txt', quote: 'You have it.' } }), quotes);
+  assert.equal(bestCall({ call: denies }, { notes: has, stuck: { note: 'kids.txt', quote: 'You have it.' } }), denies, 'better than nothing');
+  assert.equal(bestCall({ call: denies, drafts: [quotes] }, { notes: has }), denies);
+});
+
 test('he never puts words in a note that aren\'t there', async () => {
   const has = [{ name: 'a.txt', text: 'Motor: it\'s the usual   one.\nSpare key - ask Pam' }];
   const line = { note: 'a.txt', quote: 'ask Pam' };
