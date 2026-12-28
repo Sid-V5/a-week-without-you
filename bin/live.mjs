@@ -1,5 +1,5 @@
 // Runs in the copy, twice, and reads whatever is on its disk. Every line it prints is one event, for the
-// home to pick up.
+// home to pick up, with the model that answered last.
 //   live.mjs --together                           as you, while you are still there: does all the jobs
 //   live.mjs [--box ADDRESS] [--memory ADDRESS]   as Keith, when you are gone: shows what he can't get
 //                                                 at, then lives the week
@@ -15,7 +15,8 @@ import { liveTheWeek, together } from '../lib/standin.mjs';
 import { createThinker } from '../lib/think.mjs';
 
 const { values: options } = parseArgs({ options: { together: { type: 'boolean' }, box: { type: 'string' }, memory: { type: 'string' } } });
-const emit = (event) => console.log(JSON.stringify(event));
+let think = null;
+const emit = (event) => console.log(JSON.stringify({ ...event, ...(think?.model && { model: think.model }) }));
 const at = paths();
 
 /** Really look for what you said. There has to be no such file. */
@@ -86,7 +87,7 @@ if (!options.together) {
 
 const gemini = await find('gemini', { gateway });
 if (gemini.state !== 'connected') throw new Error(`Nobody here can reach the model. ${gemini.why}`);
-const think = createThinker({ base: gemini.base, model, gap });
+think = createThinker({ base: gemini.base, model, gap });
 
 // Whoever is watching gets the reason in one line.
 const inOneLine = (error) => { console.error(error.message); process.exit(1); };

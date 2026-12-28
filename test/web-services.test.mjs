@@ -105,6 +105,18 @@ test('think: when the day\'s free calls are gone it says so at once, and doesn\'
   }
 });
 
+test('think: when one model\'s free calls are gone the spare takes over for the rest of the day', async (t) => {
+  const gone = { status: 429, body: { error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } } };
+  const none = new Set(['first']);
+  const gemini = await fake(t, ({ url }) => (none.has(/models\/(\w+):/.exec(url)[1]) ? gone : says({ ok: 1 })));
+  const think = thinker(gemini.url, { model: 'first', spare: 'second' });
+  assert.deepEqual([await think(ASK), await think(ASK)], [{ ok: 1 }, { ok: 1 }]);
+  assert.deepEqual(gemini.requests.map(({ url }) => /models\/(\w+):/.exec(url)[1]), ['first', 'second', 'second']);
+  assert.equal(think.model, 'second');
+  none.add('second');
+  await assert.rejects(think(ASK), { why: 'used up' });
+});
+
 test('think: blocked, empty, cut off and broken replies are each named', async (t) => {
   const cases = [
     [{ body: { promptFeedback: { blockReason: 'SAFETY' } } }, 'blocked'],

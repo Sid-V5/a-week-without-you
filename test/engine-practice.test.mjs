@@ -36,7 +36,7 @@ const LINES = {
 const inTheCopy = (week) => week.events.filter(({ type }) => type !== 'found');
 
 /** Fly.io as a list of what was asked of it. `breaks` names the call that fails. */
-function fakeSprites({ breaks, says = [{ type: 'start', job: 'wifi' }, DARK, { type: 'over', lit: 9, dark: 1, asked: 11 }] } = {}) {
+function fakeSprites({ breaks, says = [{ type: 'start', job: 'wifi' }, DARK, { type: 'over', lit: 9, dark: 1, asked: 11, model: 'a-model' }] } = {}) {
   const calls = [];
   const note = (name) => async (...args) => {
     calls.push([name, ...args]);
@@ -136,7 +136,7 @@ test('records the week, with voicemails and the questions to ask you', async (t)
   const week = await practise({ paths, sprites: fakeSprites().sprites, voice });
   const folder = join(paths.weeks, week.id);
   assert.deepEqual(JSON.parse(await readFile(join(folder, 'week.json'), 'utf8')), week);
-  assert.deepEqual({ kind: week.kind, asked: week.asked, voice: week.voice, model: week.model }, { kind: 'real', asked: 12, voice: 'a-voice', model: 'some-model' });
+  assert.deepEqual({ kind: week.kind, asked: week.asked, voice: week.voice, model: week.model }, { kind: 'real', asked: 12, voice: 'a-voice', model: 'a-model' }, 'the model that answered');
   const dark = week.events.find(({ type }) => type === 'dark');
   assert.equal(dark.audio, 'calls/wifi.mp3');
   assert.equal(dark.seconds, 3.2);
