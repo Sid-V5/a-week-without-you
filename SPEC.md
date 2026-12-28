@@ -134,7 +134,7 @@ They come in this order. Between `arrived` and `over`, each job has a `start`, a
 
 `{ "id", "kind":"real"|"rehearsal", "started", "ended", "home", "copy", "model", "voice", "asked": number of model calls, "standin", "jobs", "wrote": [JOB...], "told": [JOB...], "events": [...], "questions": [...] }`
 
-`wrote` lists the jobs whose `line` you let the agent write down before this week, and `told` the ones you said you'd tell Keith yourself. `questions` has one for each `found` whose lock opened: `{ "job", "on", "said", "line", "inPerson"? }`.
+`model` is the one that answered, or both, if the spare had to help out (see `lib/think.mjs`). `wrote` lists the jobs whose `line` you let the agent write down before this week, and `told` the ones you said you'd tell Keith yourself. `questions` has one for each `found` whose lock opened: `{ "job", "on", "said", "line", "inPerson"? }`.
 
 `web/recorded/` is what the public page plays when nobody asks for a live week: `first/`, and `second/NAME/` for every way to answer the first one's questions, so no week on the page is made up. `NAME` is the jobs you saved in Box, in alphabetical order with `_` between them, or `none`. `bin/record.mjs --out DIR` makes them all, on the home, with the made-up house moved in. It can be stopped and started again.
 
@@ -160,7 +160,7 @@ The whole thing must finish inside four and a half minutes.
 
 1. **Three searches at once**: the job's title with Keith's voicemail, the title with what he's facing, and the labels on the form. Each one is a Pinecone document search with two clauses, one by words (`text`) and one by meaning (`embed`), 100 lines deep.
 2. A line counts for **the best place it got** in any of those six lists, and the sum of its places settles a draw. Adding the lists up, which is usual, buries a line that only one of them can see.
-3. Every line gives its `readings`. The lock is tried with the likeliest one from each of the best 15 lines, then with the next two of each, then with the rest, 120 tries at most. The first that opens it is the answer, and its line is the one you once said.
+3. Every line gives its `readings`. The lock is tried with the likeliest one from each of the best 15 lines, then with the next two of each, then with the rest, 120 tries at most. Answers of two or three plain words come last, because any line has a lot of those. The first that opens it is the answer, and its line is the one you once said.
 
 These are the agent's own locks, so it isn't held to Keith's three tries. `tools/measure-search.mjs` runs this and three ordinary searches over the voicemails in `tools/voicemails.json`.
 
@@ -188,7 +188,7 @@ Header `Sprites-Api-Version: 2026-12-01`. Slow calls answer 200 and then one JSO
 | Deepgram | the home makes Keith's voicemails | Sprites whose name starts `a-week-without-you` |
 | Fly.io's own API (custom) | the home copies itself | Sprites whose name starts `a-week-without-you` |
 
-- `lib/think.mjs`: `createThinker({base, headers, model, gap}) → think({system, prompt, schema, max}) → object`. Gemini `generateContent` with a JSON schema. Keeps to 15 calls a minute, waits and retries on 429 and 5xx, counts calls.
+- `lib/think.mjs`: `createThinker({base, headers, model, gap}) → think({system, prompt, schema, max}) → object`. Gemini `generateContent` with a JSON schema. Keeps to 15 calls a minute, waits and retries on 429 and 5xx, counts calls. A free key gets 500 calls a day for each model. When the first model's are gone, `gemini-3.1-flash-lite` answers for the rest of the day in California.
 - `lib/voice.mjs`: `createVoice({base, headers, voice}) → speak(text) → {mp3, seconds}`. Deepgram text to speech.
 - `lib/box.mjs`: `createBox({base}) → {list(folder), read(file), write(folder, name, text)}`. Upload goes to `upload/files/content` with `attributes` before `file`; a new version of an existing file to `upload/files/ID/content`, with `if-match`, so that an edit made a moment ago is never lost.
 
@@ -205,7 +205,7 @@ Serves `web/` and:
 | `GET /api/live/ID/calls/JOB.mp3` | a voicemail |
 | `POST /api/note {"task","note"}` | Keith has one go at a visitor's own note: `{can, answer, call, stuck}`. Nothing is saved |
 
-Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day and 15 for each visitor, counted from midnight in California like Google's free calls. All of it together takes about 350 of the 500 calls a free key gets. When those are gone, whatever is waiting for the model stops at once and says so. A note can be 600 characters long. The public page only ever shows the made-up house: if anything on the disk or in the Box folder differs from what is in `demo/`, no live week starts.
+Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day and 15 for each visitor, counted from midnight in California like Google's free calls. All of it together takes about 350 of the 500 calls a free key gets for its first model. When those and the spare's 500 are gone, whatever is waiting for the model stops at once and says so. A note can be 600 characters long. The public page only ever shows the made-up house: if anything on the disk or in the Box folder differs from what is in `demo/`, no live week starts.
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 

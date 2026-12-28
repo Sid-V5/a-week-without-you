@@ -46,6 +46,7 @@ const box = (files) => async ({ method, path, headers, body }) => {
     const entries = names().map((name, i) => ({ type: 'file', id: String(i + 1), name, size: files.get(name).length, etag: etag(name) }));
     return json(200, { total_count: entries.length, entries: entries.slice(offset) });
   }
+  if (method === 'POST' && route === '/2.0/folders') return json(201, { type: 'folder', id: '1', name: JSON.parse(body).name });
   const read = route.match(/^\/2\.0\/files\/(\d+)\/content$/);
   if (method === 'GET' && read) return { status: 200, headers: { 'content-type': 'text/plain' }, body: files.get(names()[read[1] - 1]) };
   const upload = route.match(/^\/upload\/files\/(?:(\d+)\/)?content$/);
