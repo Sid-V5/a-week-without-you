@@ -47,21 +47,32 @@ test('a right answer with a real line lights the window, and a clean week ends w
 });
 
 test('no help in the notes means a voicemail and the line that let him down', async () => {
-  const { events, tried, prompts } = await live([cannot, rings]);
+  const { events, tried, prompts } = await live([cannot, cannot, rings]);
   assert.deepEqual(events.slice(1), [
     { type: 'dark', job: 'shed', why: 'called', call: rings.call, stuck: cannot.stuck },
-    { type: 'over', lit: 0, dark: 1, asked: 2 },
+    { type: 'over', lit: 0, dark: 1, asked: 3 },
   ]);
   assert.equal(tried.length, 0);
-  assert.match(prompts[1].prompt, /can't do: Open the shed\nWhat is the code\?\n[^]*in the note "shed\.txt": "you know"/);
-  assert.match(prompts[1].system, /voicemail/);
+  assert.match(prompts[1].prompt, /Before you ring, read every note once more/);
+  assert.match(prompts[2].prompt, /can't do: Open the shed\nWhat is the code\?\n[^]*in the note "shed\.txt": "you know"/);
+  assert.match(prompts[2].system, /voicemail/);
+});
+
+test('he reads the notes twice before he rings, and what he finds the second time counts', async () => {
+  const { events } = await live([cannot, good, { call: 'All done.' }]);
+  assert.deepEqual(events.map(({ type }) => type), ['start', 'try', 'lit', 'over', 'bye']);
+
+  const wrong = { ...good, answer: { code: 'shed' } };
+  const tried = await live([cannot, wrong, cannot, rings]);
+  assert.deepEqual([tried.tried, tried.end.why, tried.prompts.length], [['shed'], 'called', 4], 'twice, not three times');
+  assert.match(tried.prompts[3].prompt, /You tried "shed"\. It didn't work\./);
 });
 
 test('an invented line is never shown, and never earns a try', async () => {
   const invented = { note: 'shed.txt', quote: 'the code is 77A, honest' };
-  const lost = await live([{ ...cannot, stuck: invented }, rings]);
+  const lost = await live([cannot, { ...cannot, stuck: invented }, rings]);
   assert.equal(lost.end.stuck, undefined);
-  assert.match(lost.prompts[1].prompt, /The notes never mention it/);
+  assert.match(lost.prompts[2].prompt, /The notes never mention it/);
 
   const guessing = await live([{ ...good, from: [invented] }, { ...good, from: [] }, rings]);
   assert.equal(guessing.tried.length, 0);
@@ -128,7 +139,7 @@ test('three wrong answers and he is locked out, with a voicemail', async () => {
 });
 
 test('a model that fails or talks rubbish gets one more chance, then the window is dark with no call', async () => {
-  const saved = await live([new Error('busy'), cannot, null, rings]);
+  const saved = await live([new Error('busy'), cannot, cannot, null, rings]);
   assert.equal(saved.end.why, 'called');
   const silent = { type: 'dark', job: 'shed', why: 'no answer', call: null };
   for (const rubbish of [new Error('busy'), null, {}, { can: true, answer: {} }, { can: true }, 'yes']) {
@@ -137,15 +148,15 @@ test('a model that fails or talks rubbish gets one more chance, then the window 
     assert.equal(prompts.length, 2);
   }
   for (const rubbish of [new Error('busy'), null, { call: ' ' }, { drafts: ['Hello?'] }]) {
-    assert.deepEqual((await live([cannot, rubbish, rubbish])).end, silent, 'no voicemail is ever made up');
+    assert.deepEqual((await live([cannot, cannot, rubbish, rubbish])).end, silent, 'no voicemail is ever made up');
   }
 });
 
 test('he remembers what he has already rung about', async () => {
   const two = { ...week, jobs: [week.jobs[0], { ...week.jobs[0], id: 'gate', title: 'Open the gate' }] };
-  const { prompts, events } = await live([cannot, rings, cannot, rings], { of: two });
-  assert.match(prompts[1].prompt, /first job[^]*Start with "It's Keith\."/);
-  assert.match(prompts[3].prompt, /Open the shed \(you rang: "It's Keith\. Which shed\?"\)[^]*Don't give your name again/);
+  const { prompts, events } = await live([cannot, cannot, rings, cannot, cannot, rings], { of: two });
+  assert.match(prompts[2].prompt, /first job[^]*Start with "It's Keith\."/);
+  assert.match(prompts[5].prompt, /Open the shed \(you rang: "It's Keith\. Which shed\?"\)[^]*Don't give your name again/);
   assert.deepEqual(events.filter(({ type }) => type === 'dark').map(({ call }) => call), [rings.call, 'Which one?'], 'nor does he end on the same joke');
 });
 

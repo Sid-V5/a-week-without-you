@@ -96,7 +96,7 @@ For each job in order: ask the model with all the notes, the job and its form. T
 `working` comes first so that a small model thinks before it answers. It is never shown or kept.
 
 - `can` true: keep the quotes in `from` that are really in that note (compare with spaces squashed and case ignored). If the answer is written in the notes, one of them must have it in. If it isn't, he worked it out, and needs at least two. Without that, no go at the lock; he is told so, and the second time he rings. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again. After the third he rings, and the line that misled him is the one that let him down.
-- `can` false: he rings, and `stuck` is the line that let him down. If `stuck` isn't really in the notes, drop it; never show an invented quote.
+- `can` false: the first time, he is asked to read every note once more before he rings, so that a dark window is the notes' fault and not his. Then he rings, and `stuck` is the line that let him down. If `stuck` isn't really in the notes, drop it; never show an invented quote.
 - Ringing is a question of its own, so that a good line never gets in the way of doing the job: the job, the words that let him down and what he has said so far this week. The answer is `{ "drafts": ["...", "...", "..."], "call": "..." }`. If `call` ends on a joke he has made before, one of the drafts that doesn't is used instead. The job is then **dark**, with that voicemail.
 - A model that fails or answers rubbish gets asked once more, then the job is dark with `"why":"no answer"` and no call. Never invent a call.
 
