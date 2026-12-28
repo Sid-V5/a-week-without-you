@@ -35,7 +35,17 @@ test('find: connected, restricted, available and none', async (t) => {
 test('find: the custom Fly.io connector is known by its address, and its base is built if missing', async (t) => {
   const gate = await fake(t, () => ({ body: LIST }));
   const found = await find('sprites', { gateway: gate.url });
-  assert.deepEqual(found, { state: 'connected', base: `${gate.url}/custom_api/c2`, why: '' });
+  assert.deepEqual(found, { state: 'connected', base: `${gate.url}/custom_api/c2`, why: '', custom: true });
+});
+
+test('find: a custom connector to Pinecone comes before Fly.io\'s own', async (t) => {
+  const own = { provider: 'pinecone', id: 'c3' };
+  for (const custom of [{ name: 'Pinecone index' }, { name: 'Memory', provider_info: { base_api_url: 'https://home-1.svc.x.pinecone.io' } }]) {
+    const gate = await fake(t, () => ({ body: { connections: [own, { provider: 'custom_api', id: 'c4', ...custom }] } }));
+    assert.deepEqual(await find('pinecone', { gateway: gate.url }), { state: 'connected', base: `${gate.url}/custom_api/c4`, why: '', custom: true });
+  }
+  const gate = await fake(t, () => ({ body: { connections: [own], restricted: [{ provider: 'custom_api', name: 'Pinecone index' }] } }));
+  assert.deepEqual(await find('pinecone', { gateway: gate.url }), { state: 'connected', base: `${gate.url}/pinecone/c3`, why: '' });
 });
 
 test('find: a gateway that is missing, broken or odd never throws', async (t) => {

@@ -164,7 +164,7 @@ The whole thing must finish inside four and a half minutes.
 
 These are the agent's own locks, so it isn't held to Keith's three tries. `tools/measure-search.mjs` runs this and three ordinary searches over the voicemails in `tools/voicemails.json`.
 
-The index has the home's name, `a-week-without-you` unless you chose another, so two homes never share one. Its namespace is `said`: one string field with full text search and `llama-text-embed-v2` on it. The agent makes it the first time. It sends only the lines Pinecone hasn't got, and if you take something back it empties the namespace and starts again. If Pinecone can't be reached the search goes by words, on the home's own disk.
+The index has the home's name, `a-week-without-you` unless you chose another, so two homes never share one. Its namespace is `said`: one string field with full text search and `llama-text-embed-v2` on it. The agent makes it the first time. It sends only the lines Pinecone hasn't got, and if you take something back it empties the namespace and starts again. If Pinecone can't be reached the search goes by words, on the home's own disk. If there is a custom connector with Pinecone in its name or its address, it is used before Fly.io's own, and leads straight to one index that has been made already.
 
 ## Talking to Fly.io: `lib/sprites.mjs`
 

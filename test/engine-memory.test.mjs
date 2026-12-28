@@ -56,6 +56,18 @@ test('keep: a home with another name has an index of its own', async (t) => {
   }
 });
 
+test('keep and search: straight to one index, through a custom connector', async (t) => {
+  const { memory, indexes } = await pinecone(t);
+  await memory.keep(TOLD.slice(0, 100)); // somebody has made it
+  const answer = pretendPinecone(indexes);
+  const there = await fake(t, ({ method, url, body }) => answer({ method, path: `/indexes/a-week-without-you${url}`, body }));
+  const straight = createMemory({ base: there.url, straight: true, pause: 1 });
+  await straight.keep(TOLD);
+  assert.equal(indexes.get('a-week-without-you').get('said').size, 244);
+  assert.equal((await straight.search('the passports are in the safe'))[0].id, 't154');
+  assert.deepEqual([...new Set(there.requests.map(({ url }) => url))], ['/namespaces/said', '/namespaces/said/documents/upsert', '/namespaces/said/documents/search']);
+});
+
 test('keep: two homes\' programs starting together, a busy moment and a refusal', async (t) => {
   const both = await pinecone(t);
   await Promise.all([both.memory.keep(TOLD), both.memory.keep(TOLD)]);
