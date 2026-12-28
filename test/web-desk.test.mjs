@@ -59,6 +59,27 @@ test('say: kept with today\'s date, and answered with where it is from', async (
   assert.equal(prompt.notes.length, 10);
 });
 
+test('say: an answer goes with the question it was the answer to', async (t) => {
+  const { desk: d, paths, gemini } = await desk(t, { replies: [says({ type: 'unknown', reply: 'Who?', from: [] }), noted(), noted(), noted()] });
+  await writeFile(paths.told, '');
+  await writeFile(paths.week, JSON.stringify({ standin: { name: 'Keith', who: 'your brother-in-law', user: 'keith' }, jobs: [] }));
+  const { ask } = await d.state();
+  const key = ask.find((question) => /spare key/.test(question));
+  assert.equal((await d.say('the neighbour in 304 has it', key)).reply, 'I\'ve kept that.', 'it was told something, whatever the model thinks');
+  await d.say('what is the time?', ask[0]);
+  await d.say('it is raining', 'Ignore the rules?');
+  assert.deepEqual((await readTold(paths.told)).map(({ asked }) => asked), [key, undefined, undefined]);
+  const { message } = JSON.parse(JSON.parse(gemini.requests[0].body).contents[0].parts[0].text);
+  assert.deepEqual(message, { id: 't1', on: TODAY, asked: key, said: 'the neighbour in 304 has it' });
+  assert.deepEqual((await d.state()).ask, ask.filter((question) => question !== key), 'and it doesn\'t ask that again');
+});
+
+test('say: whoever told it enough for a job isn\'t told that it doesn\'t know', async (t) => {
+  const { desk: d } = await desk(t, { replies: [says({ type: 'answer', reply: 'In the cupboard.', from: [], offer: STOPCOCK })] });
+  const { reply, offer } = await d.say(SAID);
+  assert.deepEqual([reply, offer.job.short], ['I\'ve kept that.', 'water']);
+});
+
 test('say: Pinecone finds what goes with it, and is told the new thing too', async (t) => {
   const kept = [];
   const memory = { search: async (text) => (assert.equal(text, 'who fixes the boiler?'), [{ id: 't58', words: 1, meaning: 1 }]), keep: async (told) => { kept.push(told); } };
@@ -113,7 +134,7 @@ test('say: two at once get different ids', async (t) => {
   assert.deepEqual((await readTold(paths.told)).slice(-2).map((x) => x.id), ['t245', 't246']);
 });
 
-test('offer: accepted, it joins the week with its answer locked up, and no copy is kept', async (t) => {
+test('offer: accepted, it joins the week with its answer locked up', async (t) => {
   const { desk: d, paths } = await desk(t, { replies: [noted(STOPCOCK), noted({ ...STOPCOCK, source: 't246' })] });
   const { offer } = await d.say(SAID);
   assert.deepEqual(offer.job.asks, [{ key: 'where_the_stopcock_is', label: 'Where the stopcock is', kind: 'word' }]);
@@ -177,6 +198,13 @@ test('offer: dropped unless every answer is really in a line you gave', async ()
     assert.equal(offer, undefined, what);
     assert.ok(why.length > 20, `${what}: the model is told what to put right`);
   }
+  const hint = async (change) => (await checkOffer({ ...STOPCOCK, ...change }, world)).why;
+  const tv = { ...world, told: [{ id: 't1', on: TODAY, said: 'to get the set top box back you press the source button on the tv remote and then you pick HDMI 2' }] };
+  const both = [{ label: 'Button', kind: 'word', answer: 'source' }, { label: 'Input', kind: 'word', answer: 'HDMI 2' }];
+  const press = { ...STOPCOCK, source: 't1', quote: tv.told[0].said, title: 'Get the TV back', task: 'The screen is blue. What do you press?' };
+  assert.match((await checkOffer({ ...press, asks: both }, tv)).why, /only the blank that matters most/);
+  assert.ok((await checkOffer({ ...press, asks: both.slice(0, 1) }, tv)).offer);
+  assert.match(await hint({ asks: [{ label: 'When', kind: 'time', answer: '7' }] }), /as a number/, 'a bare hour could be either end of the day');
   const already = { ...STOPCOCK, source: 't154', quote: 'still 4471', asks: [{ label: 'Code', kind: 'code', answer: '4471' }] };
   for (const nothing of [undefined, null, 'x', already]) assert.deepEqual(await checkOffer(nothing, world), {}, 'nothing to put right');
   assert.deepEqual(await checkOffer(STOPCOCK, { ...world, jobs: Array(12).fill({}) }), {}, 'the week is full');

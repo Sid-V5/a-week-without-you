@@ -35,7 +35,7 @@ The copy runs `userdel -r you`. That is the whole trick, so it has to be real.
   home.json                {"name":"a-week-without-you","model":"...","gateway":"...","gap":ms?}: no secrets
   copy-name                the copy's name. At home it exists only while the disk is being saved
 /home/you/                 mode 0700
-  told.jsonl               everything you told the agent: {"id","on","said"}. Pinecone has a copy, for searching
+  told.jsonl               everything you told the agent: {"id","on","said"}, with the question it had "asked" if this was the answer. Pinecone has a copy, for searching
   settings.json            the Box folder's number
   weeks/ID/week.json       each practice week as recorded (format below)
   weeks/ID/replies.json    what you answered on your desk: { JOB: "written" | "kept" }
@@ -210,6 +210,8 @@ Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 
 Fly.io keeps this address private to you. A new house is bare walls, and the agent asks what most stand-ins turn out to need, one question at a time, until it has enough. You tell it things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing: in later practices Keith hears that line in the copy, and the report says which windows are lit only because you'll tell him.
+
+"The neighbour has it" means nothing by itself, so an answer is kept, searched for and shown to the model together with the question that was asked.
 
 The model offers a job for what you've said, and code decides whether it can be one: the answer has to be in your words, not in the question, and findable in that line by the same search that will look for it if Keith gets stuck. An offer with a fault goes back to the model once, with the reason. No day gets more than two jobs unless your words name the day.
 

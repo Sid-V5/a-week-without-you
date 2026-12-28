@@ -105,7 +105,7 @@ function drawHouse(jobs, windows) {
 }
 
 const asked = new Set();
-let waiting = false; // for you to answer the last thing it asked
+let waiting = null; // the question it's waiting for you to answer
 
 /** While it knows little about the house it asks, one thing at a time, and never the same thing twice. */
 function askNext({ ask, offers, jobs }) {
@@ -114,7 +114,7 @@ function askNext({ ask, offers, jobs }) {
   if (waiting || offers.length || !next) return;
   const first = !asked.size;
   asked.add(next);
-  waiting = true;
+  waiting = next;
   log(false, first && !jobs.length ? `I don't know this house yet. I'll ask, and you answer in your own words. ${next}` : next, [], !first);
 }
 
@@ -180,9 +180,9 @@ byId('say').onsubmit = async (event) => {
   send.textContent = 'Thinking';
   log(true, said);
   try {
-    const result = await call('api/say', { said });
+    const result = await call('api/say', { said, asked: waiting });
     box.value = '';
-    waiting = false;
+    waiting = null;
     log(false, result.offer ? `${result.reply} Shall Keith practise it?` : result.reply, result.from);
     await refresh();
     if (result.offer) byId('offers').scrollIntoView({ block: 'nearest' });
@@ -200,7 +200,7 @@ byId('said').onkeydown = (event) => {
 };
 
 byId('skip').onclick = () => {
-  waiting = false;
+  waiting = null;
   return refresh();
 };
 

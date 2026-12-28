@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 import { find } from '../lib/connectors.mjs';
-import { paths, readJson, readNotes, readTold } from '../lib/house.mjs';
+import { inFull, paths, readJson, readNotes, readTold } from '../lib/house.mjs';
 import { open } from '../lib/locks.mjs';
 import { liveTheWeek, together } from '../lib/standin.mjs';
 import { createThinker } from '../lib/think.mjs';
@@ -73,7 +73,7 @@ const week = await readJson(at.week);
 const { model, gateway, gap } = await readJson(at.home);
 // What you told the agent is read like one more note. Once you're gone there is nothing to read.
 const said = await readTold(at.told);
-const yours = said.length ? [{ name: 'what you told me', text: said.map(({ on, said: words }) => `${on}: ${words}`).join('\n') }] : [];
+const yours = said.length ? [{ name: 'what you told me', text: said.map((item) => `${item.on}: ${inFull(item)}`).join('\n') }] : [];
 const notes = [...await readNotes(at.notes), ...yours];
 
 if (!options.together) {

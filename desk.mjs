@@ -15,9 +15,9 @@ function actions(desk) {
     if (!ok) throw new HttpError(400, 'That request was not understood.');
   };
   return {
-    '/api/say': ({ said }) => {
+    '/api/say': ({ said, asked }) => {
       must(typeof said === 'string' && said.trim() && said.length <= 1000);
-      return desk.say(said.trim());
+      return desk.say(said.trim(), asked);
     },
     '/api/offer': ({ id, accept }) => {
       must(typeof id === 'string' && typeof accept === 'boolean');

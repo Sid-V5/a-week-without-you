@@ -95,6 +95,17 @@ test('recall: what you said is read from this disk, and without Pinecone the wor
   assert.deepEqual(byWords(TOLD, 'zebra'), []);
 });
 
+test('recall: "the neighbour has it" is found by the question it answered', async (t) => {
+  const told = [...TOLD, { id: 't245', on: '2026-12-29', asked: 'Who has your spare key, or where is it?', said: 'the neighbour in 304 has it' }];
+  const { memory, kept } = await pinecone(t);
+  await memory.keep(told);
+  assert.equal(kept().get('t245').said, 'Who has your spare key, or where is it? the neighbour in 304 has it');
+  for (const by of [memory, null]) {
+    const [first] = await recall({ memory: by, told, texts: ['who has the spare key'] });
+    assert.deepEqual([first.id, first.said], ['t245', 'the neighbour in 304 has it'], 'but only what you said is tried on a lock');
+  }
+});
+
 test('recall: several searches at once, and a line that only one list can see is not buried', async () => {
   const lists = {
     a: [{ id: 't1', words: 2, meaning: 2 }, { id: 't2', words: 90, meaning: 1 }],
