@@ -8,10 +8,11 @@ const read = async (name) => JSON.parse(await readFile(new URL(`../${name}`, imp
 test('answers are tidied by kind', () => {
   const same = {
     exact: [[' mj2019 ', 'mj2019'], ['Mj 2019', 'Mj 2019']],
-    word: [['Blue', 'blue'], ['PELICAN!', 'pelican'], ['The blue bin', 'thebluebin']],
+    word: [['Blue', 'blue'], ['PELICAN!', 'pelican'], ['The blue bin', 'bluebin']],
     number: [
       ['1.50 bar', '1.5'], ['half', '0.5'], ['½', '0.5'], ['1/2', '0.5'], ['Half a tablet', '0.5'], ['one half', '0.5'],
       ['1½', '1.5'], ['1 1/2', '1.5'], ['two and a half', '2.5'], ['three quarters', '0.75'], ['1,250', '1250'], ['.5', '0.5'],
+      ['twenty minutes', '20'], ['Twenty-five', '25'], ['ninety nine', '99'], ['twelve', '12'],
     ],
     phone: [['+44 (0)114 496 0143', '01144960143'], ['0044 114 4960143', '01144960143'], ['0114-496-0143', '01144960143']],
     code: [['hx-2026 90318', 'HX202690318']],
@@ -58,7 +59,8 @@ test('the made-up house: the answers open its locks, and are nowhere in what shi
 test('readings: what in a line might be the answer, likeliest first', () => {
   const said = "collecting mia today. it's PELICAN isn't it. yes it's pelican, not flamingo99";
   assert.deepEqual(readings(said, 'word').slice(0, 2), ['flamingo99', 'PELICAN']);
-  assert.equal(readings(said, 'word').filter((word) => /pelican/i.test(word)).length, 1, 'the same thing twice is one try');
+  assert.equal(readings(said, 'word').filter((word) => /^pelican$/i.test(word)).length, 1, 'the same thing twice is one try');
+  assert.deepEqual(readings('the key is with Mrs Rao', 'word'), ['with', 'the', 'key', 'Mrs', 'Rao', 'Mrs Rao'], 'words together come last');
   assert.deepEqual(readings('the usual four, still 4471 or AB12.', 'code'), ['4471', 'AB12']);
   assert.equal(readings("his number if he's late, 0114 496 0143. room 12", 'phone')[0], '0114 496 0143');
   assert.deepEqual(readings('give her half a tablet', 'number'), ['half']);

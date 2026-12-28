@@ -196,12 +196,12 @@ function eaves(left, right, top, edge) {
 }
 
 /** The street: you outside, the house, and one window for every job. `columns` is 5 on a wide screen and 2 on a phone. */
-export function street(jobs, columns) {
+export function street(jobs, columns, least = 1) {
   const roll = dice(5);
   const wide = columns > 3;
   const cell = wide ? 184 : 196;
   const rowHeight = wide ? 196 : 178;
-  const rows = Math.ceil(jobs.length / columns);
+  const rows = Math.max(least, Math.ceil(jobs.length / columns)); // a new house has walls before it has windows
   const left = wide ? 268 : 26;
   const right = left + cell * columns;
   const roof = wide ? 96 : 52;

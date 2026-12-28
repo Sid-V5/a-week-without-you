@@ -97,7 +97,7 @@ For each job in order: ask the model with all the notes, the job and its form. T
 
 - `can` true: keep the quotes in `from` that are really in that note (compare with spaces squashed and case ignored). If the answer is written in the notes, one of them must have it in. If it isn't, he worked it out, and needs at least two. Without that, no go at the lock; he is told so, and the second time he rings. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again. After the third he rings, and the line that misled him is the one that let him down.
 - `can` false: the first time, he is asked to read every note once more before he rings, so that a dark window is the notes' fault and not his. Then he rings, and `stuck` is the line that let him down. If `stuck` isn't really in the notes, drop it; never show an invented quote.
-- Ringing is a question of its own, so that a good line never gets in the way of doing the job: the job, the words that let him down and what he has said so far this week. The answer is `{ "drafts": ["...", "...", "..."], "call": "..." }`. If `call` ends on a joke he has made before, one of the drafts that doesn't is used instead. The job is then **dark**, with that voicemail.
+- Ringing is a question of its own, so that a good line never gets in the way of doing the job: the job, the words that let him down and what he has said so far this week. The answer is `{ "drafts": ["...", "...", "..."], "call": "..." }`. If `call` quotes words that aren't in the notes, or ends on a joke he has made before, one of the drafts that doesn't is used instead. If they all make something up he is asked once more, and after that he only says that he can't tell. The job is then **dark**, with that voicemail.
 - A model that fails or answers rubbish gets asked once more, then the job is dark with `"why":"no answer"` and no call. Never invent a call.
 
 The instructions to the model live in `lib/keith.mjs`, on their own, so they can be tuned.
@@ -164,7 +164,7 @@ The whole thing must finish inside four and a half minutes.
 
 These are the agent's own locks, so it isn't held to Keith's three tries. `tools/measure-search.mjs` runs this and three ordinary searches over the voicemails in `tools/voicemails.json`.
 
-The index is `a-week-without-you`, namespace `said`: one string field with full text search and `llama-text-embed-v2` on it. The agent makes it the first time. It sends only the lines Pinecone hasn't got, and if you take something back it empties the namespace and starts again. If Pinecone can't be reached the search goes by words, on the home's own disk.
+The index has the home's name, `a-week-without-you` unless you chose another, so two homes never share one. Its namespace is `said`: one string field with full text search and `llama-text-embed-v2` on it. The agent makes it the first time. It sends only the lines Pinecone hasn't got, and if you take something back it empties the namespace and starts again. If Pinecone can't be reached the search goes by words, on the home's own disk.
 
 ## Talking to Fly.io: `lib/sprites.mjs`
 
@@ -209,7 +209,9 @@ Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 
-Fly.io keeps this address private to you. You tell the agent things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing: in later practices Keith hears that line in the copy, and the report says which windows are lit only because you'll tell him.
+Fly.io keeps this address private to you. A new house is bare walls, and the agent asks what most stand-ins turn out to need, one question at a time, until it has enough. You tell it things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing: in later practices Keith hears that line in the copy, and the report says which windows are lit only because you'll tell him.
+
+The model offers a job for what you've said, and code decides whether it can be one: the answer has to be in your words, not in the question, and findable in that line by the same search that will look for it if Keith gets stuck. An offer with a fault goes back to the model once, with the reason. No day gets more than two jobs unless your words name the day.
 
 After each practice it writes `How the practice went.txt` in the same Box folder: how many windows were lit, where Keith got stuck and why, and how many of the answers it was once told. It never repeats an answer there, and it never gives that file to Keith.
 

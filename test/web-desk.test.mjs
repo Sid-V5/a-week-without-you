@@ -5,10 +5,11 @@ import { appendFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promise
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDeskServer } from '../desk.mjs';
+import { question } from '../lib/keith.mjs';
 import { createBox } from '../lib/box.mjs';
-import { checkOffer, createDesk, reportOf, windowsOf } from '../lib/desk.mjs';
+import { checkOffer, daysOf, stillToAsk, createDesk, reportOf, windowsOf } from '../lib/desk.mjs';
 import { readJson, readNotes, readTold } from '../lib/house.mjs';
-import { holds, open } from '../lib/locks.mjs';
+import { holds, lock, open } from '../lib/locks.mjs';
 import { lookBack } from '../lib/lookback.mjs';
 import { AWAY, REPORT, TOLD } from '../lib/notes.mjs';
 import { createThinker } from '../lib/think.mjs';
@@ -152,9 +153,10 @@ test('offer: dropped unless every answer is really in a line you gave', async ()
     locks: await readJson(join(DEMO, 'locks.json')),
     told: [...await readTold(join(DEMO, 'told.jsonl')), { id: 't245', on: TODAY, said: SAID }],
     notes: await readNotes(join(DEMO, 'notes')),
+    today: TODAY,
   };
-  assert.ok(await checkOffer(STOPCOCK, world));
-  assert.equal((await checkOffer({ ...STOPCOCK, inPerson: true }, world)).job.inPerson, true);
+  assert.ok((await checkOffer(STOPCOCK, world)).offer);
+  assert.equal((await checkOffer({ ...STOPCOCK, inPerson: true }, world)).offer.job.inPerson, true);
   const bad = {
     'an invented answer': { asks: [{ label: 'Where', kind: 'word', answer: 'loft' }] },
     'an invented quote': { quote: 'the stopcock is in the loft' },
@@ -168,11 +170,67 @@ test('offer: dropped unless every answer is really in a line you gave', async ()
     'a bad time': { at: 'Tuesday' },
     'nothing for when it goes right': { says: '' },
     'a title that is far too long': { title: 'x'.repeat(61) },
-    'an answer already in the week': { source: 't154', quote: 'still 4471', asks: [{ label: 'Code', kind: 'code', answer: '4471' }] },
+    'an answer so long that the search could never get it back out': { asks: [{ label: 'Where', kind: 'word', answer: 'in the cupboard under the stairs' }] },
   };
-  for (const [why, change] of Object.entries(bad)) assert.equal(await checkOffer({ ...STOPCOCK, ...change }, world), null, why);
-  for (const nothing of [undefined, null, 'x', {}, { ...STOPCOCK, asks: 'x' }]) assert.equal(await checkOffer(nothing, world), null);
-  assert.equal(await checkOffer(STOPCOCK, { ...world, jobs: Array(12).fill({}) }), null, 'the week is full');
+  for (const [what, change] of Object.entries(bad)) {
+    const { offer, why } = await checkOffer({ ...STOPCOCK, ...change }, world);
+    assert.equal(offer, undefined, what);
+    assert.ok(why.length > 20, `${what}: the model is told what to put right`);
+  }
+  const already = { ...STOPCOCK, source: 't154', quote: 'still 4471', asks: [{ label: 'Code', kind: 'code', answer: '4471' }] };
+  for (const nothing of [undefined, null, 'x', already]) assert.deepEqual(await checkOffer(nothing, world), {}, 'nothing to put right');
+  assert.deepEqual(await checkOffer(STOPCOCK, { ...world, jobs: Array(12).fill({}) }), {}, 'the week is full');
+});
+
+test('offer: two of one thing isn\'t two of another, but the same thing twice is', async () => {
+  const milk = { ...STOPCOCK, source: 't1', quote: 'milk is 2 packets', task: 'The milkman is here. How many do you take?', asks: [{ label: 'Packets of milk', kind: 'number', answer: '2' }] };
+  const tablets = [{ key: 'tablets', label: 'White tablets', kind: 'number' }];
+  const world = {
+    jobs: [{ id: 'amma', at: '2027-01-06T09:00', asks: tablets }], locks: { amma: await lock(tablets, { tablets: 'two' }, 'Done.') },
+    told: [{ id: 't1', on: TODAY, said: 'milk is 2 packets' }], notes: [], today: TODAY,
+  };
+  assert.equal((await checkOffer(milk, world)).offer.answer.packets_of_milk, '2');
+  assert.deepEqual(await checkOffer({ ...milk, asks: [{ ...milk.asks[0], label: 'white tablets' }] }, world), {});
+});
+
+test('offer: when the answer is two words, the form says so', async () => {
+  const world = { jobs: [], locks: {}, told: [{ id: 't1', on: TODAY, said: 'the spare key is with Mrs Rao in flat 302' }], notes: [], today: TODAY };
+  const { offer } = await checkOffer({
+    ...STOPCOCK, source: 't1', quote: 'the spare key is with Mrs Rao', title: 'Get back in', task: 'You have locked yourself out. Who do you ask?',
+    asks: [{ label: 'Who has the spare key', kind: 'word', answer: 'Mrs Rao' }],
+  }, world);
+  assert.deepEqual(offer.job.asks, [{ key: 'who_has_the_spare_key', label: 'Who has the spare key', kind: 'word', words: 2 }]);
+  assert.match(question({ notes: [], job: offer.job }), /Who has the spare key, the 2 words, as written/);
+});
+
+test('offer: put right the second time, when the first has a fault', async (t) => {
+  const { desk: d, gemini } = await desk(t, { replies: [noted({ ...STOPCOCK, title: 'Look in the cupboard' }), noted(STOPCOCK)] });
+  assert.equal((await d.say(SAID)).offer.job.title, 'Turn the water off');
+  const second = JSON.parse(JSON.parse(gemini.requests[1].body).contents[0].parts[0].text);
+  assert.match(second.butItWasRefused, /"title" gives the answer away: "cupboard"/);
+  assert.equal(second.youOffered.title, 'Look in the cupboard');
+});
+
+test('offer: no more than two jobs on a day, unless it has to be that day', async () => {
+  const told = [{ id: 't245', on: TODAY, said: SAID }, { id: 't1', on: TODAY, said: 'the cupboard man comes on wednesday' }];
+  const world = { jobs: [], locks: {}, told, notes: [], today: TODAY };
+  const at = async (jobs, change) => (await checkOffer({ ...STOPCOCK, ...change }, { ...world, jobs })).offer.job.at;
+  const [wednesday, monday] = [{ at: '2027-01-06T09:00', asks: [] }, { at: '2027-01-04T09:00', asks: [] }];
+  assert.deepEqual(daysOf([], TODAY), ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+  assert.deepEqual(daysOf([], '2026-12-28')[0], '2027-01-04', 'on a Monday, the next one');
+  assert.equal(daysOf([wednesday], TODAY)[0], '2027-01-04');
+  assert.equal(await at([]), '2026-12-28T12:00', 'the first job settles in a week that is coming');
+  assert.equal(await at([wednesday]), '2027-01-06T12:00');
+  assert.equal(await at([wednesday, wednesday]), '2027-01-04T12:00');
+  assert.equal(await at([wednesday, wednesday, monday]), '2027-01-05T12:00');
+  assert.equal(await at([wednesday, wednesday], { source: 't1', quote: 'the cupboard man comes on wednesday' }), '2027-01-06T12:00');
+});
+
+test('an empty house gets asked about, and a house with a year of talk doesn\'t', async () => {
+  const all = stillToAsk([]);
+  assert.ok(all.length >= 10);
+  assert.ok(!stillToAsk([{ said: 'the wifi is called Sunrise' }]).some((question) => /wifi/.test(question)));
+  assert.ok(stillToAsk(await readTold(join(DEMO, 'told.jsonl'))).length <= 2);
 });
 
 test('holds: an answer is found the way the lock would read it', () => {
@@ -219,6 +277,14 @@ const finished = async (d) => {
   assert.equal(d.progress().running, false);
   return d.progress();
 };
+
+test('practise: an empty house has nothing to practise', async (t) => {
+  const { desk: d, paths } = await desk(t, { practise: () => assert.fail('no week without jobs') });
+  await writeFile(paths.week, JSON.stringify({ standin: { name: 'Keith' }, jobs: [] }));
+  const { ok, message } = await d.startPractice();
+  assert.deepEqual([ok, d.progress().running], [false, false]);
+  assert.match(message, /nothing to practise yet/);
+});
 
 test('practise: progress in words, and only one at a time', async (t) => {
   const { desk: d } = await desk(t, { practise: fakePractise(['wifi']) });

@@ -104,6 +104,16 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
     assert.equal(await homeAsItIs(), asItWas);
   });
 
+  test('the made-up family doesn\'t move in with a real one', async () => {
+    await sh(HOME, 'you', 'cd /home/you && mv told.jsonl theirs && echo \'{"id":"t1","on":"2026-12-27","said":"mine"}\' > told.jsonl');
+    const asItWas = await homeAsItIs();
+    const { ok, out } = await sh(HOME, 'root', '/opt/week/bin/install --demo');
+    assert.equal(ok, false);
+    assert.match(out, /Somebody lives here already/);
+    assert.equal(await homeAsItIs(), asItWas);
+    await sh(HOME, 'you', 'mv /home/you/theirs /home/you/told.jsonl');
+  });
+
   describe('a copy', () => {
     before(async () => {
       await sh(HOME, 'you', `echo ${COPY} > /house/copy-name`);

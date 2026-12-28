@@ -4,7 +4,8 @@
 .yard .lead { font-weight: 700; font-size: 21px; line-height: 1.3; margin-bottom: 1.1em; }
 .yard-words { position: relative; z-index: 1; }
 .yard #doing { margin-top: 1em; min-height: 3em; }
-.yard .unplugged { color: var(--note); }
+.yard .unplugged { color: var(--note); margin: -.6em 0 1.1em; }
+.yard .unplugged:empty { display: none; }
 .yard .picture { margin-bottom: -2px; }
 .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #a9b5d2; cursor: progress; }
 
@@ -12,6 +13,7 @@
 .ground .two > div { display: grid; gap: 8vh; }
 .ground .two section + section { margin-top: 0; }
 .talk .big { margin-top: 14px; }
+.talk .quiet { margin-left: 18px; color: var(--ink); }
 .log { list-style: none; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .log .bubble { color: #fff; font-size: 17px; max-width: 92%; }
 .log .mine { background: #cfe0f6; color: var(--ink); align-self: flex-end; border-radius: 16px 16px 5px 16px; }

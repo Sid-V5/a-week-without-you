@@ -22,11 +22,11 @@ async function call(path, body) {
   return data;
 }
 
-function log(mine, text, sources = []) {
+function log(mine, text, sources = [], follow = true) {
   const item = make('li', `bubble ${mine ? 'mine' : 'agent'}`, text);
   for (const { where, quote } of sources) item.append(make('q', 'source', `${where}: “${quote}”`));
   byId('log').append(item);
-  item.scrollIntoView({ block: 'nearest' });
+  if (follow) item.scrollIntoView({ block: 'nearest' });
 }
 const failed = () => log(false, 'Something went wrong. Try again.');
 
@@ -94,7 +94,7 @@ function drawHouse(jobs, windows) {
   const plan = JSON.stringify([jobs.map(({ id }) => id), upright.matches]);
   if (place.dataset.plan !== plan) {
     place.dataset.plan = plan;
-    const art = street(jobs.map((job) => ({ ...job, label: upright.matches ? job.short : `${when(job.at).split(' ')[0]}: ${job.short}` })), upright.matches ? 3 : 5);
+    const art = street(jobs.map((job) => ({ ...job, label: upright.matches ? job.short : `${when(job.at).split(' ')[0]}: ${job.short}` })), upright.matches ? 3 : 5, upright.matches ? 1 : 2);
     place.innerHTML = `<svg class="street" viewBox="0 0 ${art.width} ${art.height}" role="img" aria-label="Your house, with a window for each job">${art.svg}</svg>`;
   }
   for (const window of place.querySelectorAll('.window')) {
@@ -102,6 +102,20 @@ function drawHouse(jobs, windows) {
     window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'told', waiting: 'dark', dark: 'dark', busy: 'dark busy' }[state]}`);
     window.querySelector('.tag').innerHTML = note ? tag(note) : ''; // art.js escapes it
   }
+}
+
+const asked = new Set();
+let waiting = false; // for you to answer the last thing it asked
+
+/** While it knows little about the house it asks, one thing at a time, and never the same thing twice. */
+function askNext({ ask, offers, jobs }) {
+  const next = ask.find((question) => !asked.has(question));
+  byId('skip').hidden = !next;
+  if (waiting || offers.length || !next) return;
+  const first = !asked.size;
+  asked.add(next);
+  waiting = true;
+  log(false, first && !jobs.length ? `I don't know this house yet. I'll ask, and you answer in your own words. ${next}` : next, [], !first);
 }
 
 let watching = false;
@@ -150,8 +164,10 @@ async function refresh() {
     item.append(make('time', '', when(at)), make('span', '', title));
     return item;
   }));
+  if (!state.jobs.length) byId('jobs').append(make('li', '', 'Nothing yet. Every job you add is a window in the house.'));
   showPractice(state.practice, state.jobs);
   if (state.practice.running) watch(state.jobs);
+  else askNext(state);
 }
 
 byId('say').onsubmit = async (event) => {
@@ -161,22 +177,31 @@ byId('say').onsubmit = async (event) => {
   if (!said) return;
   const send = event.target.querySelector('button');
   send.disabled = true;
+  send.textContent = 'Thinking';
   log(true, said);
   try {
     const result = await call('api/say', { said });
     box.value = '';
-    log(false, result.reply, result.from);
+    waiting = false;
+    log(false, result.offer ? `${result.reply} Shall Keith practise it?` : result.reply, result.from);
     await refresh();
+    if (result.offer) byId('offers').scrollIntoView({ block: 'nearest' });
   } catch {
     failed();
   }
   send.disabled = false;
+  send.textContent = 'Send';
 };
 byId('said').onkeydown = (event) => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     byId('say').requestSubmit();
   }
+};
+
+byId('skip').onclick = () => {
+  waiting = false;
+  return refresh();
 };
 
 byId('practise').onclick = async () => {

@@ -46,6 +46,16 @@ test('keep: makes the index once, sends only what is new, and forgets what you t
   assert.deepEqual(sent().slice(2), ['POST …/namespaces/said/documents/delete', upsert]);
 });
 
+test('keep: a home with another name has an index of its own', async (t) => {
+  const indexes = new Map();
+  const answer = pretendPinecone(indexes);
+  const server = await fake(t, ({ method, url, body }) => answer({ method, path: url, body }));
+  for (const index of ['a-week-without-you', 'a-week-without-you-mine']) {
+    await createMemory({ base: server.url, index, pause: 1 }).keep(TOLD.slice(0, index.length));
+    assert.equal(indexes.get(index).get('said').size, index.length);
+  }
+});
+
 test('keep: two homes\' programs starting together, a busy moment and a refusal', async (t) => {
   const both = await pinecone(t);
   await Promise.all([both.memory.keep(TOLD), both.memory.keep(TOLD)]);

@@ -43,6 +43,9 @@ if ! runuser -u you -- /opt/week/bin/node --version >/dev/null 2>&1; then
 fi
 
 if [[ $demo ]]; then
+  # The made-up family doesn't move in with a real one.
+  told=/home/you/told.jsonl
+  [[ ! -s $told || $(head -n 1 $told) == "$(head -n 1 /opt/week/demo/told.jsonl)" ]] || stop "Somebody lives here already. Leave out --demo, or use another Sprite."
   cp -n /opt/week/demo/notes/* /house/notes/
   cp -n /opt/week/demo/{week,locks}.json /house/
   cp -n /opt/week/demo/told.jsonl /home/you/

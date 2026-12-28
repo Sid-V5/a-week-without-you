@@ -46,7 +46,7 @@ The program that deletes you is [`bin/take-you-out`](bin/take-you-out), and it r
 - **He has three tries,** through the one program he may run as root: [`bin/try`](bin/try).
 - **He shows his working.** Every line he says he read is checked against your notes, word for word. If the answer is written down somewhere, one of his lines has to have it in. If he worked it out, he needs at least two. He can still be right by luck, but he can't make up where he read it.
 - **He reads your notes twice before he rings.** A small model can miss a line. This way a dark window is the notes' fault, and not his.
-- **What he blames is really there.** If the line he complains about isn't in your notes, it isn't shown.
+- **What he blames is really there.** If the line he complains about isn't in your notes, it isn't shown. A voicemail that quotes words your notes don't have is thrown away, and he has to think of another.
 
 ## A search that ends when a lock opens
 
@@ -145,7 +145,7 @@ You need a Fly.io account, a Box folder with your notes in it as `.txt` files, a
    sprite-env service register desk --port 8081 --protocol http -- sudo /opt/week/bin/start desk.mjs
    ```
 
-5. **Open your desk**, tell it about your house, and press *Practise a week now*. Both pages start out private. Your desk should stay that way. The public page only ever shows the made-up family, and with them moved in you can open it to everyone:
+5. **Open your desk.** It asks about your house, one thing at a time, and offers to make jobs of your answers. Once you've agreed to a few, press *Practise a week now*. Both pages start out private. Your desk should stay that way. The public page only ever shows the made-up family, and with them moved in you can open it to everyone:
 
    ```bash
    fly sprites config update -o ORG a-week-without-you --url-auth public

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { instructions, question, ringing, TOGETHER } from '../lib/keith.mjs';
-import { freshCall, liveTheWeek, proof, together } from '../lib/standin.mjs';
+import { bestCall, honest, liveTheWeek, plainCall, proof, together } from '../lib/standin.mjs';
 
 const week = {
   standin: { name: 'Keith', who: 'your brother-in-law' },
@@ -127,6 +127,13 @@ test('proof: where it is written, or two lines if he worked it out', () => {
   assert.deepEqual(proof(folder, job('number'), { a: '0.5' }, [tablet, { note: 'vet.txt', quote: 'invented' }, null]), [tablet]);
 });
 
+test('the same wrong answer twice is one try, and then he rings', async () => {
+  const wrong = { ...good, answer: { code: 'shed' } };
+  const { end, tried } = await live([wrong, { ...good, answer: { code: 'SHED' } }, rings]);
+  assert.equal(tried.length, 1);
+  assert.deepEqual([end.type, end.why, end.stuck.note], ['dark', 'called', good.from[0].note]);
+});
+
 test('three wrong answers and he is locked out, with a voicemail', async () => {
   const wrong = (code) => ({ ...good, answer: { code } }); // each is in the line he gives
   const { end, tried, prompts, events } = await live([wrong('shed'), wrong('code'), wrong('is'), rings]);
@@ -163,9 +170,33 @@ test('he remembers what he has already rung about', async () => {
 test('a joke he has made before is swapped for another he wrote, if he wrote one', () => {
   const earlier = [{ call: "It's Keith. 'You know', says the note. I don't." }, { call: undefined }];
   const again = "I'm at the gate. 'You have it', it says. I do not.";
-  assert.equal(freshCall({ call: again, drafts: [again, ' ', 'Nobody has it.'] }, earlier), 'Nobody has it.');
-  assert.equal(freshCall({ call: again, drafts: [again] }, earlier), again);
-  assert.equal(freshCall({ call: again }, []), again);
+  const has = [{ name: 'gate.txt', text: 'The gate: you have it.' }];
+  assert.equal(bestCall({ call: again, drafts: [again, ' ', 'Nobody has it.'] }, { earlier, notes: has }), 'Nobody has it.');
+  assert.equal(bestCall({ call: again, drafts: [again] }, { earlier, notes: has }), again);
+  assert.equal(bestCall({ call: again }, { notes: has }), again);
+});
+
+test('he never puts words in a note that aren\'t there', async () => {
+  const has = [{ name: 'a.txt', text: 'Motor: it\'s the usual   one.\nSpare key - ask Pam' }];
+  const line = { note: 'a.txt', quote: 'ask Pam' };
+  for (const [text, stuck] of [
+    ["The tap's dry. 'It's the usual one', says the note. They all look usual.", line],
+    ['I\'m at the vet\'s with the kids\' rabbit. “Ask Pam,” it says. Pam is out.', line],
+    ['The note says to ask Pam. I don\'t know a Pam.', line],
+    ['There\'s a goat. The notes don\'t mention a goat.', null],
+    ['They want a number. The note says nothing about a number.', null],
+  ]) assert.equal(honest(text, has, stuck), true, text);
+  for (const [text, stuck] of [
+    ["Locked out. 'The spare is hidden', says the note. I have looked.", line],
+    ['"Ask Pam", says one note. "Ask Bob", says the other.', line],
+    ['The note says ask the neighbour. There are forty.', null],
+    ['She\'s hungry. She likes it warm, says the note.', null],
+  ]) assert.equal(honest(text, has, stuck), false, text);
+
+  const madeUp = { call: "'Ask Bob', it says. Bob who?", drafts: ["'Ask Bob', it says. Not him again."] };
+  const { end, prompts } = await live([cannot, cannot, madeUp, madeUp]);
+  assert.deepEqual([end.call, prompts.length], [plainCall(week.standin), 4], 'asked twice, and then he keeps it plain');
+  assert.equal((await live([cannot, cannot, { ...madeUp, drafts: ["'You know', it says. I don't."] }])).end.call, "'You know', it says. I don't.");
 });
 
 test('with you still there: everything at once, a second go at what didn\'t open, and the same proof as Keith', async () => {
