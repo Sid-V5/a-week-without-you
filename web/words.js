@@ -19,16 +19,17 @@ export function moment(at) {
   return { weekday, clock: time.slice(0, 5), date: `${day} ${months[month - 1]}`, year, part: hour < 5 ? `${weekday}, ${part}` : `${weekday} ${part}` };
 }
 
-/** The words of the note that Keith repeats in his message, as they are written in the note. */
-function sharedWords(call, quote) {
+/** The words of the note that Keith repeats in his message, as they are written in the note. Not across a full stop or into his quotation marks: "No wifi. 'You know this one', it says." */
+export function sharedWords(call, quote) {
   const split = (text) => [...String(text).matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)].map((m) => ({ word: m[0].toLowerCase().replace('’', "'"), from: m.index, to: m.index + m[0].length }));
   const said = split(call);
   const written = split(quote);
+  const goesOn = (n) => said[n] && !/[.!?]|\s['‘"“]/.test(call.slice(said[n - 1].to, said[n].from));
   let best = { length: 0 };
   for (let i = 0; i < said.length; i++) {
     for (let j = 0; j < written.length; j++) {
       let length = 0;
-      while (said[i + length] && said[i + length].word === written[j + length]?.word) length++;
+      while (said[i + length]?.word === written[j + length]?.word && written[j + length] && (!length || goesOn(i + length))) length++;
       if (length > best.length) best = { length, i, j };
     }
   }
