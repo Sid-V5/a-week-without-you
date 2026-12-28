@@ -88,10 +88,12 @@ const gemini = await find('gemini', { gateway });
 if (gemini.state !== 'connected') throw new Error(`Nobody here can reach the model. ${gemini.why}`);
 const think = createThinker({ base: gemini.base, model, gap });
 
+// Whoever is watching gets the reason in one line.
+const inOneLine = (error) => { console.error(error.message); process.exit(1); };
 if (options.together) {
   const locks = await readJson(at.locks); // yours to read, until you're gone
   const tryIt = async (job, answer) => ({ opens: await open(week.jobs.find(({ id }) => id === job).asks, locks[job], answer) !== null });
-  emit({ ...await together({ week, notes, think, tryLock: tryIt }), said: said.length });
+  emit({ ...await together({ week, notes, think, tryLock: tryIt }).catch(inOneLine), said: said.length });
 } else {
-  await liveTheWeek({ week, notes, think, tryLock, emit });
+  await liveTheWeek({ week, notes, think, tryLock, emit }).catch(inOneLine);
 }

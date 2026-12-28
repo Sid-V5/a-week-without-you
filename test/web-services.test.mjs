@@ -93,6 +93,18 @@ test('think: gives up after its tries, and does not retry a refusal', async (t) 
   await assert.rejects(thinker('http://127.0.0.1:9', { tries: 2 })(ASK), { why: 'busy' });
 });
 
+test('think: when the day\'s free calls are gone it says so at once, and doesn\'t wait for midnight', async (t) => {
+  const spent = (details) => ({ status: 429, body: { error: { details } } });
+  for (const details of [
+    [{ retryDelay: '10091s' }],
+    [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }, { retryDelay: '20s' }],
+  ]) {
+    const gemini = await fake(t, () => spent(details));
+    await assert.rejects(thinker(gemini.url)(ASK), (e) => e.why === 'used up' && /midnight in California/.test(e.message));
+    assert.equal(gemini.requests.length, 1);
+  }
+});
+
 test('think: blocked, empty, cut off and broken replies are each named', async (t) => {
   const cases = [
     [{ body: { promptFeedback: { blockReason: 'SAFETY' } } }, 'blocked'],

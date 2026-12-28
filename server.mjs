@@ -205,7 +205,8 @@ export function createPublicServer({
     const late = new Promise((_, no) => { timer = setTimeout(no, noteTime, new Error('slow')); });
     try {
       sendJson(res, 200, await Promise.race([work, late]));
-    } catch {
+    } catch (error) {
+      if (error.why === 'used up') throw new HttpError(503, 'Keith has read all he can for one day. Try again tomorrow.');
       throw new HttpError(502, 'Keith did not answer. Try again in a minute.');
     } finally {
       clearTimeout(timer);

@@ -196,6 +196,12 @@ test('with you still there: everything at once, a second go at what didn\'t open
   assert.equal((await go(async () => { throw new Error('busy'); })).dark.length, 3);
 });
 
+test('when the model has no calls left today the week stops, and nobody pretends he rang', async () => {
+  const usedUp = Object.assign(new Error('none left'), { why: 'used up' });
+  for (const replies of [[usedUp], [cannot, usedUp], [cannot, cannot, usedUp]]) await assert.rejects(live(replies), usedUp);
+  await assert.rejects(together({ week, notes, think: async () => { throw usedUp; }, tryLock: async () => ({ opens: true }) }), usedUp);
+});
+
 test('if the lock itself is broken the week stops', async () => {
   const run = liveTheWeek({ week, notes, emit() {}, think: async () => good, tryLock: async () => { throw new Error('no lock'); } });
   await assert.rejects(run, /no lock/);

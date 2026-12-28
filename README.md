@@ -40,11 +40,12 @@ Before Keith starts, the copy looks for you, for the internet, for your Box and 
 
 The program that deletes you is [`bin/take-you-out`](bin/take-you-out), and it refuses to run at home. It checks two things: a marker the home keeps in memory, which a fork doesn't copy, and the copy's own name, which the home writes on its disk only for the moment it is saved.
 
-## How you know Keith didn't cheat
+## How you know Keith didn't cheat, or give up too soon
 
 - **Every job is a lock.** When you agree to a job, its answer is made into a key (scrypt) and a sentence is sealed with it (AES-256-GCM). *"Connected. The telly, the doorbell and Jonah all come back to life."* You only get to read that if he opened the lock. The agent keeps the lock and not the answer, so there's no answer sheet to find, in the copy or at home.
 - **He has three tries,** through the one program he may run as root: [`bin/try`](bin/try).
 - **He shows his working.** Every line he says he read is checked against your notes, word for word. If the answer is written down somewhere, one of his lines has to have it in. If he worked it out, he needs at least two. He can still be right by luck, but he can't make up where he read it.
+- **He reads your notes twice before he rings.** A small model can miss a line. This way a dark window is the notes' fault, and not his.
 - **What he blames is really there.** If the line he complains about isn't in your notes, it isn't shown.
 
 ## A search that ends when a lock opens

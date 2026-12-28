@@ -205,7 +205,7 @@ Serves `web/` and:
 | `GET /api/live/ID/calls/JOB.mp3` | a voicemail |
 | `POST /api/note {"task","note"}` | Keith has one go at a visitor's own note: `{can, answer, call, stuck}`. Nothing is saved |
 
-Limits: one live week at a time, 20 a day and 4 for each visitor, 120 notes a day and 25 for each visitor, a note at most 600 characters. The public page only ever shows the made-up house: if anything on the disk or in the Box folder differs from what is in `demo/`, no live week starts.
+Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day and 15 for each visitor, counted from midnight in California like Google's free calls. All of it together takes about 350 of the 500 calls a free key gets. When those are gone, whatever is waiting for the model stops at once and says so. A note can be 600 characters long. The public page only ever shows the made-up house: if anything on the disk or in the Box folder differs from what is in `demo/`, no live week starts.
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 

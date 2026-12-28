@@ -3,14 +3,15 @@
 // files, against the pretend Fly.io in this folder. Needs Docker, and root for port 80.
 //
 //   npm run rehearse                 two weeks, told as they happen. A script stands in for the model
-//   npm run rehearse -- --out DIR    record every week the page can play, into DIR, in place of telling them
+//   npm run rehearse -- --out DIR    record every week the page can play, into DIR, in place of telling them.
+//                                    A week that is in DIR already stays as it is, so start with an empty one
 //   npm run rehearse -- --stay       keep the home up afterwards, with its web pages, until Ctrl-C
 //
 // With GEMINI_API_KEY, DEEPGRAM_API_KEY or PINECONE_API_KEY set, that service is the real one. The real
 // Pinecone makes the index this agent uses, unless PINECONE_INDEX names another to use in its place. GEMINI_BASE
 // is for a Gemini at another address.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { HOME } from './connectors.mjs';
@@ -73,12 +74,21 @@ try {
   }
 
   if (options.out) {
+    // It goes on from the weeks that are there already, and brings home what it has even if it has to stop.
     const [from, to] = ['/home/you/recorded', resolve(options.out)];
-    await sprites.exec(HOME, ['/opt/week/bin/node', '/opt/week/bin/record.mjs', '--out', from], { user: 'you', timeout: 600_000, onLine: say });
-    for (const old of ['first', 'second']) rmSync(resolve(to, old), { recursive: true, force: true });
+    const docker = (...args) => execFileSync('docker', args, { stdio: ['ignore', 'pipe', 'inherit'] });
     mkdirSync(to, { recursive: true });
-    execFileSync('docker', ['cp', '-q', `${fly.container(HOME)}:${from}/.`, to]);
-    say(`They are in ${to}`);
+    docker('cp', '-q', `${to}/.`, `${fly.container(HOME)}:${from}`);
+    docker('exec', fly.container(HOME), 'chown', '-R', 'you:you', from);
+    try {
+      await sprites.exec(HOME, ['/opt/week/bin/node', '/opt/week/bin/record.mjs', '--out', from], {
+        user: 'you', timeout: 3_600_000, onLine: say, // free Gemini takes 15 calls a minute, so about 20 minutes
+      });
+    } finally {
+      docker('exec', fly.container(HOME), 'rm', '-rf', `${from}/.new`);
+      docker('cp', '-q', `${fly.container(HOME)}:${from}/.`, to);
+      say(`They are in ${to}`);
+    }
   } else {
     // You do what the agent suggests: some lines go in Box, and the secrets you tell Keith yourself.
     const found = await week();

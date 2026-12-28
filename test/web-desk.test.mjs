@@ -91,6 +91,13 @@ test('say: kept even when the model is missing, refuses or talks rubbish', async
   assert.equal((await readTold(paths.told)).length, 248);
 });
 
+test('say: when the day\'s free calls are gone it says so, and still keeps what you said', async (t) => {
+  const spent = { status: 429, body: { error: { details: [{ retryDelay: '10091s' }] } } };
+  const { desk: d, paths, gemini } = await desk(t, { replies: [spent] });
+  assert.match((await d.say('the gas man comes on friday')).reply, /^I've kept that\. .*midnight in California/);
+  assert.deepEqual([(await readTold(paths.told)).at(-1).said, gemini.requests.length], ['the gas man comes on friday', 1]);
+});
+
 test('say: a damaged line in what you told it doesn\'t stop the desk', async (t) => {
   const { desk: d, paths } = await desk(t, { replies: [noted()] });
   await appendFile(paths.told, '{"id":"t245","on":"2026-12-2\n"just words"\nnull\n');

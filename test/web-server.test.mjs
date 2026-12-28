@@ -368,8 +368,8 @@ test('live: only lines that a week has found can be written first', async (t) =>
   }
 });
 
-test('limits: they run out, survive a restart and start again at midnight UTC', async (t) => {
-  let time = Date.parse('2027-01-04T23:59:00Z');
+test('limits: they run out, survive a restart and start again at midnight in California, as Google\'s do', async (t) => {
+  let time = Date.parse('2027-01-05T07:59:00Z');
   const now = () => time;
   const { url, post, calls, limitsFile } = await site(t, { caps: { live: 2, note: 1 }, now });
   for (let i = 0; i < 2; i++) {
@@ -388,7 +388,7 @@ test('limits: they run out, survive a restart and start again at midnight UTC', 
   assert.equal(restarted.take('note'), true);
   assert.equal(restarted.take('note'), false);
 
-  time = Date.parse('2027-01-05T00:00:01Z');
+  time = Date.parse('2027-01-05T08:00:01Z');
   assert.equal(restarted.left('live'), 2);
   assert.equal((await (await fetch(`${url}/api/status`)).json()).notes.left, 1);
   assert.equal((await post('/api/live', {})).status, 200);
@@ -483,6 +483,15 @@ test('note: rubbish is asked once more, then reported without details, and nothi
   assert.equal((await post('/api/note', { task: 'bins', note: NOTE })).status, 200, 'second go works');
   assert.equal(asked, replies.length);
   assert.equal(logged.mock.callCount() + out.mock.callCount(), 0);
+});
+
+test('note: when the model is used up for the day, he says come back tomorrow, not in a minute', async (t) => {
+  let asked = 0;
+  const { post } = await site(t, { think: async () => { asked++; throw Object.assign(new Error('x'), { why: 'used up' }); } });
+  const reply = await post('/api/note', { task: 'bins', note: NOTE });
+  assert.equal(reply.status, 503);
+  assert.match((await reply.json()).error, /tomorrow/);
+  assert.equal(asked, 1);
 });
 
 test('note: length, shape, the daily limit and only a few at once', async (t) => {
