@@ -7,7 +7,8 @@
 //   npm run rehearse -- --stay       keep the home up afterwards, with its web pages, until Ctrl-C
 //
 // With GEMINI_API_KEY, DEEPGRAM_API_KEY or PINECONE_API_KEY set, that service is the real one. The real
-// Pinecone makes the index this agent uses, unless PINECONE_INDEX names another to use in its place.
+// Pinecone makes the index this agent uses, unless PINECONE_INDEX names another to use in its place. GEMINI_BASE
+// is for a Gemini at another address.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,7 +18,9 @@ import { startPretend } from './fly.mjs';
 import { demoFiles, moveIn } from './home.mjs';
 
 const { values: options } = parseArgs({ options: { out: { type: 'string' }, stay: { type: 'boolean' } } });
-const { GEMINI_API_KEY: gemini, DEEPGRAM_API_KEY: deepgram, PINECONE_API_KEY: pinecone, PINECONE_INDEX: pineconeIndex } = process.env;
+const {
+  GEMINI_API_KEY: gemini, GEMINI_BASE: geminiBase, DEEPGRAM_API_KEY: deepgram, PINECONE_API_KEY: pinecone, PINECONE_INDEX: pineconeIndex,
+} = process.env;
 const say = (text) => console.log(text);
 
 function describe(e) {
@@ -46,7 +49,7 @@ function describe(e) {
 }
 
 const began = Date.now();
-const fly = await startPretend({ files: await demoFiles(), keys: { gemini, deepgram, pinecone, pineconeIndex } });
+const fly = await startPretend({ files: await demoFiles(), keys: { gemini, geminiBase, deepgram, pinecone, pineconeIndex } });
 try {
   const sprites = await moveIn(fly, { scripted: !gemini, services: options.stay });
   say(`The home is ready after ${((Date.now() - began) / 1000).toFixed(1)}s\n`);

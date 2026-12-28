@@ -19,8 +19,8 @@ async function forward(base, { path, body }, key) {
 }
 
 /** Gemini: a scripted model, or the real one if there is a key. */
-const gemini = (key) => async (request) => (key
-  ? forward('https://generativelanguage.googleapis.com', request, { 'x-goog-api-key': key })
+const gemini = (key, base = 'https://generativelanguage.googleapis.com') => async (request) => (key
+  ? forward(base, request, { 'x-goog-api-key': key })
   : json(200, think(JSON.parse(request.body))));
 
 /** Deepgram: silence, as long as the words would take to say, or the real voice if there is a key. */
@@ -59,10 +59,10 @@ const box = (files) => async ({ method, path, headers, body }) => {
   return json(404, { code: 'not_found' });
 };
 
-/** keys has the real service's key for each connector that shouldn't be pretend: { gemini, deepgram, pinecone, pineconeIndex }. */
+/** keys has the real service's key for each connector that shouldn't be pretend: { gemini, geminiBase, deepgram, pinecone, pineconeIndex }. */
 export const makeConnectors = ({ files, indexes, sprites, keys = {} }) => [
   { id: 'conn_box', provider: 'box', name: 'Box', prefix: HOME, answer: box(files) },
-  { id: 'conn_gemini', provider: 'gemini', name: 'Google Gemini', labels: ['week'], answer: gemini(keys.gemini) },
+  { id: 'conn_gemini', provider: 'gemini', name: 'Google Gemini', labels: ['week'], answer: gemini(keys.gemini, keys.geminiBase) },
   { id: 'conn_deepgram', provider: 'deepgram', name: 'Deepgram', prefix: HOME, answer: deepgram(keys.deepgram) },
   {
     id: 'conn_pinecone', provider: 'pinecone', name: 'Pinecone', prefix: HOME,
