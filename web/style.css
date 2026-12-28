@@ -322,6 +322,7 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
   .print .sheet { width: var(--print); margin: 8px auto 0; padding: var(--edge) var(--edge) 0; transform: rotate(-.6deg); }
   .toss .sheet { transform: translate(110vw, 60px) rotate(24deg); }
   .strip { flex-direction: column; gap: 7px; padding: 6px 2px; }
+  .answering .strip { justify-content: flex-start; padding-top: 12px; } /* the question covers the rest */
   .caption { font-size: 22px; }
   .line, .lines[data-many="2"] .line, .lines[data-many="3"] .line, .lines[data-many="4"] .line { font-size: 18px; line-height: 1; padding: 6px 10px 4px; }
   .lines[data-many="3"] .line, .lines[data-many="4"] .line { font-size: 16px; padding: 6px 8px 4px; }
