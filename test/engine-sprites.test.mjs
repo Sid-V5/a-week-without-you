@@ -47,11 +47,12 @@ test('waits its turn when Fly.io is busy, and gives up on a real no', async (t) 
   const busy = await talk(t, [
     [409, { error: { code: 'fork_source_busy', message: 'busy' } }],
     [429, { error: 'slow down' }],
+    [429, { error: 'sprite_creation_rate_limited', message: 'Ten a minute is the limit', retry_after_seconds: 1 }],
     [200, [{ type: 'error', error: { code: 'storage_busy', message: 'busy' } }]],
     [200, [{ type: 'fork' }]],
   ]);
   await busy.sprites.fork('home', 'v1', 'copy');
-  assert.equal(busy.calls.length, 4);
+  assert.equal(busy.calls.length, 5);
 
   const no = await talk(t, [[402, { error: { code: 'free_plan_limit', message: 'Three Sprites is the limit' } }]], { token: KEY });
   await assert.rejects(no.sprites.fork('home', 'v1', 'copy'), (error) => /Three Sprites/.test(error.message) && !error.message.includes(KEY));

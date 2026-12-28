@@ -132,6 +132,7 @@ export async function startPretend({ files = new Map(), keys, trouble = {}, log 
 
   /** Runs a command and streams what it prints, one JSON object a line. */
   async function exec(sprite, { argv, command, user = 'sprite', env, dir, timeout_ms: limit = 30_000 }, res) {
+    if (argv?.some((part) => typeof part !== 'string')) throw new Refusal(400, 'invalid_request', 'argv takes strings');
     const timed = ['timeout', '--signal', 'KILL', String(limit / 1000), ...(argv ?? ['/bin/sh', '-lc', command])];
     await wake(sprite);
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });
@@ -213,7 +214,7 @@ export async function startPretend({ files = new Map(), keys, trouble = {}, log 
         await wake(sprite);
         await dockerWith(bytes, 'exec', '-i', '--user', 'root', container(name), 'sh', '-c', 'cat > "$1"', 'sh', url.searchParams.get('path'));
         return [200, {}];
-      case 'POST sprite/keep-awake': return [200, { expires_at: new Date(Date.now() + json().duration_ms).toISOString() }];
+      case 'POST sprite/keep-awake': return [200, { auto_idle: true, idle_timeout_ms: 30_000, keep_awake_until_ms: Date.now() + json().duration_ms, max_keep_awake_ms: 3_600_000 }];
       default: throw new Refusal(404, 'not_found', `The pretend Fly.io has no ${method} ${path}`);
     }
   }
@@ -283,6 +284,7 @@ export async function startPretend({ files = new Map(), keys, trouble = {}, log 
     files,
     indexes,
     sprites,
+    connectors,
     container,
     /** Leaves nothing behind: containers, checkpoints and networks all go. */
     async stop() {
