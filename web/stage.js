@@ -628,13 +628,13 @@ export class Stage {
     this.body.add('leaving');
     document.body.dataset.scene = 'outro';
     await this.wait(700);
-    const far = $('.sheet').getBoundingClientRect();
-    const scale = $('.street', this.picture).getBoundingClientRect().width / $('.street', this.picture).viewBox.baseVal.width;
+    const [street, you] = [$('.street', this.picture), $('.you-walk', this.picture)];
+    const scale = street.getBoundingClientRect().width / street.viewBox.baseVal.width;
     const steps = 18;
-    const distance = -(far.left / scale + 330);
+    const distance = (innerWidth - you.getBoundingClientRect().left) / scale + 20; // past your own windows, and away
     const frames = Array.from({ length: steps + 1 }, (_, i) => ({ transform: `translate(${(distance * i) / steps}px, ${i % 2 ? -9 : 0}px) rotate(${i % 2 ? -2 : 2}deg)` }));
     for (let i = 1; i < steps - 3; i++) setTimeout(() => this.sound('step'), (i * 4600) / steps);
-    await this.move($('.you-walk', this.picture), frames, { duration: 4600 });
+    await this.move(you, frames, { duration: 4600 });
     this.body.add('gone');
   }
 

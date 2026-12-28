@@ -1,6 +1,6 @@
 # A Week Without You: how it is built
 
-**In two sentences.** Could Keith, your brother-in-law, run your house from your notes? This agent copies its whole Sprite and does a week's jobs in the copy with you still there, then deletes you from it and has to do them all again as Keith, with the notes from your Box folder and nothing else; a window goes dark for every job only you knew how to do, and Pinecone helps it find where you once said.
+**In two sentences.** Could Keith, your brother-in-law, run your house from your notes? This agent copies its whole Sprite and does a week's jobs in the copy with you still there, then deletes you from it and leaves Keith to do them, with the notes from your Box folder and nothing else. A window goes dark for every job the notes don't cover, Pinecone helps the agent find where you once said, and the first dark window is the day you have to be back.
 
 This file is the contract between the parts.
 
@@ -64,7 +64,7 @@ Every path hangs off `WEEK_ROOT` (default `/`) so tests can use a folder.
 | `code` | upper case, letters and digits only |
 | `time` | `HH:MM`, 24 hours: "3:15 pm" → `15:15` |
 
-A job may also have `"inPerson": true`, for the ones the agent wouldn't leave lying about, such as the code to the safe: there it suggests telling Keith yourself.
+A job may also have `"inPerson": true`, for the ones the agent wouldn't leave lying about, such as the code to the safe: there it suggests telling Keith yourself. What you'd rather tell him is written down nowhere, not even in a copy: he can't know it until you have, so that window stays dark.
 
 **There is no answer sheet.** When you agree to a job on your desk, its answer goes into a lock and is not kept. Afterwards nobody can look up what is right, the agent included: it can only try.
 
@@ -109,21 +109,21 @@ The copy prints one JSON object per line. The home adds its own, stamps every ev
 | type | fields |
 |---|---|
 | `read` | `files` (how many notes came from Box, or `null` if it couldn't be read), `skipped?` |
-| `written` | `file`, `lines:[LINE...]`: what was saved in Box because you said so (public page only) |
+| `written` | `file`, `lines:[LINE...]`: what was saved in Box because you said so (public page only). `file` is `null` if Box didn't save it |
 | `saved` | `id` (the week's own id), `took` |
 | `copied` | `name`, `took` |
 | `offline` | `took` (network rules set, services and automations removed, all while the copy is still asleep) |
 | `woke` | `took` |
-| `together` | `lit:[{job, note}]`, `dark:[JOB...]`, `said`: how many things you'd told the agent. Only in a first week |
+| `together` | `lit:[{job, note}]`, `dark:[JOB...]`, `said`: how many things you'd told the agent. Only in a first week. `skipped:true` and nothing else if it didn't finish |
 | `gone` | `user:"you"`, `files`, `bytes`, `ran:"userdel -r you"` (sent only after `id you` fails) |
-| `check` | `what:"you"\|"internet"\|"box"\|"memory"`, `refused:true\|false`, `got` (the real error or reason, shortened). `memory` is Pinecone |
+| `check` | `what:"you"\|"internet"\|"box"\|"memory"`, `refused:true\|false\|null`, `got` (the real error or reason, shortened). `memory` is Pinecone. `null` is no answer, or a busy one, and that settles nothing |
 | `arrived` | `user:"keith"` |
 | `start` | `job` |
 | `try` | `job`, `from:[{note,quote}]`, `answer`, `opens`, `left` |
 | `lit` | `job`, `says`, `from:[{note,quote}]` |
 | `dark` | `job`, `why:"called"\|"locked out"\|"no answer"`, `call`, `stuck:{note,quote}?`, `audio:"calls/wifi.mp3"?`, `seconds?` |
-| `found` | `job`, `among` (how many lines were searched), `hits:[{on, said, words, meaning, tried:[...], opens}]`, and if a lock opened `on`, `said`, `line`, `inPerson?`. From the home |
-| `over` | `lit`, `dark` (the copy also sends `asked`, which goes in the recorded week) |
+| `found` | `job`, `among` (how many lines were searched), `pinecone:true\|false`, `failed?` (the search itself went wrong), `hits:[{on, said, words, meaning, tried:[...], opens}]`, and if a lock opened `on`, `said`, `line`, `inPerson?`. From the home |
+| `over` | `lit`, `dark`, `unanswered?`: how many of the dark ones the model never answered (the copy also sends `asked`, which goes in the recorded week) |
 | `bye` | `call`, `audio?`, `seconds?`: Keith's last message, only when nothing went dark |
 | `destroyed` | `name`, `took` |
 | `failed` | `step`, `error` (plain words, no secrets) |
@@ -132,22 +132,22 @@ They come in this order. Between `arrived` and `over`, each job has a `start`, a
 
 ## A recorded week: `week.json` in `weeks/ID/`
 
-`{ "id", "kind":"real"|"rehearsal", "started", "ended", "home", "copy", "model", "voice", "asked": number of model calls, "standin", "jobs", "wrote": [JOB...], "told": [JOB...], "events": [...], "questions": [...] }`
+`{ "id", "kind":"real"|"rehearsal", "started", "ended", "home", "copy", "model", "voice", "asked": number of model calls, "standin", "jobs", "wrote": [JOB...], "events": [...], "questions": [...] }`
 
-`model` is the one that answered, or both, if the spare had to help out (see `lib/think.mjs`). `wrote` lists the jobs whose `line` you let the agent write down before this week, and `told` the ones you said you'd tell Keith yourself. `questions` has one for each `found` whose lock opened: `{ "job", "on", "said", "line", "inPerson"? }`.
+`model` is the one that answered, or both, if the spare had to help out (see `lib/think.mjs`). `wrote` lists the jobs whose `line` you let the agent write down before this week. `questions` has one for each `found` whose lock opened: `{ "job", "on", "said", "line", "inPerson"? }`.
 
-`web/recorded/` is what the public page plays when nobody asks for a live week: `first/`, and `second/NAME/` for every way to answer the first one's questions, so no week on the page is made up. `NAME` is the jobs you saved in Box, in alphabetical order with `_` between them, or `none`. `bin/record.mjs --out DIR` makes them all, on the home, with the made-up house moved in. It can be stopped and started again.
+`web/recorded/` is what the public page plays when nobody asks for a live week: `first/`, and `second/NAME/` for every choice of lines to save after it, so no week on the page is made up. `NAME` is the jobs you saved in Box, in alphabetical order with `_` between them. If you save nothing there is no second week: Keith would only get stuck in the same places. `bin/record.mjs --out DIR` makes them all, on the home, with the made-up house moved in. It can be stopped and started again.
 
 ## Running a practice week: `lib/practice.mjs`
 
-`practise({ paths, sprites, voice, box, memory, before, wrote={}, told={}, together=true, emit, copyName, longest }) → recorded week`. `wrote` and `told` are `{ JOB: LINE }`. It gives a recorded week also when the week failed: look for a `failed` event. Only one can run at a time on a home (`lib/turn.mjs`). `tidyUp({ sprites, home })` destroys copies that a stopped week left behind. `bin/practise.mjs [JOB...] [--told JOB]...` runs one week from a command line, as `you`, with the lines an earlier week found for those jobs. `bin/start PROGRAM`, as root, is how a service starts `server.mjs` or `desk.mjs`: it makes the marker, tidies up and becomes `you`.
+`practise({ paths, sprites, voice, box, memory, before, wrote={}, together=true, emit, copyName, longest }) → recorded week`. `wrote` is `{ JOB: LINE }`. It gives a recorded week also when the week failed: look for a `failed` event. Only one can run at a time on a home (`lib/turn.mjs`). `tidyUp({ sprites, home })` destroys copies that a stopped week left behind. `bin/practise.mjs [JOB...]` runs one week from a command line, as `you`, with the lines an earlier week found for those jobs. `bin/start PROGRAM`, as root, is how a service starts `server.mjs` or `desk.mjs`: it makes the marker, tidies up and becomes `you`.
 
 1. Destroy anything an earlier week left behind. Send Pinecone whatever you've said since last time. Read the notes again from Box (`before`).
 2. Write the copy's name on the disk, save (checkpoint) the home, wipe the name again, and fork the save. While the copy is still asleep: set its network rules to refuse everything, then remove its services and its automations. (Fly.io doesn't let the `http` service be deleted, so it stays with nothing to run, and `bin/start` won't start anything on a disk that has a copy's name on it.)
 3. As `you`, in the copy: `node /opt/week/bin/live.mjs --together`.
 4. `exec` as root: `/opt/week/bin/take-you-out COPY_NAME`. It refuses if `/run/week-home` exists, if the name isn't the one on this disk, or if it is the home's. It stops anything of yours, gives `/house` to root, counts and deletes with `userdel -r you`, checks that `id you` fails and `/home/you` is gone, removes every part of the program Keith doesn't need (the rest has the recorded weeks and the made-up year in it), makes the user `keith`, and allows him one thing through sudo: `/opt/week/bin/try`.
-5. Add to the copy's notes what you decided. A line you wanted written down goes in `If I'm away.txt`, unless Box already has it. A line you'd rather say goes in `Told in person.txt`, which is only ever written in a copy.
-6. As `keith`: `node /opt/week/bin/live.mjs`, through `runuser`, because Fly.io's `exec` may only know users that are in the image. It looks for what you said, and knocks on the internet, on Box and on Pinecone, and the week stops if any of them answers. Its lines are passed on as they come.
+5. Add to the copy's `If I'm away.txt` any line you wanted written down that Box hasn't got yet.
+6. As `keith`: `node /opt/week/bin/live.mjs`, through `runuser`, because Fly.io's `exec` may only know users that are in the image. It looks for what you said, and knocks on the internet, on Box and on Pinecone (`lib/doors.mjs`), and the week stops if any of them lets it in. One that is slow or busy gets a second knock. Its lines are passed on as they come.
 7. For each `dark` with a call, and for `bye`, make the voicemail at home before passing the event on. One that takes longer than 15 seconds is left as text.
 8. For each `dark`, look back (below) while Keith carries on.
 9. **Always** destroy the copy, whatever happened, then delete the checkpoint.
@@ -162,7 +162,7 @@ The whole thing must finish inside four and a half minutes.
 2. A line counts for **the best place it got** in any of those six lists, and the sum of its places settles a draw. Adding the lists up, which is usual, buries a line that only one of them can see.
 3. Every line gives its `readings`. The lock is tried with the likeliest one from each of the best 15 lines, then with the next two of each, then with the rest, 120 tries at most. Answers of two or three plain words come last, because any line has a lot of those. The first that opens it is the answer, and its line is the one you once said.
 
-These are the agent's own locks, so it isn't held to Keith's three tries. `tools/measure-search.mjs` runs this and three ordinary searches over the voicemails in `tools/voicemails.json`.
+These are the agent's own locks, so it isn't held to Keith's three tries. `tools/measure-search.mjs` puts this up against five other ways of ranking the same lines, over the voicemails in `tools/voicemails.json`. Every way gets the same tries at the same locks.
 
 The index has the home's name, `a-week-without-you` unless you chose another, so two homes never share one. Its namespace is `said`: one string field with full text search and `llama-text-embed-v2` on it. The agent makes it the first time. It sends only the lines Pinecone hasn't got, and if you take something back it empties the namespace and starts again. If Pinecone can't be reached the search goes by words, on the home's own disk. If there is a custom connector with Pinecone in its name or its address, it is used before Fly.io's own, and leads straight to one index that has been made already.
 
@@ -200,8 +200,8 @@ Serves `web/` and:
 |---|---|
 | `GET /api/status` | `{ live: {left, running: ID\|null}, notes: {left} }` |
 | `GET /recorded/first/week.json`, `/recorded/second/NAME/week.json` and their `calls/*.mp3` | the recorded weeks (files under `web/recorded/`, so the page also works as plain files with no server) |
-| `POST /api/live {"wrote":[],"told":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote, told}`, or `429 {left:0}` |
-| `GET /api/live/ID` | server-sent events: everything so far, then live. The last one is `record`: `{kind, started, ended, model, asked, wrote, questions}`. `wrote` and `told` may only name jobs that a line was found for, in the recorded week or a live one. A second week leaves out the part with you there |
+| `POST /api/live {"wrote":[]}` | starts a practice of the made-up house: `{id}`, or `409 {running:ID, wrote}`, or `429 {left:0}` |
+| `GET /api/live/ID` | server-sent events: everything so far, then live. The last one is `record`: `{kind, started, ended, model, asked, wrote, questions}`. `wrote` may only name jobs that a line was found for, in the recorded week or a live one. A second week leaves out the part with you there |
 | `GET /api/live/ID/calls/JOB.mp3` | a voicemail |
 | `POST /api/note {"task","note"}` | Keith has one go at a visitor's own note: `{can, answer, call, stuck}`. Nothing is saved |
 
@@ -209,16 +209,16 @@ Limits: one live week at a time, 12 a day and 3 for each visitor, 60 notes a day
 
 ## Your private desk: `desk.mjs`, service `desk`, port 8081
 
-Fly.io keeps this address private to you. A new house is bare walls, and the agent asks what most stand-ins turn out to need, one question at a time, until it has enough. You tell it things, ask it things, agree the list of jobs, start a practice week, and answer its questions afterwards ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing: in later practices Keith hears that line in the copy, and the report says which windows are lit only because you'll tell him.
+Fly.io keeps this address private to you. A new house is bare walls, and the agent asks what most stand-ins turn out to need, one question at a time, until it has enough. You tell it things, ask it things, agree the list of jobs, start a practice week, play Keith's voicemails, and answer the question that comes with each ("You told me on 19 March: Dave, 0114 496 0143. Write it down?"). **Save it to my Box folder** writes the line to `If I'm away.txt`. **I'll tell him myself** writes nothing, anywhere: the window stays dark in later practices, with its curtains drawn, and it isn't asked about again. At the top it says how far Keith got and when you'd have to be back, which is when the first dark job falls due.
 
 "The neighbour has it" means nothing by itself, so an answer is kept, searched for and shown to the model together with the question that was asked.
 
 The model offers a job for what you've said, and code decides whether it can be one: the answer has to be in your words, not in the question, and findable in that line by the same search that will look for it if Keith gets stuck. An offer with a fault goes back to the model once, with the reason. No day gets more than two jobs unless your words name the day.
 
-After each practice it writes `How the practice went.txt` in the same Box folder: how many windows were lit, where Keith got stuck and why, and how many of the answers it was once told. It never repeats an answer there, and it never gives that file to Keith.
+After each practice it writes `How the practice went.txt` in the same Box folder: how many windows were lit, when you'd have to be back, where Keith got stuck and why, which jobs are yours to tell him, and which weren't really tested because he never got an answer from the model. It never repeats an answer there, and it never gives that file to Keith.
 
 A schedule runs `bin/due.mjs`, which asks the desk to start a week and ends at once, because Fly.io may refuse to save a Sprite while a command is still running in it.
 
 ## Rehearsing without accounts: `tools/pretend/`
 
-A pretend Fly.io on Docker, answering the same calls: a Sprite is a container, a fork is `docker commit` and a new container, network rules are a network with no way out, and `sprite.internal` is a small server with the same access rules. `npm run rehearse` runs the whole thing on real Linux users and files. Its weeks are marked `rehearsal`. A script stands in for the model and a word search for Pinecone, unless you give it the real thing: `PINECONE_API_KEY` (and `PINECONE_INDEX`), `DEEPGRAM_API_KEY`, `GEMINI_API_KEY`. With `--out DIR` it records all 17 weeks for the page.
+A pretend Fly.io on Docker, answering the same calls: a Sprite is a container, a fork is `docker commit` and a new container, network rules are a network with no way out, and `sprite.internal` is a small server with the same access rules. `npm run rehearse` runs the whole thing on real Linux users and files. Its weeks are marked `rehearsal`. A script stands in for the model and a word search for Pinecone, unless you give it the real thing: `PINECONE_API_KEY` (and `PINECONE_INDEX`), `DEEPGRAM_API_KEY`, `GEMINI_API_KEY`. With `--out DIR` it records all 16 weeks for the page.

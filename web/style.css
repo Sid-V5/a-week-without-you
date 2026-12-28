@@ -287,6 +287,16 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
   .choices .quiet { font-size: 14.5px; padding: .25em .1em; }
 }
 
+/* In a very low window the goodbye has to stay above the snow. */
+@media (max-height: 640px) and (min-width: 761px) {
+  .outro { top: 5vh; width: 35vw; }
+  .outro h2 { font-size: clamp(25px, 6.2vh, 40px); }
+  .outro .lead { font-size: clamp(15px, 3.1vh, 19px); }
+  .outro p { font-size: clamp(14px, 2.8vh, 17px); }
+  .outro .buttons { margin-top: .8em; gap: 10px; flex-wrap: nowrap; }
+  .outro .big { font-size: 16px; padding: 9px 18px 10px; }
+  .outro .quiet { font-size: 15px; }
+}
 /* On a phone lying down there is no room under the real house for words and your Box folder's label. */
 @media (max-height: 480px) and (min-width: 761px) { .real figcaption { display: none; } }
 
