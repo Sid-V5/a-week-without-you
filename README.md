@@ -77,6 +77,7 @@ The parts worth reading: [`bin/take-you-out`](bin/take-you-out), [`lib/practice.
 - It can only test a job whose answer can be written down: a word, a number, a code, a time. It can't tell you whether Keith can bleed a radiator.
 - Keith is an AI model reading notes. A real brother-in-law may be better at guessing, or worse at reading.
 - Your notes go to Google's Gemini when they're read, and so does what you say at your desk. What you tell the agent is kept in your Pinecone index as well as on its own disk. Keith's voicemails go to Deepgram to be spoken.
+- With a free Gemini key, [Google's terms](https://ai.google.dev/gemini-api/terms) let it use what you send to improve its products. For a real house, use a paid key or change the codes first. Keith gets stuck in the same places.
 - The family on the public page is made up. Your own house stays on your private desk, at an address Fly.io only opens for you.
 
 ## Run it here, with no accounts
