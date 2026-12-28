@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { instructions, question, TOGETHER } from '../lib/keith.mjs';
-import { liveTheWeek, proof, together } from '../lib/standin.mjs';
+import { instructions, question, ringing, TOGETHER } from '../lib/keith.mjs';
+import { freshCall, liveTheWeek, proof, together } from '../lib/standin.mjs';
 
 const week = {
   standin: { name: 'Keith', who: 'your brother-in-law' },
   jobs: [{ id: 'shed', title: 'Open the shed', task: 'What is the code?', asks: [{ key: 'code', label: 'Code', kind: 'code' }] }],
 };
 const notes = [{ name: 'shed.txt', text: 'The shed   code is\n77A.\nThe other one: you know.' }];
-const good = { can: true, answer: { code: '77A' }, from: [{ note: 'shed.txt', quote: 'the shed code is 77A' }], call: null, stuck: null };
-const rings = { can: false, answer: null, from: [], call: "It's Keith. Which shed?", stuck: { note: 'shed.txt', quote: 'you know' } };
+const good = { can: true, answer: { code: '77A' }, from: [{ note: 'shed.txt', quote: 'the shed code is 77A' }], stuck: null };
+const cannot = { can: false, answer: null, from: [], stuck: { note: 'shed.txt', quote: 'you know' } };
+const rings = { drafts: ["It's Keith. Which shed?", 'Which one?', "'You know', it says. I don't."], call: "It's Keith. Which shed?" };
 
 /** Lives the week with these replies in turn. An Error is thrown, not returned. */
 async function live(replies, { right = '77A', of = week } = {}) {
@@ -46,24 +47,27 @@ test('a right answer with a real line lights the window, and a clean week ends w
 });
 
 test('no help in the notes means a voicemail and the line that let him down', async () => {
-  const { events, tried } = await live([rings]);
+  const { events, tried, prompts } = await live([cannot, rings]);
   assert.deepEqual(events.slice(1), [
-    { type: 'dark', job: 'shed', why: 'called', call: rings.call, stuck: rings.stuck },
-    { type: 'over', lit: 0, dark: 1, asked: 1 },
+    { type: 'dark', job: 'shed', why: 'called', call: rings.call, stuck: cannot.stuck },
+    { type: 'over', lit: 0, dark: 1, asked: 2 },
   ]);
   assert.equal(tried.length, 0);
+  assert.match(prompts[1].prompt, /can't do: Open the shed\nWhat is the code\?\n[^]*in the note "shed\.txt": "you know"/);
+  assert.match(prompts[1].system, /voicemail/);
 });
 
 test('an invented line is never shown, and never earns a try', async () => {
   const invented = { note: 'shed.txt', quote: 'the code is 77A, honest' };
-  const ringing = await live([{ ...rings, stuck: invented }]);
-  assert.equal(ringing.end.stuck, undefined);
+  const lost = await live([{ ...cannot, stuck: invented }, rings]);
+  assert.equal(lost.end.stuck, undefined);
+  assert.match(lost.prompts[1].prompt, /The notes never mention it/);
 
   const guessing = await live([{ ...good, from: [invented] }, { ...good, from: [] }, rings]);
   assert.equal(guessing.tried.length, 0);
   assert.equal(guessing.end.type, 'dark');
   assert.match(guessing.prompts[1].prompt, /or aren't in the notes/);
-  assert.match(guessing.prompts[2].prompt, /"can" is now false/);
+  assert.match(guessing.prompts[2].system, /voicemail/);
 
   const mixed = await live([{ ...good, from: [invented, ...good.from] }, { call: 'Bye.' }]);
   assert.deepEqual(mixed.end.from, good.from);
@@ -117,27 +121,40 @@ test('three wrong answers and he is locked out, with a voicemail', async () => {
   const { end, tried, prompts, events } = await live([wrong('shed'), wrong('code'), wrong('is'), rings]);
   assert.deepEqual(tried, ['shed', 'code', 'is']);
   assert.deepEqual(events.filter(({ type }) => type === 'try').map(({ left }) => left), [2, 1, 0]);
-  assert.equal(end.why, 'locked out');
-  assert.equal(end.call, rings.call);
+  assert.deepEqual(end, { type: 'dark', job: 'shed', why: 'locked out', call: rings.call, stuck: good.from[0] }, 'what misled him is what let him down');
   assert.match(prompts[1].prompt, /2 tries left/);
   assert.match(prompts[2].prompt, /one try left/);
+  assert.match(prompts[3].prompt, /You tried "shed", then "code", then "is"/);
 });
 
 test('a model that fails or talks rubbish gets one more chance, then the window is dark with no call', async () => {
-  const saved = await live([new Error('busy'), rings]);
+  const saved = await live([new Error('busy'), cannot, null, rings]);
   assert.equal(saved.end.why, 'called');
-  for (const rubbish of [new Error('busy'), null, {}, { can: true, answer: {} }, { can: false, call: ' ' }, 'yes']) {
+  const silent = { type: 'dark', job: 'shed', why: 'no answer', call: null };
+  for (const rubbish of [new Error('busy'), null, {}, { can: true, answer: {} }, { can: true }, 'yes']) {
     const { end, prompts } = await live([rubbish, rubbish]);
-    assert.deepEqual(end, { type: 'dark', job: 'shed', why: 'no answer', call: null });
+    assert.deepEqual(end, silent);
     assert.equal(prompts.length, 2);
+  }
+  for (const rubbish of [new Error('busy'), null, { call: ' ' }, { drafts: ['Hello?'] }]) {
+    assert.deepEqual((await live([cannot, rubbish, rubbish])).end, silent, 'no voicemail is ever made up');
   }
 });
 
 test('he remembers what he has already rung about', async () => {
   const two = { ...week, jobs: [week.jobs[0], { ...week.jobs[0], id: 'gate', title: 'Open the gate' }] };
-  const { prompts } = await live([rings, rings], { of: two });
-  assert.match(prompts[0].prompt, /first job/);
-  assert.match(prompts[1].prompt, /Open the shed \(you rang: "It's Keith\. Which shed\?"\)/);
+  const { prompts, events } = await live([cannot, rings, cannot, rings], { of: two });
+  assert.match(prompts[1].prompt, /first job[^]*Start with "It's Keith\."/);
+  assert.match(prompts[3].prompt, /Open the shed \(you rang: "It's Keith\. Which shed\?"\)[^]*Don't give your name again/);
+  assert.deepEqual(events.filter(({ type }) => type === 'dark').map(({ call }) => call), [rings.call, 'Which one?'], 'nor does he end on the same joke');
+});
+
+test('a joke he has made before is swapped for another he wrote, if he wrote one', () => {
+  const earlier = [{ call: "It's Keith. 'You know', says the note. I don't." }, { call: undefined }];
+  const again = "I'm at the gate. 'You have it', it says. I do not.";
+  assert.equal(freshCall({ call: again, drafts: [again, ' ', 'Nobody has it.'] }, earlier), 'Nobody has it.');
+  assert.equal(freshCall({ call: again, drafts: [again] }, earlier), again);
+  assert.equal(freshCall({ call: again }, []), again);
 });
 
 test('with you still there: everything at once, a second go at what didn\'t open, and the same proof as Keith', async () => {
@@ -174,7 +191,7 @@ test('if the lock itself is broken the week stops', async () => {
 });
 
 test('what Keith is told gives away nothing about the made-up house', () => {
-  const said = instructions(week.standin) + TOGETHER;
+  const said = instructions(week.standin) + ringing(week.standin) + TOGETHER;
   assert.doesNotMatch(said, /wifi|boiler|dave|alarm|safe\b|tablet|insur|pelican|laptop|you know/i);
   assert.match(question({ notes, job: week.jobs[0] }), /=== shed\.txt ===[\s\S]+=== end of the notes ===/);
 });

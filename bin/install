@@ -48,7 +48,7 @@ if [[ $demo ]]; then
   cp -n /opt/week/demo/told.jsonl /home/you/
 fi
 [[ -e /house/home.json ]] || cat > /house/home.json <<JSON
-{ "name": "$name", "model": "gemini-flash-latest", "gateway": "http://sprite.internal/v1/gateway" }
+{ "name": "$name", "model": "gemini-flash-lite-latest", "gateway": "http://sprite.internal/v1/gateway" }
 JSON
 
 chown -R you:you /house /home/you

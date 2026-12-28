@@ -89,12 +89,15 @@ One question to the model for all ten jobs, with the notes and everything you've
 
 `liveTheWeek({ week, notes, think, tryLock, emit })`. `notes` is `[{name, text}]`. No file or network access inside this function, so tests can drive it.
 
-For each job in order: ask the model once with all the notes, the job, its form, and one line on how earlier jobs went. The model answers in JSON:
+For each job in order: ask the model with all the notes, the job and its form. The model answers in JSON:
 
-`{ "can": true|false, "answer": {KEY: VALUE}|null, "from": [{"note","quote"}], "call": "..."|null, "stuck": {"note","quote"}|null }`
+`{ "working": "...", "can": true|false, "answer": {KEY: VALUE}|null, "from": [{"note","quote"}], "stuck": {"note","quote"}|null }`
 
-- `can` true: keep the quotes in `from` that are really in that note (compare with spaces squashed and case ignored). If the answer is written in the notes, one of them must have it in. If it isn't, he worked it out, and needs at least two. Without that, no go at the lock; he is told so, and the second time he has to ring. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again.
-- `can` false, or no tries left, or still no good quote: **dark**, with Keith's voicemail `call` and the line that let him down, `stuck`. If `stuck` isn't really in the notes, drop it; never show an invented quote.
+`working` comes first so that a small model thinks before it answers. It is never shown or kept.
+
+- `can` true: keep the quotes in `from` that are really in that note (compare with spaces squashed and case ignored). If the answer is written in the notes, one of them must have it in. If it isn't, he worked it out, and needs at least two. Without that, no go at the lock; he is told so, and the second time he rings. Otherwise try the lock. Opens: **lit**. Wrong: tell the model it didn't open and how many tries are left, and ask again. After the third he rings, and the line that misled him is the one that let him down.
+- `can` false: he rings, and `stuck` is the line that let him down. If `stuck` isn't really in the notes, drop it; never show an invented quote.
+- Ringing is a question of its own, so that a good line never gets in the way of doing the job: the job, the words that let him down and what he has said so far this week. The answer is `{ "drafts": ["...", "...", "..."], "call": "..." }`. If `call` ends on a joke he has made before, one of the drafts that doesn't is used instead. The job is then **dark**, with that voicemail.
 - A model that fails or answers rubbish gets asked once more, then the job is dark with `"why":"no answer"` and no call. Never invent a call.
 
 The instructions to the model live in `lib/keith.mjs`, on their own, so they can be tuned.

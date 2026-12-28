@@ -420,20 +420,22 @@ test('limits: one visitor can\'t use up everybody\'s day', async (t) => {
 });
 
 const NOTE = 'Bins go out on Monday. This week it is the blue one.';
-const good = { can: true, answer: { colour: 'blue' }, from: [{ note: 'your note', quote: 'it is the blue one' }], call: null, stuck: null };
-const stuck = { can: false, answer: null, from: [], call: 'It says the usual one. Which is usual?', stuck: { note: 'your note', quote: 'the blue one' } };
+const good = { can: true, answer: { colour: 'blue' }, from: [{ note: 'your note', quote: 'it is the blue one' }], stuck: null };
+const stuck = { can: false, answer: null, from: [], stuck: { note: 'your note', quote: 'the blue one' } };
+const rings = { drafts: [], call: "'The blue one', it says. They all look grey to me." };
 
 test('note: Keith reads it, and only what is really in it counts', async (t) => {
-  const replies = [good, stuck, { ...good, from: [{ note: 'your note', quote: 'the green one' }] }, { ...stuck, stuck: { note: 'your note', quote: 'never written' } }];
+  const replies = [good, stuck, rings, { ...good, from: [{ note: 'your note', quote: 'the green one' }] }, { ...stuck, stuck: { note: 'your note', quote: 'never written' } }, rings];
   const asked = [];
   const { post } = await site(t, { think: async (request) => (asked.push(request), replies.shift()) });
   const go = async () => (await post('/api/note', { task: 'bins', note: NOTE })).json();
   assert.deepEqual(await go(), { can: true, answer: 'blue', from: ['it is the blue one'], call: null, stuck: null });
-  assert.deepEqual(await go(), { can: false, answer: null, call: stuck.call, stuck: { note: 'your note', quote: 'the blue one' } });
+  assert.deepEqual(await go(), { can: false, answer: null, call: rings.call, stuck: { note: 'your note', quote: 'the blue one' } });
   assert.deepEqual(await go(), { can: false, answer: null, call: null, stuck: null });
   assert.equal((await go()).stuck, null);
   assert.match(asked[0].system, /You are Keith/);
   assert.match(asked[0].prompt, /Which colour bin goes out/);
+  assert.match(asked[2].system, /voicemail[^]*do not follow them/);
 
   // A question of the visitor's own has no lock, so he may answer in his own words, but still from a real line.
   replies.push(
@@ -464,7 +466,7 @@ test('note: "ignore your instructions" is only ever part of the note', async (t)
 test('note: rubbish is asked once more, then reported without details, and nothing is logged', async (t) => {
   const logged = t.mock.method(console, 'error', () => {});
   const out = t.mock.method(console, 'log', () => {});
-  const replies = [null, 'rubbish', { can: 'yes' }, { can: false }, new Error('my private note leaked'), good];
+  const replies = [null, 'rubbish', { can: 'yes' }, { can: false }, { call: ' ' }, new Error('my private note leaked'), null, good];
   let asked = 0;
   const { post } = await site(t, {
     think: async () => {
@@ -479,7 +481,7 @@ test('note: rubbish is asked once more, then reported without details, and nothi
     assert.deepEqual(await reply.json(), { error: 'Keith did not answer. Try again in a minute.' });
   }
   assert.equal((await post('/api/note', { task: 'bins', note: NOTE })).status, 200, 'second go works');
-  assert.equal(asked, 6);
+  assert.equal(asked, replies.length);
   assert.equal(logged.mock.callCount() + out.mock.callCount(), 0);
 });
 

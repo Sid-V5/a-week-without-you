@@ -60,7 +60,7 @@ const JOBS = [
     when: /alarm/i,
     find(notes) {
       const clue = look(notes, /the code is the year we moved in/i, /alarm/i);
-      const keys = clue && look(notes, /keys: .*?(\d{4})/i);
+      const keys = clue && look(notes, /moving day: .*?(\d{4})/i);
       return keys && { ...keys, before: [clue] };
     },
     stuck: /the code is/i, call: () => 'The alarm would like a year. So would I.',
@@ -109,16 +109,26 @@ function everyJob(prompt) {
   return { jobs };
 }
 
+/** The voicemail, asked for on its own: the job he can't do, and the words that let him down. */
+function voicemail(prompt) {
+  const [, job] = prompt.split("\nThe job you can't do: ");
+  const quote = job.match(/^The words that let you down, in the note "[^"]*": "(.*)"$/m)?.[1];
+  const rule = quote && JOBS.find(({ when }) => when.test(job));
+  const call = rule ? rule.call(quote) : "The notes don't mention this. What do I do?";
+  return { drafts: [call], call };
+}
+
 function answerTo(prompt) {
   if (/^The week is over/.test(prompt)) return { call: "It's Keith. All done, and I never had to ring you once. I rather like it here." };
+  if (prompt.includes("\nThe job you can't do: ")) return voicemail(prompt);
   const { notes, job, key } = readPrompt(prompt);
   const rule = JOBS.find(({ when }) => when.test(job));
-  const found = /"can" is now false/.test(job) ? null : rule?.find(notes, job);
-  if (found) return { from: [...(found.before ?? []), found].map(line), stuck: null, can: true, answer: { [key]: found.found[1] }, call: null };
+  const found = rule?.find(notes, job);
+  if (found) return { working: 'It is in the notes.', from: [...(found.before ?? []), found].map(line), stuck: null, can: true, answer: { [key]: found.found[1] } };
 
   const stuck = rule && look(notes, rule.stuck);
   if (stuck) [stuck.quote] = stuck.found;
-  return { from: [], stuck: stuck && line(stuck), can: false, answer: null, call: stuck ? rule.call(stuck.quote) : "The notes don't mention this. What do I do?" };
+  return { working: 'It is not in the notes.', from: [], stuck: stuck && line(stuck), can: false, answer: null };
 }
 
 const wordsOf = (text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g));
