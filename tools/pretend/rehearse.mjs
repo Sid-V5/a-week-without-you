@@ -28,19 +28,19 @@ function describe(e) {
   const took = e.took === undefined ? '' : ` (${(e.took / 1000).toFixed(1)}s)`;
   const words = {
     read: () => `Read ${e.files} notes in Box`,
-    written: () => `Saved ${e.file} in Box: ${e.lines.join(' / ')}`,
+    written: () => `${e.file ? `Saved ${e.file} in Box` : 'Box did not save these, so only the copy has them'}: ${e.lines.join(' / ')}`,
     saved: () => 'Saved the home',
     copied: () => `Copied it to ${e.name}`,
     offline: () => 'Cut the copy off while it slept',
     woke: () => 'Woke the copy',
-    together: () => `With you still there: ${e.lit.length} lit, ${e.dark.length} dark, out of the notes and ${e.said} things you've said`,
+    together: () => (e.skipped ? 'With you still there: that part did not work' : `With you still there: ${e.lit.length} lit, ${e.dark.length} dark, out of the notes and ${e.said} things you've said`),
     gone: () => `Ran ${e.ran}: ${e.files} files, ${e.bytes} bytes`,
-    check: () => `${e.what}: ${e.refused ? 'refused' : 'NOT REFUSED'}, ${e.got}`,
+    check: () => `${e.what}: ${e.refused ? 'refused' : e.refused === null ? 'no answer' : 'NOT REFUSED'}, ${e.got}`,
     arrived: () => `${e.user} arrived`,
     try: () => `  ${e.job}: "${e.from.map(({ quote }) => quote).join('" + "')}", so ${Object.values(e.answer).join(', ')}, ${e.opens ? 'which opened it' : `wrong, ${e.left} left`}`,
     lit: () => `  ${e.job}: LIT   ${e.says}`,
     dark: () => `  ${e.job}: DARK  ${e.call ?? e.why}`,
-    found: () => [`  ${e.job}: looked through ${e.among} things`, ...e.hits.map((hit) => `      words ${hit.words ?? '-'}, meaning ${hit.meaning ?? '-'}: ${hit.on} "${hit.said}", ${hit.opens ? `opened with ${hit.opens}` : `${hit.tried.length} refused`}`), `      ${e.line ?? 'nothing opened it'}${e.inPerson ? ' (in person)' : ''}`].join('\n'),
+    found: () => [`  ${e.job}: ${e.failed ? 'COULD NOT LOOK' : `looked through ${e.among} things, ${e.pinecone ? 'with Pinecone' : 'by words alone'}`}`, ...e.hits.map((hit) => `      words ${hit.words ?? '-'}, meaning ${hit.meaning ?? '-'}: ${hit.on} "${hit.said}", ${hit.opens ? `opened with ${hit.opens}` : `${hit.tried.length} refused`}`), `      ${e.line ?? 'nothing opened it'}${e.inPerson ? ' (better told than written down)' : ''}`].join('\n'),
     over: () => `${e.lit} lit, ${e.dark} dark`,
     bye: () => `Goodbye: ${e.call}`,
     destroyed: () => `Destroyed ${e.name}`,
@@ -90,9 +90,10 @@ try {
       say(`They are in ${to}`);
     }
   } else {
-    // You do what the agent suggests: some lines go in Box, and the secrets you tell Keith yourself.
+    // You do what the agent suggests: some lines go in Box. The secrets are for telling Keith yourself, so in
+    // the second week he still doesn't know them.
     const found = await week();
-    await week(...found.flatMap(({ job, inPerson }) => (inPerson ? ['--told', job] : [job])));
+    await week(...found.filter(({ inPerson }) => !inPerson).map(({ job }) => job));
   }
   if (options.stay) {
     const ip = execFileSync('docker', ['inspect', fly.container(HOME), '--format', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'], { encoding: 'utf8' }).trim();

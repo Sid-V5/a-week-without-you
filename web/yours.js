@@ -7,7 +7,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
 
 const jobs = [
-  { icon: 'router', short: 'wifi', task: 'Get back on the wifi. What is the password?', note: "it's on the bottom of the router", right: 'The real password' },
+  { icon: 'router', short: 'wifi', exact: true, task: 'Get back on the wifi. What is the password?', note: "it's on the bottom of the router", right: 'The real password' },
   { icon: 'key', short: 'front door', task: 'You are locked out. Where is the spare key?', note: 'spare key is in the usual place', right: 'Where it really is' },
   { icon: 'pipe', short: 'water', task: 'A pipe is leaking. Where do you turn the water off?', note: 'stopcock, you know, by the thing', right: 'Where it really is' },
   { icon: 'phone', short: 'plumber', task: 'Ring the plumber this house always uses. What number do you dial?', note: 'ring Steve, not the other one', right: 'The real number' },
@@ -16,10 +16,12 @@ const jobs = [
 ];
 
 const plain = (text) => text.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const same = (given, right) => {
+/** Is the right answer in what he said? A password has to be exactly right, capitals and all. */
+export function same(given, right, exact) {
+  if (exact) return Boolean(right.trim()) && ` ${given.trim()} `.includes(` ${right.trim()} `);
   const [a, b] = [plain(given), plain(right)];
   return Boolean(b) && (` ${a} `.includes(` ${b} `) || a.replaceAll(' ', '') === b.replaceAll(' ', ''));
-};
+}
 
 export function yourHouse(form) {
   const place = $('.your-window');
@@ -52,7 +54,7 @@ export function yourHouse(form) {
       const reply = await answer.json();
       if (answer.status === 429) throw new Error('Keith has read enough notes for today. He is back tomorrow.');
       if (!answer.ok) throw new Error(reply.error);
-      if (reply.can && same(reply.answer, right)) lit(reply);
+      if (reply.can && same(reply.answer, right, chosen().exact)) lit(reply);
       else dark(reply, right);
     } catch (error) {
       window().setAttribute('class', 'window');

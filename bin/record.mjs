@@ -1,5 +1,5 @@
-// Records the weeks that the public page plays back: the first, and one for every way a visitor can answer
-// what it asks them, so that no week on the page is made up. As you, at home, with the made-up house in it:
+// Records the weeks that the public page plays back: the first, and one for every set of lines a visitor can
+// save in Box, so that no week on the page is made up. As you, at home, with the made-up house in it:
 //
 //   record.mjs --out DIR
 //
@@ -27,19 +27,23 @@ function trouble({ events }, first) {
   const failed = events.find(({ type }) => type === 'failed');
   if (failed) return `it stopped at "${failed.step}": ${failed.error}`;
   if (events.some(({ type, why }) => type === 'dark' && why === 'no answer')) return 'the model did not answer';
+  if (events.some(({ type, file }) => type === 'written' && !file)) return 'Box did not save the new lines';
+  if (events.some(({ type, refused }) => type === 'check' && refused === null)) return 'one of the checks had no answer';
+  if (events.some(({ type, failed: lost }) => type === 'found' && lost)) return 'a search did not work';
+  if (memory && events.some(({ type, pinecone }) => type === 'found' && !pinecone)) return 'Pinecone did not answer';
   if (speak && events.some(({ call, audio }) => call && !audio)) return 'a voicemail has no voice';
-  if (first && !events.some(({ type }) => type === 'together')) return 'the part with you there is missing';
+  if (first && !events.some(({ type, skipped }) => type === 'together' && !skipped)) return 'the part with you there is missing';
   return null;
 }
 
-async function record(name, { wrote = {}, told = {}, first = false }) {
+async function record(name, { wrote = {}, first = false }) {
   const to = join(out, name);
   const done = await readJson(join(to, 'week.json'), null);
   if (done) return done;
   const weeks = join(out, '.new');
   for (let go = 1; ; go++) {
     const week = await practise({
-      paths: { ...paths, weeks }, sprites, voice: speak ?? undefined, box, memory, wrote, told, together: first,
+      paths: { ...paths, weeks }, sprites, voice: speak ?? undefined, box, memory, wrote, together: first,
       before: (tell) => bringMadeUpHouse(kit, demo, wrote, tell),
     });
     const wrong = trouble(week, first);
@@ -58,9 +62,8 @@ async function record(name, { wrote = {}, told = {}, first = false }) {
 
 const { questions } = await record('first', { first: true });
 if (questions.length > 5) throw new Error(`${questions.length} questions make too many ways to answer.`);
-for (let way = 0; way < 2 ** questions.length; way++) {
-  const [wrote, told] = [1, 0].map((yes) => questions.filter((_, i) => ((way >> i) & 1) === yes));
-  const lines = (list) => Object.fromEntries(list.map(({ job, line }) => [job, line]));
-  const name = wrote.map(({ job }) => job).sort().join('_') || 'none'; // what the page asks for
-  await record(join('second', name), { wrote: lines(wrote), told: lines(told) });
+for (let way = 1; way < 2 ** questions.length; way++) { // with nothing saved it would be the first week again
+  const saved = questions.filter((_, i) => (way >> i) & 1);
+  const name = saved.map(({ job }) => job).sort().join('_'); // what the page asks for
+  await record(join('second', name), { wrote: Object.fromEntries(saved.map(({ job, line }) => [job, line])) });
 }

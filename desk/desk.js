@@ -59,12 +59,42 @@ function choices(path, [[likely, value], [other, otherValue]], body) {
   return pair;
 }
 
-function questionSlip({ week, job, title, onWords, said, line, inPerson }) {
-  const slip = make('article', 'question');
+let playing = null;
+
+/** A button that plays one of his voicemails, and stops it. Only one of them at a time. */
+function playButton(file) {
+  const button = make('button', 'play', 'Play');
+  button.type = 'button';
+  const stop = () => {
+    playing?.sound.pause();
+    if (playing) playing.button.textContent = 'Play';
+    playing = null;
+  };
+  button.onclick = async () => {
+    const mine = playing?.button === button;
+    stop();
+    if (mine) return;
+    const sound = new Audio(file);
+    playing = { sound, button };
+    button.textContent = 'Stop';
+    sound.onended = stop;
+    await sound.play().catch(() => { if (playing?.sound === sound) stop(); });
+  };
+  return button;
+}
+
+/** A voicemail, and what you once said that would have helped him. */
+function callSlip({ week, job, title, call, audio, about }, question) {
+  const slip = make('article', 'missed');
+  const message = make('blockquote', '', call);
+  if (audio) message.append(playButton(`api/calls/${week}/${job}.mp3`));
+  slip.append(make('h3', '', title), message);
+  if (about) slip.append(make('p', 'about', about));
+  if (!question) return slip;
+  const { onWords, said, line, inPerson } = question;
   const save = [inPerson ? 'Save it to my Box folder anyway' : 'Save it to my Box folder', true];
   const tell = ["I'll tell him myself", false];
   slip.append(
-    make('h3', '', title),
     make('p', 'question-said', `You told me on ${onWords}: “${said}”${inPerson ? " I wouldn't leave that one lying about." : ''}`),
     make('p', 'slip', line),
     choices('api/question', inPerson ? [tell, save] : [save, tell], (write) => ({ week, job, write })),
@@ -99,7 +129,7 @@ function drawHouse(jobs, windows) {
   }
   for (const window of place.querySelectorAll('.window')) {
     const { state, note } = windows?.[window.dataset.job] ?? { state: windows ? 'waiting' : 'home' };
-    window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'told', waiting: 'dark', dark: 'dark', busy: 'dark busy' }[state]}`);
+    window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'dark told', waiting: 'dark', dark: 'dark', busy: 'dark busy' }[state]}`);
     window.querySelector('.tag').innerHTML = note ? tag(note) : ''; // art.js escapes it
   }
 }
@@ -141,8 +171,7 @@ function showPractice(practice, jobs) {
 function lastWords(last) {
   if (!last) return 'We haven\'t had a practice week yet.';
   const day = new Date(last.started).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const states = Object.values(last.windows).map(({ state }) => state);
-  return `Last practice: ${day}. Keith managed ${states.filter((state) => state !== 'dark').length} of ${states.length}.`;
+  return `Last practice: ${day}. ${last.verdict}`;
 }
 
 async function refresh() {
@@ -155,7 +184,8 @@ async function refresh() {
   byId('unplugged').textContent = off.length ? `Not connected: ${off.join(', ')}.` : '';
   byId('last').textContent = lastWords(state.last);
   drawHouse(state.jobs, state.practice.running ? state.practice.windows : state.last?.windows);
-  for (const [name, list, draw] of [['question', state.questions, questionSlip], ['offer', state.offers, offerSlip]]) {
+  const drawCall = (missed) => callSlip(missed, state.questions.find(({ job }) => job === missed.job));
+  for (const [name, list, draw] of [['call', state.calls, drawCall], ['offer', state.offers, offerSlip]]) {
     byId(`${name}s`).hidden = !list.length;
     byId(`${name}-list`).replaceChildren(...list.map(draw));
   }

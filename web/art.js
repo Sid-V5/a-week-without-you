@@ -236,7 +236,7 @@ export function street(jobs, columns, least = 1) {
     <path d="M-3000 ${ground + 30}H-600Q-260 ${ground + 26} 0 ${ground + 6}Q${width * 0.18} ${ground - 16} ${width * 0.36} ${ground + 6}T${width * 0.8} ${ground + 4}T${width + 260} ${ground + 12}T${width + 3000} ${ground + 30}V${height + 2200}H-3000z" fill="${ink.snow}"/>
     <g transform="translate(${person[0]} ${person[1]}) scale(${person[2]})">
       <g class="hole"><path d="${cutLine}" fill="#1a2350"/><path d="${cutLine}" fill="none" stroke="#fff" stroke-width="4.5" stroke-dasharray="11 8" mask="url(#cut)"/></g>
-      <g class="you-walk"><g class="you"><ellipse rx="70" ry="9" fill="#9fb6d6" opacity=".55"/>${you}<text class="hand" y="36" text-anchor="middle" font-size="30" fill="${ink.ink}">you</text></g><g class="your-case" transform="translate(-92 0)">${suitcase}</g></g>
+      <g class="you-walk"><g class="you"><ellipse rx="70" ry="9" fill="#9fb6d6" opacity=".55"/>${you}<text class="hand" y="32" text-anchor="middle" font-size="28" fill="${ink.ink}">you</text></g><g class="your-case" transform="translate(-92 0)">${suitcase}</g></g>
       <g class="scissors">${scissors}</g>
     </g>
     <g clip-path="url(#outside)"><g transform="translate(${goesIn} ${person[1] + 2})"><g class="keith-arrives" data-far="${goesIn + 110}"><g transform="scale(${person[2] * 0.96})">${keith}</g></g></g></g>` };

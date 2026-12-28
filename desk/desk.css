@@ -22,6 +22,8 @@
 .slips article { background: #fff; padding: 20px 22px 18px; box-shadow: 0 6px 16px #27325f26; }
 .slips article:nth-child(odd) { rotate: -.5deg; }
 .slips h3 { margin-top: 0; }
+.slips blockquote { margin: 0 0 12px; background: #232c5a; color: #fff; border-radius: 16px 16px 16px 5px; padding: 11px 15px; font-size: 17px; line-height: 1.35; }
+.slips .play { display: block; margin-top: 7px; color: var(--lamp); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 .slips .slip { background: var(--note); font-size: 23px; margin: 12px 0 16px; animation: none; }
 .slips .choices { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; }
 .slips .choices .quiet { color: var(--ink); }

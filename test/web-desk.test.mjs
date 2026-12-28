@@ -7,11 +7,11 @@ import { test } from 'node:test';
 import { createDeskServer } from '../desk.mjs';
 import { question } from '../lib/keith.mjs';
 import { createBox } from '../lib/box.mjs';
-import { checkOffer, daysOf, stillToAsk, createDesk, reportOf, windowsOf } from '../lib/desk.mjs';
+import { checkOffer, daysOf, stillToAsk, createDesk, inWords, reportOf, verdict, windowsOf } from '../lib/desk.mjs';
 import { readJson, readNotes, readTold } from '../lib/house.mjs';
 import { holds, lock, open } from '../lib/locks.mjs';
 import { lookBack } from '../lib/lookback.mjs';
-import { AWAY, REPORT, TOLD } from '../lib/notes.mjs';
+import { AWAY, REPORT } from '../lib/notes.mjs';
 import { createThinker } from '../lib/think.mjs';
 import { fileList } from '../server.mjs';
 import { DEMO, fake, fakeBox, house, listen, says } from './web-fakes.mjs';
@@ -280,23 +280,26 @@ const FOUND = {
 };
 
 /** A practise that leaves a week on disk with these windows dark, as the real one does. */
-const fakePractise = (dark, heard = []) => async ({ paths, before, emit, wrote, told: spoken }) => {
-  assert.equal(wrote, undefined);
-  heard.push(spoken);
+const fakePractise = (dark, asked = []) => async (options) => {
+  const { paths, before, emit } = options;
+  asked.push(options);
   await before(emit);
   emit({ type: 'saved', id: 'v1', took: 1 });
   emit({ type: 'start', job: 'wifi' });
   emit({ type: 'try', job: 'wifi', answer: { password: 'guess-77' }, opens: false, left: 2 });
-  const events = dark.map((job) => ({ type: 'dark', job, why: 'called', call: 'Hello?' }));
+  const { jobs } = await readJson(paths.week);
+  const events = jobs.map(({ id: job }) => (dark.includes(job) ? { type: 'dark', job, why: 'called', call: `It's about the ${job}.`, audio: `calls/${job}.mp3` }
+    : { type: 'lit', job, says: 'Done.', from: [{ note: 'bins.txt', quote: 'x' }] }));
   events.forEach(emit);
   emit({ type: 'destroyed', name: 'without-you-x', took: 1 });
   for (const job of dark) emit({ type: 'found', job, among: 244, hits: [], ...FOUND[job] });
   const week = {
-    id: 'w1', started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs: (await readJson(paths.week)).jobs, events,
+    id: 'w1', started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs, events,
     questions: dark.filter((job) => FOUND[job]).map((job) => ({ job, ...FOUND[job] })),
   };
-  await mkdir(join(paths.weeks, 'w1'), { recursive: true });
+  await mkdir(join(paths.weeks, 'w1', 'calls'), { recursive: true });
   await writeFile(join(paths.weeks, 'w1', 'week.json'), JSON.stringify(week));
+  for (const job of dark) await writeFile(join(paths.weeks, 'w1', 'calls', `${job}.mp3`), `sound of ${job}`);
   return week;
 };
 
@@ -371,16 +374,48 @@ test('questions: what you said and when, then write it down or keep it', async (
   assert.deepEqual(await readJson(join(paths.weeks, 'w1', 'replies.json')), { engineer: 'written', wifi: 'kept', school: 'written' });
 });
 
-test('questions: what you will tell Keith yourself is never asked again, and he hears it in the next practice', async (t) => {
-  const heard = [];
-  const { desk: d } = await desk(t, { practise: fakePractise(['school', 'safe'], heard) });
+test('questions: what you will tell Keith yourself is never asked again, never leaves this Sprite, and stays dark', async (t) => {
+  const asked = [];
+  const box = await fakeBox(t, { 'bins.txt': 'Bins go out.\n' });
+  const { desk: d } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['school', 'safe'], asked) });
   await d.startPractice();
   await finished(d);
-  assert.match((await d.answerQuestion('w1', 'safe', false)).message, /leave that one to you/);
+  assert.match((await d.state()).last.verdict, /^Keith managed 8 of 10\. Be back by Thursday at 15:15\.$/);
+  assert.match((await d.answerQuestion('w1', 'safe', false)).message, /leave that one to you.*He can't know it until you've told him/);
+  await d.startPractice();
+  assert.deepEqual((await finished(d)).windows.safe, { state: 'told' });
+  const { questions, last } = await d.state();
+  assert.deepEqual(questions.map(({ job }) => job), ['school']);
+  assert.deepEqual([last.windows.safe, last.windows.school], [{ state: 'told' }, { state: 'dark' }]);
+  assert.doesNotMatch(JSON.stringify(asked.map(({ emit, before, ...rest }) => rest)), /4471/, 'the practice isn\'t given it either');
+
+  await d.answerQuestion('w1', 'school', false);
   await d.startPractice();
   await finished(d);
-  assert.deepEqual(heard, [{}, { safe: 'Safe code: 4471' }]);
-  assert.deepEqual((await d.state()).questions.map(({ job }) => job), ['school']);
+  assert.match((await d.state()).last.verdict, /Be back by Thursday at 15:15, or tell him two things before you go\.$/);
+  assert.match(box.text(REPORT), /\n\nYours to tell him:\n- Collect Mia from school\.\n- Open the safe\.\n$/);
+  for (const { text } of box.uploads.map(({ attributes }) => ({ text: box.text(attributes.name) }))) assert.doesNotMatch(text, /4471|PELICAN/i);
+});
+
+test('voicemails: each one can be played, with what you once said about it, and no other file can be had', async (t) => {
+  const { desk: d } = await desk(t, { practise: fakePractise(['wifi', 'bins', 'safe']), box: createBox({ base: (await fakeBox(t, { 'bins.txt': 'x' })).url }) });
+  const files = await fileList(join(DEMO, '..', 'desk'));
+  const url = await listen(t, createDeskServer({ files, desk: d }));
+  assert.deepEqual((await d.state()).calls, []);
+  await d.startPractice();
+  await finished(d);
+  const about = async () => Object.fromEntries((await d.state()).calls.map((call) => [call.job, call.about]));
+  assert.deepEqual(await about(), { wifi: null, bins: 'I can\'t find that in anything you\'ve told me. Tell me, and I\'ll remember it.', safe: null });
+  await d.answerQuestion('w1', 'wifi', true);
+  await d.answerQuestion('w1', 'safe', false);
+  assert.deepEqual([(await about()).wifi, (await about()).safe], ['Saved in If I\'m away.txt.', 'You\'ll tell him this one yourself.']);
+  assert.deepEqual((await d.state()).calls[0], { week: 'w1', job: 'wifi', title: 'Get back on the wifi', call: 'It\'s about the wifi.', audio: true, about: 'Saved in If I\'m away.txt.' });
+
+  const sound = await fetch(`${url}/api/calls/w1/wifi.mp3`);
+  assert.deepEqual([sound.headers.get('content-type'), await sound.text()], ['audio/mpeg', 'sound of wifi']);
+  for (const path of ['w1/boiler', 'w0/wifi', '../wifi', '..%2f..%2fw1/wifi', 'w1/..%2fweek']) {
+    assert.equal((await fetch(`${url}/api/calls/${path}.mp3`)).status, 404, path);
+  }
 });
 
 test('questions: somebody else saving the same file at the same moment loses nothing', async (t) => {
@@ -442,16 +477,17 @@ test('notes: one that is far too long is left out and named, and the rest are st
   assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
 });
 
-test('notes: an empty folder, or one it can\'t reach, leaves the notes it read last', async (t) => {
+test('notes: gone from Box is gone here too, but a folder it can\'t reach leaves the notes it read last', async (t) => {
   const empty = await fakeBox(t, { 'photo.jpg': 'x' });
   const down = await fake(t, () => ({ status: 403 }));
-  for (const [base, words] of [[empty.url, /^I found no notes in your Box folder/], [down.url, /^I couldn't reach your Box folder/]]) {
+  for (const [base, words, left] of [
+    [empty.url, 'There are no notes in your Box folder, so Keith has nothing to go on.', 0],
+    [down.url, 'I couldn\'t reach your Box folder, so I\'m using the notes I read last.', 10],
+  ]) {
     const { desk: d, paths } = await desk(t, { box: createBox({ base }), practise: fakePractise([]) });
     await d.startPractice();
-    const { lines } = await finished(d);
-    assert.match(lines[0], words);
-    assert.match(lines[0], /using the notes I read last/);
-    assert.equal((await readdir(paths.notes)).length, 10);
+    assert.equal((await finished(d)).lines[0], words);
+    assert.equal((await readdir(paths.notes)).length, left);
   }
 });
 
@@ -460,7 +496,7 @@ test('report: left in Box, each time as a new version, and never read as a note'
   const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['wifi', 'bins']) });
   await d.startPractice();
   assert.ok((await finished(d)).lines.includes('I\'ve left "How the practice went.txt" in your Box folder.'));
-  assert.match(box.text(REPORT), /^27 December: Keith managed 8 of 10\.\n\nStuck on:\n- Get back on the wifi\./);
+  assert.match(box.text(REPORT), /^27 December: Keith managed 8 of 10\. Be back by Monday at 18:10\.\n\nStuck on:\n- Get back on the wifi\./);
   assert.equal(box.uploads.length, 1);
   assert.match(box.uploads[0].url, /^\/upload\/files\/2\/content/);
   await d.startPractice();
@@ -469,7 +505,7 @@ test('report: left in Box, each time as a new version, and never read as a note'
 });
 
 test('report: says why in each case, and gives no answer away', () => {
-  const jobs = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, title: `Job ${id}` }));
+  const jobs = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, title: `Job ${id}`, at: `2027-01-0${4 + i}T09:00` }));
   const week = {
     started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs,
     events: [
@@ -481,24 +517,52 @@ test('report: says why in each case, and gives no answer away', () => {
     ],
     questions: [{ job: 'a', on: '2026-02-02', said: 'it is pelican', line: 'Wifi: pelican' }],
   };
-  assert.equal(reportOf(week, TODAY), `27 December: Keith managed 1 of 5.
+  assert.equal(reportOf(week, TODAY), `27 December: Keith managed 1 of 5. Be back by Monday at 09:00.
 
 Stuck on:
 - Job a. wifi.txt says "you know this one!"
 - Job b. He found nothing about it in your notes.
 - Job c. He got it wrong three times.
-- Job d. He never got back to me, so your notes weren't really tested on this one.
+
+Not really tested, because he never got back to me:
+- Job d.
 
 You've already told me the answer to one of these. Open your desk and I'll ask whether to write it down.
 `);
-  assert.equal(reportOf({ ...week, events: [], questions: [] }, '2027-01-01'), '27 December 2026: Keith managed 5 of 5.\n');
-  const spoken = { type: 'lit', job: 'b', says: 'x', from: [{ note: TOLD, quote: 'Safe code: 4471' }] };
-  assert.equal(reportOf({ ...week, events: [spoken], questions: [] }, TODAY), `27 December: Keith managed 5 of 5.
+  // What you'll tell him yourself is a name on a list and nothing more, and it isn't asked about again.
+  assert.equal(reportOf(week, TODAY, new Set(['a', 'e'])), `27 December: Keith managed 1 of 5. Be back by Monday at 09:00.
 
-Only because you'll tell him yourself:
-- Job b.
+Stuck on:
+- Job b. He found nothing about it in your notes.
+- Job c. He got it wrong three times.
+
+Yours to tell him:
+- Job a.
+
+Not really tested, because he never got back to me:
+- Job d.
 `);
-  assert.deepEqual(windowsOf([spoken, { type: 'lit', job: 'a', from: [{ note: 'a.txt', quote: 'x' }] }]), { b: { state: 'told' }, a: { state: 'lit', note: 'a.txt' } });
+  const all = jobs.map(({ id: job }) => ({ type: 'lit', job, from: [{ note: 'a.txt', quote: 'x' }] }));
+  assert.equal(reportOf({ ...week, events: all, questions: [] }, '2027-01-01'), '27 December 2026: Keith managed 5 of 5. You can stay away all week.\n');
+});
+
+test('the verdict: when you have to be back, whatever order the jobs are in', () => {
+  const jobs = [['late', '2027-01-07T15:15'], ['early', '2027-01-05T07:15'], ['fine', '2027-01-04T21:00']].map(([id, at]) => ({ id, title: id, at }));
+  const week = (dark) => ({ standin: { name: 'Keith' }, jobs, events: jobs.map(({ id: job }) => ({ type: dark.includes(job) ? 'dark' : 'lit', job })) });
+  assert.equal(verdict(week([])), 'Keith managed 3 of 3. You can stay away all week.');
+  assert.equal(verdict(week(['late', 'early'])), 'Keith managed 1 of 3. Be back by Tuesday at 07:15.');
+  assert.equal(verdict(week(['late', 'early']), new Set(['early'])), 'Keith managed 1 of 3. Be back by Tuesday at 07:15.', 'he can\'t do the other one even when he\'s been told');
+  assert.equal(verdict(week(['late']), new Set(['late'])), 'Keith managed 2 of 3. Be back by Thursday at 15:15, or tell him one thing before you go.');
+  assert.equal(verdict({ ...week([]), events: [{ type: 'lit', job: 'fine' }] }), 'It stopped early, after 1 of 3 jobs.');
+  assert.deepEqual(windowsOf(week(['late', 'early']).events, new Set(['early', 'fine'])), { late: { state: 'dark' }, early: { state: 'told' }, fine: { state: 'lit', note: undefined } });
+});
+
+test('progress: a search that broke, a silent Keith and a door that nobody answered are each called what they are', () => {
+  assert.equal(inWords({ type: 'found', job: 'a', hits: [] }), 'I looked, and I can\'t find that in anything you\'ve told me.');
+  assert.equal(inWords({ type: 'found', job: 'a', hits: [], failed: true }), 'I couldn\'t look for that one just now.');
+  assert.equal(inWords({ type: 'dark', job: 'a', why: 'no answer' }, { a: 'Open the safe' }), 'Keith never answered about this one: Open the safe.');
+  assert.deepEqual([true, null, false].map((refused) => inWords({ type: 'check', what: 'box', refused }).split(': ')[1]), ['it can\'t.', 'no answer.', 'it still can.']);
+  assert.equal(inWords({ type: 'together', skipped: true }), 'I couldn\'t do the part with you still there this time.');
 });
 
 test('due: the schedule asks the desk to practise and is gone before the week ends', async (t) => {

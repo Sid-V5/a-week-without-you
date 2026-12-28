@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sharedWords } from '../web/words.js';
+import { backBy, dayAndTime, sharedWords } from '../web/words.js';
+import { same } from '../web/yours.js';
 
 const shown = (call, quote) => {
   const shared = sharedWords(call, quote);
@@ -19,4 +20,19 @@ test('only the words he read off the note are marked, however he puts them', () 
 test('one word in common is a coincidence', () => {
   assert.equal(shown('The safe is locked.', 'Safe: the usual four numbers'), null);
   assert.equal(shown("The notes don't mention it.", 'Jonah: Thursdays'), null);
+});
+
+test('you have to be back for the first thing that nobody else can do', () => {
+  const jobs = [{ at: '2027-01-10T09:00' }, { at: '2027-01-07T15:15' }];
+  assert.equal(dayAndTime(backBy(jobs)), 'Thursday at 15:15');
+  assert.equal(backBy([]), undefined);
+});
+
+test('your own note: a password has to be exactly right, and anything else only has to be the same thing', () => {
+  assert.equal(same('Abc1!', 'Abc1!', true), true);
+  assert.equal(same('It is Abc1! I think', 'Abc1!', true), true);
+  for (const wrong of ['abc1', 'abc1!', 'Abc1', 'Abc1!!', '']) assert.equal(same(wrong, 'Abc1!', true), false, wrong);
+  assert.equal(same('Under the blue pot', 'the BLUE pot!'), true);
+  assert.equal(same('0114 496 0143', '01144960143'), true);
+  assert.equal(same('the red pot', 'the blue pot'), false);
 });

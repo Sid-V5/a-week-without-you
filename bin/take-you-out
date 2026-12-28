@@ -39,7 +39,7 @@ if [[ -e /home/you ]]; then echo "You are gone, but /home/you is not." >&2; exit
 # Of the program, only what Keith needs stays. The rest includes past weeks, answers and all.
 mkdir /opt/for-keith
 cd /opt/week
-cp -a --parents bin/{node,try,try.mjs,live.mjs} lib/{connectors,house,keith,locks,standin,think}.mjs /opt/for-keith
+cp -a --parents bin/{node,try,try.mjs,live.mjs} lib/{connectors,doors,house,keith,locks,standin,think}.mjs /opt/for-keith
 cd /
 rm -rf /opt/week
 mv /opt/for-keith /opt/week

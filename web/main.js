@@ -4,7 +4,7 @@ import { printReceipt } from './receipt.js';
 import { snow } from './snow.js';
 import { prepare, setSound, sounds, wake } from './sound.js';
 import { Stage } from './stage.js';
-import { inWords, listed, startsBig, startsSmall } from './words.js';
+import { backBy, dayAndTime, inWords, listed, startsBig, startsSmall } from './words.js';
 import { yourHouse } from './yours.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -81,19 +81,20 @@ async function didYouSay(found, answers) {
 }
 
 function whatNow({ wrote, told }) {
-  const lines = (n) => `${inWords(n)} ${n === 1 ? 'line is' : 'lines are'}`;
-  if (!wrote.length) return `Nothing gets written down, then. Shall we see how ${name} gets on once you've told him?`;
-  const saved = `${startsBig(lines(wrote.length))} in your Box folder now.`;
-  return told.length ? `${saved} The other ${told.length === 1 ? 'one is' : `${inWords(told.length)} are`} yours to tell him. Shall we see if it helps?` : `${saved} Shall we see if it helps?`;
+  if (!wrote.length) return "Then there's nothing new in your notes, and nothing new to practise.";
+  return [
+    `${startsBig(inWords(wrote.length))} ${wrote.length === 1 ? 'line goes' : 'lines go'} in your Box folder.`,
+    told.length && `The other ${told.length === 1 ? 'one is' : `${inWords(told.length)} are`} yours to tell him.`,
+    'Shall we see how far he gets now?',
+  ].filter(Boolean).join(' ');
 }
 
 /** Fetches a week's voicemails early. */
 const ready = (week) => { for (const { audio, file } of week.events) if (audio) prepare(file); };
 
-/** The recorded week for what you chose. There is one for every way to answer. */
+/** The recorded week for the lines you saved. There is one for every set of them. */
 async function weekFor({ wrote }) {
-  const asked = first.questions.map(({ job }) => job);
-  const which = wrote.filter((job) => asked.includes(job)).sort().join('_') || 'none';
+  const which = [...wrote].sort().join('_');
   for (;;) {
     try {
       const week = await recorded(`second/${which}`);
@@ -125,7 +126,7 @@ async function secondWeek(answers, live) {
   if (id) {
     stage.dated(Date.now(), true);
     const source = watch(id);
-    return await stage.play(source, answers) && source.week();
+    return await stage.play(source, { quick: true }) && source.week();
   }
   if (live) {
     stage.say("There's no room for another live week just now, so this one is from earlier.");
@@ -133,17 +134,29 @@ async function secondWeek(answers, live) {
   }
   const week = waiting ?? await weekFor(answers);
   stage.dated(week.started);
-  const act = (...types) => stage.play(replay(week, week.events.filter(({ type }) => types.includes(type))), week);
+  const act = (...types) => stage.play(replay(week, week.events.filter(({ type }) => types.includes(type))), { quick: true });
   await act('read', 'written', 'copied', 'gone', 'check', 'arrived');
-  await stage.lights(week.events.filter(({ type }) => type === 'lit'));
+  await stage.lights(week.events.filter(({ type }) => type === 'lit' || type === 'dark'));
   await act('over', 'bye');
   return week;
 }
 
-/** The last words before you go: what you said you'd tell him yourself. */
-function beforeYouGo(told) {
-  const jobs = told.map((job) => startsSmall(stage.job(job).title));
-  $('#before-you-go').textContent = jobs.length ? `Before you go, tell ${name} how to ${listed(jobs)}.` : `${name} has everything he needs.`;
+/** The last words before you go: whether you can, and what he still doesn't know. */
+function farewell({ wrote, told }) {
+  const open = stage.open();
+  const mine = open.filter(({ id }) => told.includes(id));
+  const jobs = listed(open.map(({ title }) => startsSmall(title)));
+  const back = open.length && dayAndTime(backBy(open));
+  const [go, but] = !open.length ? ['Off you go, then.', `${name} can do the whole week from your notes.`]
+    : mine.length === open.length ? [`You can go, once you've told ${name} ${inWords(mine.length)} ${mine.length === 1 ? 'thing' : 'things'}.`, `How to ${jobs}. If you forget, be back by ${back}.`]
+      : [`You can go until ${back}.`, `${name} still can't ${jobs}.`];
+  $('#go-then').textContent = go;
+  $('#before-you-go').textContent = but;
+  const was = dayAndTime(backBy(first.jobs.filter(({ id }) => first.events.some(({ type, job }) => type === 'dark' && job === id))));
+  $('#before-that').textContent = wrote.length && was !== back ? `Before you saved ${wrote.length === 1 ? 'that line' : `those ${inWords(wrote.length)} lines`}, it was ${was}.` : '';
+  // It did say that it wouldn't leave those lying about.
+  const secrets = first.questions.filter(({ job, inPerson }) => inPerson && wrote.includes(job)).map(({ line }) => `the ${startsSmall(line.split(':')[0])}`);
+  $('#mind').textContent = secrets.length ? `Mind who can open that Box folder: ${listed(secrets)} ${secrets.length === 1 ? 'is' : 'are'} in it now.` : '';
 }
 
 /** Runs a week from start to end. A live one is watched as it happens; the recorded one is replayed. */
@@ -161,6 +174,7 @@ async function start({ live = false } = {}) {
   } else ready(first);
   stage.slowly();
   stage.clean();
+  stage.told = [];
   stage.dated(live ? Date.now() : first.started, live);
   body.add('playing-week');
   document.body.dataset.scene = 'reading';
@@ -173,14 +187,16 @@ async function start({ live = false } = {}) {
   printReceipt($('#receipt'), { ...week, jobs: first.jobs });
   if (answers.wrote.length + answers.told.length) {
     stage.talk(true);
-    await ask([bubble(whatNow(answers))], [[`Send ${name} back in`, true]]);
+    await ask([bubble(whatNow(answers))], [[answers.wrote.length ? `Send ${name} back in` : 'So, can I go?', true]]);
+  }
+  if (answers.wrote.length) {
     const after = await secondWeek(answers, live);
     if (!after) return brokeOff();
     printReceipt($('#receipt'), { ...week, jobs: first.jobs }, { told: answers.told, ...after });
   }
   await stage.wait(700);
   body.remove('playing-week');
-  beforeYouGo(answers.told);
+  farewell(answers);
   await stage.leave();
 }
 

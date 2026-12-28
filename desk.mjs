@@ -43,6 +43,12 @@ export function createDeskServer({ files, desk }) {
     }
     if (path === '/api/desk') return sendJson(res, 200, await desk.state());
     if (path === '/api/practise') return sendJson(res, 200, desk.progress());
+    const [, week, job] = /^\/api\/calls\/([^/]+)\/([^/]+)\.mp3$/.exec(path) ?? [];
+    if (week) {
+      const file = await desk.audio(week, job);
+      if (!file) throw new HttpError(404, 'Not found.');
+      return sendFile(req, res, { file, type: 'audio/mpeg' });
+    }
     const entry = files.get(path);
     if (!entry) throw new HttpError(404, 'Not found.');
     return sendFile(req, res, entry);

@@ -19,6 +19,11 @@ export function moment(at) {
   return { weekday, clock: time.slice(0, 5), date: `${day} ${months[month - 1]}`, year, part: hour < 5 ? `${weekday}, ${part}` : `${weekday} ${part}` };
 }
 
+/** "Thursday at 15:15" */
+export const dayAndTime = (at) => `${moment(at).weekday} at ${moment(at).clock}`;
+/** When you have to be back if nobody can do these jobs: at the first of them. */
+export const backBy = (jobs) => jobs.map(({ at }) => at).sort()[0];
+
 /** The words of the note that Keith repeats in his message, as they are written in the note. Not across a full stop or into his quotation marks: "No wifi. 'You know this one', it says." */
 export function sharedWords(call, quote) {
   const split = (text) => [...String(text).matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)].map((m) => ({ word: m[0].toLowerCase().replace('’', "'"), from: m.index, to: m.index + m[0].length }));

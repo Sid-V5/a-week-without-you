@@ -53,7 +53,8 @@ body:not([data-scene="home"]) .made { visibility: hidden; }
 body:not([data-scene="home"]) .intro { opacity: 0; pointer-events: none; transform: translateY(-14px); visibility: hidden; transition: opacity .4s, transform .6s, visibility 0s .6s; }
 
 .outro { position: absolute; z-index: 3; left: 4vw; top: 9vh; width: 32vw; opacity: 0; visibility: hidden; transform: translateY(14px); }
-.outro h2 { font-weight: 800; font-size: clamp(42px, 4.8vw, 122px); line-height: .96; margin-bottom: .35em; }
+.outro p { text-wrap: pretty; }
+.outro h2 { font-weight: 800; font-size: clamp(36px, 4.1vw, 104px); line-height: 1; margin-bottom: .42em; text-wrap: balance; }
 .outro p { font-size: clamp(17px, 1.22vw, 30px); }
 .outro .lead { font-weight: 700; font-size: clamp(19px, 1.65vw, 40px); line-height: 1.25; margin-bottom: .6em; }
 .outro .buttons { margin-top: 1.4em; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
@@ -228,6 +229,12 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .tape { position: absolute; left: 1.6%; bottom: 3.4%; background: #16181f; color: #fff; font-weight: 700; font-size: clamp(12px, 1.25vw, 19px); letter-spacing: .08em; line-height: 1; padding: .5em .65em .4em; border-radius: 2px; rotate: -2deg; box-shadow: 0 2px 5px #0006; clip-path: inset(0 100% 0 0); }
 .tape.on { clip-path: inset(0 -4% -30% 0); transition: clip-path .5s linear; }
 
+/* The answer, stamped across the picture. */
+.verdict { position: absolute; left: 60%; top: 19.5%; translate: -50% -50%; rotate: -6deg; background: #fffdf4; color: var(--red); border: clamp(4px, calc(var(--picture) * .0085), 10px) solid; border-radius: calc(var(--picture) * .018); padding: .32em .6em .22em; text-align: center; font-weight: 800; font-size: clamp(27px, calc(var(--picture) * .058), 78px); line-height: 1; white-space: nowrap; box-shadow: 0 12px 34px #070c2699; animation: stamp .26s cubic-bezier(.2, .9, .3, 1); }
+.verdict span { display: block; font-size: .5em; line-height: 1.15; }
+.verdict b { display: block; font-variant-numeric: tabular-nums; }
+.verdict.free { color: var(--green); }
+
 /* Below the picture the snow goes on, and it is daytime writing: ink on white. */
 .ground { position: relative; background: var(--snow); color: var(--ink); padding: 6vh 0 12vh; }
 .ground::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 26px; background: var(--snow); clip-path: ellipse(62% 100% at 40% 100%); z-index: 3; }
@@ -280,6 +287,9 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
   .choices .quiet { font-size: 14.5px; padding: .25em .1em; }
 }
 
+/* On a phone lying down there is no room under the real house for words and your Box folder's label. */
+@media (max-height: 480px) and (min-width: 761px) { .real figcaption { display: none; } }
+
 /* On a real phone the picture is the page, and Keith's calls drop in from the top like any other. */
 @media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
   :root { --picture: 100vw; --edge: 8px; --strip: clamp(138px, 19svh, 164px); --print: min(93vw, calc((100svh - 126px - var(--strip)) * .7)); }
@@ -320,6 +330,7 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
   .stamp { font-size: clamp(11.5px, calc(var(--print) * .0355), 20px); border-width: 2.5px; background: var(--snow); color: var(--red); transform: rotate(-2deg); }
   .stamp:nth-child(even) { transform: rotate(1.5deg); margin: 0; }
   .tape { font-size: 13px; left: 24%; bottom: 1.6%; }
+  .verdict { left: 50%; top: 11.5%; font-size: clamp(23px, calc(var(--print) * .075), 46px); }
   .scan { width: 60vw; }
   .printed { bottom: .7%; }
   .phone { position: static; z-index: 9; width: auto; height: auto; min-height: 0; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 22px 0; transform: none; display: none; overflow: visible; animation: none !important; }

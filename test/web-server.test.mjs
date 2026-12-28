@@ -41,7 +41,7 @@ async function site(t, { caps = { live: 12, note: 150 }, each, think = async () 
   await writeFile(join(web, 'recorded', 'first', 'week.json'), '{"id":"first"}');
   await writeFile(join(web, 'recorded', 'first', 'calls', 'wifi.mp3'), mp3(4));
   await writeFile(join(web, '..', 'outside.txt'), 'outside');
-  await symlink(paths.told, join(web, 'link.json'));
+  await symlink(paths.told, join(web, 'link.json')).catch(() => {}); // Windows may not let you
   const limitsFile = join(paths.you, 'limits.json');
   const limits = createLimits({ file: limitsFile, caps, each, now });
   const fakes = fakePractise();
@@ -235,12 +235,12 @@ test('the made-up house: a real person\'s folder is never written in, or shown',
   assert.equal(real.uploads.length, 0);
   assert.doesNotMatch(JSON.stringify(told), /diary|frog/);
 
-  // The made-up notes, but somebody wrote a line of their own in the file: it stays, and the week goes on without it.
+  // The made-up notes, but somebody wrote a line of their own in the file: it stays, and the week says it saved nothing.
   const mixed = await madeUpBox(t, { [AWAY]: 'The key is under the frog.' });
   const other = await house(t);
   told.length = 0;
   await bringMadeUpHouse({ paths: other, box: createBox({ base: mixed.url }), boxFolder: '77' }, DEMO, only('wifi'), (event) => told.push(event));
-  assert.deepEqual(told, [{ type: 'read', files: 10 }]);
+  assert.deepEqual(told, [{ type: 'read', files: 10 }, { type: 'written', file: null, lines: [LINES.wifi] }]);
   assert.equal(mixed.text(AWAY), 'The key is under the frog.');
   await assert.rejects(readFile(join(other.notes, AWAY)));
 });
@@ -268,7 +268,7 @@ test('live: everyone sees every event, also those who join late', async (t) => {
   assert.match(started.id, /^[0-9a-f]{16}$/);
   await until(() => calls.length === 1);
   const [run] = calls;
-  assert.deepEqual([run.wrote, run.told, run.together], [only('wifi'), {}, false], 'the part with you there is for the first week');
+  assert.deepEqual([run.wrote, run.together], [only('wifi'), false], 'the part with you there is for the first week');
   assert.notEqual(run.paths.weeks, paths.weeks);
   assert.equal(run.paths.told, paths.told);
 
@@ -309,14 +309,14 @@ test('live: two people at once get one week, and the next can start when it is o
   assert.deepEqual([a.status, b.status].sort(), [200, 409]);
   const bodies = [await a.json(), await b.json()];
   const id = bodies.find((x) => x.id).id;
-  assert.deepEqual(bodies.find((x) => x.running), { running: id, wrote: [], told: [] });
+  assert.deepEqual(bodies.find((x) => x.running), { running: id, wrote: [] });
   assert.deepEqual((await (await fetch(`${url}/api/status`)).json()).live, { left: 11, running: id });
   await until(() => calls.length === 1);
   calls[0].done({});
-  const next = await (await post('/api/live', { wrote: ['wifi', 'safe'], told: ['school', 'safe'] })).json();
+  const next = await (await post('/api/live', { wrote: ['wifi', 'safe'] })).json();
   await until(() => calls.length === 2);
-  assert.deepEqual([calls[0].together, calls[1].told], [true, only('school')]);
-  assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'], told: ['school'] }, 'so a page can tell it is not the same week');
+  assert.deepEqual([calls[0].together, calls[1].together, calls[1].wrote], [true, false, only('wifi', 'safe')]);
+  assert.deepEqual(await (await post('/api/live', {})).json(), { running: next.id, wrote: ['wifi', 'safe'] }, 'so a page can tell it is not the same week');
 });
 
 test('live: a failure is shown in plain words, with no details', async (t) => {
@@ -357,14 +357,13 @@ test('live: only lines that a week has found can be written first', async (t) =>
   calls[0].emit({ type: 'found', job: 'school', among: 244, hits: [] });
   calls[0].done();
   await (await fetch(`${url}/api/live/${id}`)).text();
-  assert.equal((await post('/api/live', { told: ['school'] })).status, 400);
-  assert.equal((await post('/api/live', { told: ['safe'] })).status, 200);
+  assert.equal((await post('/api/live', { wrote: ['school'] })).status, 400);
+  assert.equal((await post('/api/live', { wrote: ['safe'] })).status, 200);
   await until(() => calls.length === 2);
-  assert.deepEqual(calls[1].told, only('safe'));
+  assert.deepEqual(calls[1].wrote, only('safe'));
   calls[1].done();
   for (const wrote of [['bins'], ['nothing'], ['__proto__'], 'wifi', [1], Array(30).fill('wifi')]) {
     assert.equal((await post('/api/live', { wrote })).status, 400, JSON.stringify(wrote));
-    assert.equal((await post('/api/live', { told: wrote })).status, 400);
   }
 });
 

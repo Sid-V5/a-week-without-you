@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 import { find } from '../lib/connectors.mjs';
+import { checkConnector, checkInternet } from '../lib/doors.mjs';
 import { inFull, paths, readJson, readNotes, readTold } from '../lib/house.mjs';
 import { open } from '../lib/locks.mjs';
 import { liveTheWeek, together } from '../lib/standin.mjs';
@@ -24,36 +25,6 @@ const checkYou = () => readFile(at.told).then(
   () => ({ type: 'check', what: 'you', refused: false, got: 'it is still there' }),
   ({ code, message }) => ({ type: 'check', what: 'you', refused: code === 'ENOENT', got: message.slice(0, 160) }),
 );
-
-/** Really try the internet, and pass on whatever comes back. */
-async function checkInternet() {
-  const says = (refused, got) => ({ type: 'check', what: 'internet', refused, got });
-  try {
-    const reply = await fetch('http://fly.io', { redirect: 'manual', signal: AbortSignal.timeout(8000) });
-    const denied = reply.headers.get('x-sprite-egress-error'); // Fly.io's own refusal
-    return denied ? says(true, denied) : says(false, `answered ${reply.status}`);
-  } catch (error) {
-    return says(true, String(error.cause?.code ?? error.message).slice(0, 120));
-  }
-}
-
-/** Really ask Box or Pinecone, at the very address the home uses, and pass on whatever comes back. */
-async function checkConnector(what, url) {
-  const says = (refused, got) => ({ type: 'check', what, refused, got: got.replace(/\s+/g, ' ').trim().slice(0, 160) });
-  try {
-    const reply = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    const text = await reply.text();
-    if (reply.ok) return says(false, `answered ${reply.status}`);
-    let why = '';
-    try {
-      const { error, message } = JSON.parse(text);
-      why = error?.message ?? message ?? error ?? '';
-    } catch { /* not every refusal is JSON */ }
-    return says(true, `${reply.status} ${typeof why === 'string' ? why : ''}`);
-  } catch (error) {
-    return says(true, String(error.cause?.code ?? error.message));
-  }
-}
 
 /** Keith may run one thing as root: a try at a lock. The answer goes in on stdin, never in the command. */
 function tryLock(job, answer) {

@@ -61,13 +61,13 @@ export async function status() {
 
 const alike = (some, others) => [...some].sort().join() === [...others].sort().join();
 
-/** Starts a week, or joins the one that is running if Keith knows the same things there. Gives its id. */
-export async function begin({ wrote = [], told = [] } = {}) {
-  const answer = await fetch('api/live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wrote, told }) });
+/** Starts a week, or joins the one that is running if the same lines are in the notes there. Gives its id. */
+export async function begin({ wrote = [] } = {}) {
+  const answer = await fetch('api/live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wrote }) });
   const reply = await answer.json();
   if (answer.ok) return reply.id;
   if (answer.status === 409) {
-    if (alike(reply.wrote, wrote) && alike(reply.told, told)) return reply.running;
+    if (alike(reply.wrote, wrote)) return reply.running;
     throw new Error("Somebody else's week is on right now. Try again in a minute, or watch the recorded one.");
   }
   throw new Error(answer.status === 429 ? 'That was the last live week for today. The recorded one still works.' : reply.error ?? 'The live week could not start.');

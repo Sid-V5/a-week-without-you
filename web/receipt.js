@@ -11,12 +11,16 @@ const all = (week, type) => week.events.filter((event) => event.type === type);
 const one = (week, type) => all(week, type)[0];
 const place = (n, how) => (n ? `${nth(n)} by ${how}` : `not found by ${how}`);
 
-function search({ job, hits, line }, jobs) {
+function search({ job, hits, line, pinecone, failed }, jobs) {
   const { short } = jobs.find(({ id }) => id === job);
   const right = hits.find(({ opens }) => opens);
   const tries = hits.reduce((sum, { tried }) => sum + tried.length, 0);
-  return [`Searched for the ${short}`, line ? `opened, ${nth(tries)} try` : 'nothing opened it', right && `${place(right.words, 'words')}, ${place(right.meaning, 'meaning')}`];
+  const how = pinecone ? right && `${place(right.words, 'words')}, ${place(right.meaning, 'meaning')}` : 'by their words only, without Pinecone';
+  return [`Searched for the ${short}`, failed ? "didn't work" : line ? `opened, ${nth(tries)} try` : 'nothing opened it', failed ? '' : how];
 }
+
+/** How the jobs went without you, with anything out of the ordinary. */
+const without = ({ lit, dark, unanswered }, ...more) => ['Did the jobs without you', `${lit} of ${lit + dark}`, [...more, unanswered && `${unanswered} with no answer from Keith`].filter(Boolean).join(', ')];
 
 function firstWeek(week, jobs) {
   const [read, saved, copied, offline, woke, together, gone, over, destroyed] = ['read', 'saved', 'copied', 'offline', 'woke', 'together', 'gone', 'over', 'destroyed'].map((type) => one(week, type));
@@ -27,10 +31,10 @@ function firstWeek(week, jobs) {
     copied && ['Copied the whole computer', time(copied), copied.name],
     offline && ['Cut the copy off, still asleep', time(offline)],
     woke && ['Woke the copy', time(woke)],
-    together && ['Did the jobs with you there', `${together.lit.length} of ${together.lit.length + together.dark.length}`],
+    together && ['Did the jobs with you there', together.skipped ? "didn't work" : `${together.lit.length} of ${together.lit.length + together.dark.length}`],
     gone && [`Ran ${gone.ran}`, `${gone.files} files`, `${size(gone.bytes)} of you, deleted`],
-    ...all(week, 'check').map(({ what, refused, got }) => [doors[what], refused ? (what === 'you' ? 'gone' : 'refused') : 'got in', got]),
-    over && ['Did the jobs without you', `${over.lit} of ${over.lit + over.dark}`, wrong ? `${wrong} wrong ${wrong === 1 ? 'try' : 'tries'}` : 'No wrong tries'],
+    ...all(week, 'check').map(({ what, refused, got }) => [doors[what], refused ? (what === 'you' ? 'gone' : 'refused') : refused === null ? 'no answer' : 'got in', got === 'no answer' ? '' : got]),
+    over && without(over, wrong ? `${wrong} wrong ${wrong === 1 ? 'try' : 'tries'}` : 'No wrong tries'),
     ...all(week, 'found').map((found) => search(found, jobs)),
     ['Asked the model', `${week.asked} times`, week.model],
     destroyed && ['Destroyed the copy', time(destroyed)],
@@ -40,10 +44,10 @@ function firstWeek(week, jobs) {
 function weekAfter(week) {
   const [written, copied, gone, over, destroyed] = ['written', 'copied', 'gone', 'over', 'destroyed'].map((type) => one(week, type));
   return [
-    written && ['Saved in your Box folder', `${written.lines.length} ${written.lines.length === 1 ? 'line' : 'lines'}`, written.file],
+    written && ['Saved in your Box folder', written.file ? `${written.lines.length} ${written.lines.length === 1 ? 'line' : 'lines'}` : "didn't work", written.file ?? "Only the copy's notes had them"],
     copied && ['Copied the whole computer', time(copied), copied.name],
     gone && [`Ran ${gone.ran}`, 'gone again'],
-    over && ['Did the jobs without you', `${over.lit} of ${over.lit + over.dark}`, week.told.length ? `${inWords(week.told.length)} with what you'd told him yourself` : ''],
+    over && without(over, week.told.length && `${inWords(week.told.length)} ${week.told.length === 1 ? 'is' : 'are'} yours to tell him`),
     destroyed && ['Destroyed the copy', time(destroyed)],
   ].filter(Boolean);
 }

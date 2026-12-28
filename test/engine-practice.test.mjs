@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -121,14 +121,15 @@ test('Pinecone is sent what you said before anybody looks in it, and if it is do
   assert.equal(without.questions.length, 1);
 });
 
-test('with you still there: left out when you have already seen it, and no harm done when it fails', async (t) => {
+test('with you still there: left out when you have already seen it, and said when it fails', async (t) => {
   const paths = await house(t);
   const { sprites, names } = fakeSprites();
   await practise({ paths, sprites, together: false });
   assert.equal(names().filter((name) => name === 'live.mjs').length, 1);
   const { exec } = sprites;
   sprites.exec = async (name, argv, options) => (argv.includes('--together') ? Promise.reject(new Error('busy')) : exec(name, argv, options));
-  assert.deepEqual(inTheCopy(await practise({ paths, sprites })).slice(-2).map(({ type }) => type), ['over', 'destroyed']);
+  const week = inTheCopy(await practise({ paths, sprites }));
+  assert.deepEqual(week.slice(3).map(({ type, skipped }) => (skipped ? `${type} skipped` : type)), ['woke', 'together skipped', 'start', 'dark', 'over', 'destroyed']);
 });
 
 test('records the week, with voicemails and the questions to ask you', async (t) => {
@@ -136,6 +137,7 @@ test('records the week, with voicemails and the questions to ask you', async (t)
   const week = await practise({ paths, sprites: fakeSprites().sprites, voice });
   const folder = join(paths.weeks, week.id);
   assert.deepEqual(JSON.parse(await readFile(join(folder, 'week.json'), 'utf8')), week);
+  if (process.platform !== 'win32') assert.equal((await stat(join(folder, 'week.json'))).mode & 0o777, 0o600, 'what he typed and what you said are only for you');
   assert.deepEqual({ kind: week.kind, asked: week.asked, voice: week.voice, model: week.model }, { kind: 'real', asked: 12, voice: 'a-voice', model: 'a-model' }, 'the model that answered');
   const dark = week.events.find(({ type }) => type === 'dark');
   assert.equal(dark.audio, 'calls/wifi.mp3');
@@ -184,6 +186,10 @@ test('stops at once if the copy can still get out', async (t) => {
   const { events } = await practise({ paths: await house(t), sprites: fakeSprites({ says }).sprites });
   assert.deepEqual(events.slice(-3).map(({ type }) => type), ['check', 'failed', 'destroyed']);
   assert.match(events.at(-2).error, /still reach internet/);
+  // Nobody answering is not a way out, and the week shows it for what it is.
+  const silent = [{ type: 'check', what: 'box', refused: null, got: 'no answer' }, { type: 'over', lit: 1, dark: 0, asked: 1 }];
+  const week = await practise({ paths: await house(t), sprites: fakeSprites({ says: silent }).sprites });
+  assert.deepEqual(week.events.slice(-3).map(({ type, refused }) => [type, refused]), [['check', null], ['over', undefined], ['destroyed', undefined]]);
 });
 
 test('a listener that throws, or a line that is not an event, changes nothing', async (t) => {
@@ -203,17 +209,14 @@ test('the lines you agree to are written in the copy only', async (t) => {
   await assert.rejects(practise({ paths, sprites, wrote: { attic: 'Attic: up' } }), /no such job/);
 });
 
-test('what you would tell Keith yourself is said in the copy, apart from the notes, and nowhere else', async (t) => {
+test('a search that breaks is not the same as never having told it', async (t) => {
   const paths = await house(t);
-  const { sprites, calls } = fakeSprites();
-  const box = { address: 'http://box', write: () => assert.fail('never in Box') };
-  const week = await practise({ paths, sprites, box, wrote: { wifi: LINES.wifi }, told: { school: LINES.school, safe: LINES.safe } });
-  assert.deepEqual(calls.filter(([name]) => name === 'sh').map((argv) => argv.slice(argv.lastIndexOf('sh') + 1)), [
-    ["/house/notes/If I'm away.txt", 'Wifi password: marmalade-on-toast-41'],
-    ['/house/notes/Told in person.txt', 'School collection word: PELICAN', 'Safe code: 4471'],
-  ]);
-  assert.deepEqual([week.wrote, week.told], [['wifi'], ['school', 'safe']]);
-  assert.equal((await readdir(paths.notes)).some((name) => /^(If I'm away|Told)/.test(name)), false);
+  const locks = JSON.parse(await readFile(paths.locks, 'utf8'));
+  await writeFile(paths.locks, JSON.stringify({ ...locks, wifi: {} }));
+  const { events, questions } = await practise({ paths, sprites: fakeSprites().sprites });
+  const { at, ...found } = events.find(({ type }) => type === 'found');
+  assert.deepEqual(found, { type: 'found', job: 'wifi', among: 244, hits: [], failed: true });
+  assert.deepEqual(questions, []);
 });
 
 test('a job with no lock stops the week before anything is copied', async (t) => {
