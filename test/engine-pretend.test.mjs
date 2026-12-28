@@ -77,6 +77,12 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
 
   after(() => fly?.stop());
 
+  test('a home has the locks of the made-up house, and no list of its answers', async () => {
+    assert.equal((await sh(HOME, 'root', 'test -e /house/locks.json')).ok, true);
+    assert.equal((await sh(HOME, 'root', 'test -e /opt/week/test/engine-locks.test.mjs')).ok, true, 'the rest of the tests may stay');
+    assert.equal((await sh(HOME, 'root', 'find / -xdev -name "answers*" -path "*week*" | grep .')).ok, false);
+  });
+
   test('take-you-out refuses to run at home, and deletes nothing', async () => {
     const asItWas = await homeAsItIs();
     assert.match(asItWas, /told\.jsonl/);
@@ -145,7 +151,7 @@ describe('on the pretend Fly.io', { skip: !hasDocker() && 'needs Docker and root
       for (const file of ['/home/you/told.jsonl', '/home/you/weeks/old/week.json', '/tmp/scrap', '/var/tmp/.hidden', '/opt/week/demo/told.jsonl']) {
         assert.ok(holding.includes(file), `the search should find ${file}`);
       }
-      assert.ok(!holding.some((file) => /answers|locks/.test(file)), 'and no list of the answers');
+      assert.ok(!holding.some((file) => /answers|\/house\/locks/.test(file)), 'and no list of the answers');
     });
 
     test('with you still there, the same program does every job', async () => {

@@ -30,6 +30,9 @@ done
 id you >/dev/null 2>&1 || useradd --create-home --shell /bin/bash you
 mkdir -p /house/notes /home/you/weeks
 
+# The tests have the made-up family's answers. A home has locks, and no answers.
+rm -f /opt/week/test/answers.json
+
 # One name for node, whoever is asking.
 chown -R root:root /opt/week
 chmod -R u=rwX,go=rX /opt/week

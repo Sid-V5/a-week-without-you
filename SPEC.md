@@ -47,7 +47,7 @@ The copy runs `userdel -r you`. That is the whole trick, so it has to be real.
 
 Every path hangs off `WEEK_ROOT` (default `/`) so tests can use a folder.
 
-`demo/` holds a made-up house: `notes/`, `week.json`, `locks.json`, `told.jsonl` (244 lines, a year of them). Ten jobs, four of which only you know. Its answers are in `test/answers.json`, for the tests and for `tools/lock-demo.mjs`; the installer doesn't put them on a Sprite.
+`demo/` holds a made-up house: `notes/`, `week.json`, `locks.json`, `told.jsonl` (244 lines, a year of them). Ten jobs, four of which only you know. Its answers are in `test/answers.json`, for the tests and for `tools/lock-demo.mjs`; the installer deletes that file on a Sprite.
 
 ## The jobs: `week.json`
 
