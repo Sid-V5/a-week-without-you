@@ -117,14 +117,13 @@ You need a Fly.io account, a Box folder with your notes in it as `.txt` files, a
    fly sprites create -o ORG a-week-without-you --label week --skip-console
    ```
 
-2. **Connect five things** in the Fly.io dashboard, and choose which Sprites may use each:
+2. **Connect four things** in the Fly.io dashboard, and choose which Sprites may use each:
 
    | Connector | Who may use it |
    |---|---|
    | Box | names that start `a-week-without-you` |
    | Pinecone, with a key that may create indexes | names that start `a-week-without-you` |
    | Deepgram | names that start `a-week-without-you` |
-   | Fly.io's own API, as a custom connector for `https://api.sprites.dev/v1` | names that start `a-week-without-you` |
    | Google Gemini | the label `week`, so that Keith can think inside the copy |
 
 3. **Move in.** In a shell on the Sprite, get the code and run the installer, which makes the user called `you`. The number is the one at the end of your Box folder's address.
@@ -143,7 +142,13 @@ You need a Fly.io account, a Box folder with your notes in it as `.txt` files, a
    sudo -u you /opt/week/bin/node /opt/week/bin/fill-box.mjs
    ```
 
-4. **Start it**, in the same shell: first the public page, then your desk.
+4. **Give it a key to Fly.io**, so that it can copy itself. Fly.io refuses connectors that lead to its own API, so this one lives in your folder, which is deleted from the copy before Keith arrives. Make it at `fly.io/dashboard/ORG/sprites/tokens`, then paste it, press Enter and then Ctrl+D:
+
+   ```bash
+   sudo -u you sh -c 'umask 077; cat > /home/you/sprites-token'
+   ```
+
+5. **Start it**, in the same shell: first the public page, then your desk.
 
    ```bash
    sprite-env service register http --port 8080 --protocol http -- sudo /opt/week/bin/start server.mjs
@@ -153,13 +158,13 @@ You need a Fly.io account, a Box folder with your notes in it as `.txt` files, a
    sprite-env service register desk --port 8081 --protocol http -- sudo /opt/week/bin/start desk.mjs
    ```
 
-5. **Open your desk.** It asks about your house, one thing at a time, and offers to make jobs of your answers. Once you've agreed to a few, press *Practise a week now*. Both pages start out private. Your desk should stay that way. The public page only ever shows the made-up family, and with them moved in you can open it to everyone:
+6. **Open your desk.** It asks about your house, one thing at a time, and offers to make jobs of your answers. Once you've agreed to a few, press *Practise a week now*. Both pages start out private. Your desk should stay that way. The public page only ever shows the made-up family, and with them moved in you can open it to everyone:
 
    ```bash
    fly sprites config update -o ORG a-week-without-you --url-auth public
    ```
 
-6. **Have it practise by itself**, here at nine in the morning on the 27th of March, June, September and December:
+7. **Have it practise by itself**, here at nine in the morning on the 27th of March, June, September and December:
 
    ```bash
    fly sprites automations create -o ORG a-week-without-you practise \

@@ -171,8 +171,8 @@ The index has the home's name, `a-week-without-you` unless you chose another, so
 `createSprites({ base, token? })` with `checkpoint(name,id)`, `dropCheckpoint(name,id)`, `fork(name,id,newName)`, `offline(name)`, `dropServices(name)`, `dropAutomations(name)`, `exec(name, argv, {user, timeout, onLine})` (rejects unless the command ends with 0), `destroy(name)`, `list(prefix)`, `stayAwake(name, ms)`. `pretend` is true once a reply came from `tools/pretend`.
 
 `base` is one of:
-1. a **custom API connector** for `https://api.sprites.dev/v1` (preferred): the home holds no key, and the connector's rules let only the home use it, so the copy can't copy itself;
-2. `https://api.sprites.dev/v1` with a scoped token in `/home/you/sprites-token` (goes with `userdel -r you`).
+1. `https://api.sprites.dev/v1` with a scoped token in `/home/you/sprites-token` (goes with `userdel -r you`);
+2. a connector's address, which is how the pretend Fly.io does it. The real one refuses a connector that leads to its own API.
 
 Header `Sprites-Api-Version: 2026-12-01`. Slow calls answer 200 and then one JSON object per line, which can still carry an error. Retry `409 fork_source_busy`, `429` and `503` with a short wait.
 
