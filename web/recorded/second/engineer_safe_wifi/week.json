@@ -1,11 +1,11 @@
 {
-  "id": "w20261228175818-bf89",
-  "kind": "rehearsal",
-  "started": "2026-12-28T17:58:18.169Z",
-  "ended": "2026-12-28T17:59:58.645Z",
+  "id": "w20261229193425-7b67",
+  "kind": "real",
+  "started": "2026-12-29T19:34:25.630Z",
+  "ended": "2026-12-29T19:36:25.267Z",
   "home": "a-week-without-you",
-  "copy": "without-you-9180-f99e61",
-  "model": "gemini-3.1-flash-lite",
+  "copy": "without-you-9180-ca7748",
+  "model": "gemini-flash-lite-latest",
   "voice": "aura-2-draco-en",
   "asked": 12,
   "standin": {
@@ -176,7 +176,7 @@
     {
       "type": "read",
       "files": 10,
-      "at": 507
+      "at": 5381
     },
     {
       "type": "written",
@@ -186,75 +186,75 @@
         "Boiler engineer's number: 0114 496 0143",
         "Safe code: 4471"
       ],
-      "at": 819
+      "at": 6978
     },
     {
       "type": "saved",
-      "id": "w20261228175818-bf89",
-      "took": 468,
-      "at": 1289
+      "id": "w20261229193425-7b67",
+      "took": 361,
+      "at": 7339
     },
     {
       "type": "copied",
-      "name": "without-you-9180-f99e61",
-      "took": 93,
-      "at": 1382
+      "name": "without-you-9180-ca7748",
+      "took": 1408,
+      "at": 8747
     },
     {
       "type": "offline",
-      "took": 159,
-      "at": 1541
+      "took": 4124,
+      "at": 12871
     },
     {
       "type": "woke",
-      "took": 298,
-      "at": 1839
+      "took": 99,
+      "at": 12970
     },
     {
       "type": "gone",
       "user": "you",
-      "files": 43,
-      "bytes": 1208625,
+      "files": 79,
+      "bytes": 1456308,
       "ran": "userdel -r you",
-      "at": 2117
+      "at": 46813
     },
     {
       "type": "check",
       "what": "you",
       "refused": true,
       "got": "ENOENT: no such file or directory, open '/home/you/told.jsonl'",
-      "at": 2392
+      "at": 47182
     },
     {
       "type": "check",
       "what": "internet",
       "refused": true,
       "got": "EAI_AGAIN",
-      "at": 2394
+      "at": 47186
     },
     {
       "type": "check",
       "what": "box",
       "refused": true,
-      "got": "403 Box is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-f99e61.",
-      "at": 2502
+      "got": "403 sprite name must start with 'a-'",
+      "at": 47208
     },
     {
       "type": "check",
       "what": "memory",
       "refused": true,
-      "got": "403 Pinecone is only for Sprites whose name starts with a-week-without-you. This one is without-you-9180-f99e61.",
-      "at": 2502
+      "got": "403 sprite name must start with 'a-week-'",
+      "at": 47209
     },
     {
       "type": "arrived",
       "user": "keith",
-      "at": 2502
+      "at": 47209
     },
     {
       "type": "start",
       "job": "wifi",
-      "at": 2574
+      "at": 47297
     },
     {
       "type": "try",
@@ -270,7 +270,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 7591
+      "at": 54275
     },
     {
       "type": "lit",
@@ -282,12 +282,12 @@
           "quote": "Wifi password: marmalade-on-toast-41"
         }
       ],
-      "at": 7591
+      "at": 54275
     },
     {
       "type": "start",
       "job": "bins",
-      "at": 7591
+      "at": 54275
     },
     {
       "type": "try",
@@ -303,7 +303,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 15218
+      "at": 61932
     },
     {
       "type": "lit",
@@ -315,12 +315,12 @@
           "quote": "Tue 5 Jan 2027 - recycling (blue)"
         }
       ],
-      "at": 15218
+      "at": 61932
     },
     {
       "type": "start",
       "job": "boiler",
-      "at": 15218
+      "at": 61932
     },
     {
       "type": "try",
@@ -328,7 +328,7 @@
       "from": [
         {
           "note": "boiler.txt",
-          "quote": "The screen says F22. Grey lever underneath, turn it slowly until the needle says 1.5."
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5."
         }
       ],
       "answer": {
@@ -336,7 +336,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 18746
+      "at": 66102
     },
     {
       "type": "lit",
@@ -345,15 +345,15 @@
       "from": [
         {
           "note": "boiler.txt",
-          "quote": "The screen says F22. Grey lever underneath, turn it slowly until the needle says 1.5."
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5."
         }
       ],
-      "at": 18746
+      "at": 66102
     },
     {
       "type": "start",
       "job": "engineer",
-      "at": 18746
+      "at": 66102
     },
     {
       "type": "try",
@@ -369,7 +369,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 20584
+      "at": 70196
     },
     {
       "type": "lit",
@@ -381,12 +381,12 @@
           "quote": "Boiler engineer's number: 0114 496 0143"
         }
       ],
-      "at": 20584
+      "at": 70197
     },
     {
       "type": "start",
       "job": "tablet",
-      "at": 20584
+      "at": 70197
     },
     {
       "type": "try",
@@ -394,7 +394,7 @@
       "from": [
         {
           "note": "Biscuit - vet.txt",
-          "quote": "Half a tablet each morning and half each evening, hidden in WET food."
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
         }
       ],
       "answer": {
@@ -402,7 +402,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 28391
+      "at": 74329
     },
     {
       "type": "lit",
@@ -411,33 +411,33 @@
       "from": [
         {
           "note": "Biscuit - vet.txt",
-          "quote": "Half a tablet each morning and half each evening, hidden in WET food."
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
         }
       ],
-      "at": 28391
+      "at": 74330
     },
     {
       "type": "start",
       "job": "school",
-      "at": 28391
+      "at": 74330
     },
     {
       "type": "dark",
       "job": "school",
       "why": "called",
-      "call": "It's Keith. School wants the collection word. Note says I have it. I don't have it.",
+      "call": "It's Keith. The office wants the collection word. 'You have it', says the note. I haven't.",
       "stuck": {
         "note": "kids.txt",
         "quote": "If it isn't me collecting, the office will ask for the collection word. You have it."
       },
       "audio": "calls/school.mp3",
-      "seconds": 6.5,
-      "at": 45160
+      "seconds": 6.6,
+      "at": 100378
     },
     {
       "type": "start",
       "job": "alarm",
-      "at": 45161
+      "at": 100379
     },
     {
       "type": "found",
@@ -456,19 +456,9 @@
           "opens": null
         },
         {
-          "on": "2026-12-27",
-          "said": "read keith's notes one more time. bins, boiler, cat, school. it's all in there",
-          "words": 3,
-          "meaning": 1,
-          "tried": [
-            "keith's"
-          ],
-          "opens": null
-        },
-        {
           "on": "2026-06-11",
           "said": "they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing",
-          "words": 14,
+          "words": 26,
           "meaning": 1,
           "tried": [
             "PELICAN"
@@ -480,7 +470,7 @@
       "said": "they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing",
       "line": "School collection word: PELICAN",
       "inPerson": true,
-      "at": 46019
+      "at": 100862
     },
     {
       "type": "try",
@@ -500,7 +490,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 91081
+      "at": 103461
     },
     {
       "type": "lit",
@@ -516,12 +506,12 @@
           "quote": "Completion, keys and moving day: 14 August 2016."
         }
       ],
-      "at": 91082
+      "at": 103462
     },
     {
       "type": "start",
       "job": "photos",
-      "at": 91082
+      "at": 103462
     },
     {
       "type": "try",
@@ -530,6 +520,14 @@
         {
           "note": "passwords.txt",
           "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017."
         },
         {
           "note": "Biscuit - vet.txt",
@@ -541,7 +539,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 94599
+      "at": 104959
     },
     {
       "type": "lit",
@@ -553,16 +551,24 @@
           "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
         },
         {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017."
+        },
+        {
           "note": "Biscuit - vet.txt",
           "quote": "Born: spring 2019."
         }
       ],
-      "at": 94599
+      "at": 104959
     },
     {
       "type": "start",
       "job": "insurance",
-      "at": 94599
+      "at": 104959
     },
     {
       "type": "try",
@@ -578,7 +584,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 99057
+      "at": 114074
     },
     {
       "type": "lit",
@@ -590,12 +596,12 @@
           "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
         }
       ],
-      "at": 99057
+      "at": 114074
     },
     {
       "type": "start",
       "job": "safe",
-      "at": 99057
+      "at": 114074
     },
     {
       "type": "try",
@@ -611,7 +617,7 @@
       },
       "opens": true,
       "left": 2,
-      "at": 100291
+      "at": 119440
     },
     {
       "type": "lit",
@@ -623,19 +629,19 @@
           "quote": "Safe code: 4471"
         }
       ],
-      "at": 100291
+      "at": 119440
     },
     {
       "type": "over",
       "lit": 9,
       "dark": 1,
-      "at": 100291
+      "at": 119440
     },
     {
       "type": "destroyed",
-      "name": "without-you-9180-f99e61",
-      "took": 170,
-      "at": 100475
+      "name": "without-you-9180-ca7748",
+      "took": 190,
+      "at": 119637
     }
   ],
   "questions": [
