@@ -64,7 +64,7 @@ const alike = (some, others) => [...some].sort().join() === [...others].sort().j
 /** Starts a week, or joins the one that is running if the same lines are in the notes there. Gives its id. */
 export async function begin({ wrote = [] } = {}) {
   const answer = await fetch('api/live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wrote }) });
-  const reply = await answer.json();
+  const reply = await answer.json().catch(() => ({}));
   if (answer.ok) return reply.id;
   if (answer.status === 409) {
     if (alike(reply.wrote, wrote)) return reply.running;

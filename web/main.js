@@ -3,7 +3,7 @@ import { begin, replay, status, watch } from './live.js';
 import { printReceipt } from './receipt.js';
 import { allSubsets, FOUR, ladderOf, runKey, summarizeRun } from './sixteen.js';
 import { snow } from './snow.js';
-import { prepare, setSound, sounds, wake } from './sound.js';
+import { prepare, setSound, sounds, speak, wake } from './sound.js';
 import { Stage } from './stage.js';
 import { backBy, dayAndTime, inWords, listed, moment, startsBig, startsSmall } from './words.js';
 import { yourHouse } from './yours.js';
@@ -29,6 +29,8 @@ async function recorded(name) {
   return week;
 }
 
+// Start checking Sprite status immediately in parallel with loading `first` so live controls appear right away.
+const statusPromise = status();
 const first = await recorded('first');
 const { name } = first.standin;
 const stage = new Stage(first);
@@ -41,17 +43,13 @@ $('#made').textContent = first.kind === 'real'
 printReceipt($('#receipt'), first);
 snow($('#snow'));
 
+// Hide unfilled CODE-ADDRESS placeholder until make-public.sh sets the real repository URL.
+for (const link of document.querySelectorAll('a[href*="CODE-ADDRESS"]')) link.hidden = true;
+
 // ---------------------------------------------------------------- the 16 recorded weeks explorer
 
 async function buildSixteen() {
   const runs = new Map([['first', first]]);
-  await Promise.all(allSubsets(FOUR).slice(1).map(async (subset) => {
-    const key = runKey(subset);
-    const week = await recorded(key).catch(() => null);
-    if (week) runs.set(key, week);
-  }));
-  if (runs.size < 16) return;
-
   const selected = new Set();
   const toggles = $('#sixteen-toggles');
   const presets = $('#sixteen-presets');
@@ -61,10 +59,27 @@ async function buildSixteen() {
   const tableBody = $('#sixteen-table');
   const noteOut = $('#sixteen-note');
   const receiptBtn = $('#sixteen-receipt');
+  const pineconeBar = $('#sixteen-pinecone');
 
   const questionByJob = new Map((first.questions ?? []).map((q) => [q.job, q]));
   const jobById = new Map((first.jobs ?? []).map((j) => [j.id, j]));
-  const ladder = ladderOf(runs);
+  const foundByJob = new Map((first.events ?? []).filter((e) => e.type === 'found').map((e) => [e.job, e]));
+  const callByJob = new Map((first.events ?? []).filter((e) => e.type === 'dark' && e.audio).map((e) => [e.job, e]));
+
+  // Surface the real Pinecone school-lock rank contrast straight from first/week.json.
+  const schoolHit = foundByJob.get('school')?.hits?.find((h) => h.opens);
+  if (pineconeBar && schoolHit?.words && schoolHit?.meaning) {
+    pineconeBar.innerHTML = '';
+    const lead = make('strong', '', `Pinecone hybrid proof (244 memories): `);
+    pineconeBar.append(
+      lead,
+      `for Mia's school pickup word (PELICAN), keyword search ranked the right memory #${schoolHit.words} while Pinecone semantic search ranked it #${schoolHit.meaning} — verified by cryptographic lock. On 40 test voicemails: 39/40 opened within 3 tries with Pinecone vs 31/40 without (10/10 vs 1/10 at school).`,
+    );
+    pineconeBar.hidden = false;
+  }
+
+  let stopCall = null;
+  let playingBtn = null;
 
   const inputs = new Map();
   for (const id of FOUR) {
@@ -82,7 +97,31 @@ async function buildSixteen() {
     const quote = make('span', 'toggle-line', line);
     const inner = make('span', 'toggle-copy');
     inner.append(head, quote);
-    if (q?.inPerson) inner.append(make('small', 'toggle-secret', 'Sensitive — you may rather tell him in person'));
+    const metaRow = make('span', 'toggle-meta-row');
+    if (q?.inPerson) metaRow.append(make('small', 'toggle-secret', 'Sensitive — you may rather tell him in person'));
+    const callEvent = callByJob.get(id);
+    if (callEvent?.file) {
+      const playBtn = make('button', 'hear-call', "▶ Hear Keith's call");
+      playBtn.type = 'button';
+      playBtn.onclick = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        wake();
+        const wasSame = playingBtn === playBtn;
+        stopCall?.();
+        if (wasSame) return;
+        let finish;
+        const done = new Promise((resolve) => { finish = resolve; });
+        stopCall = () => { finish(); playBtn.classList.remove('playing'); playBtn.textContent = "▶ Hear Keith's call"; playingBtn = null; stopCall = null; };
+        playingBtn = playBtn;
+        playBtn.classList.add('playing');
+        playBtn.textContent = '■ Stop call';
+        await speak(callEvent.file, callEvent.seconds ?? 5, done);
+        if (playingBtn === playBtn) stopCall?.();
+      };
+      metaRow.append(playBtn);
+    }
+    if (metaRow.childNodes.length) inner.append(metaRow);
     label.append(input, inner);
     input.onchange = () => {
       if (input.checked) selected.add(id);
@@ -92,19 +131,8 @@ async function buildSixteen() {
     toggles.append(label);
   }
 
-  for (const step of ladder) {
-    const btn = make('button', 'preset-btn', step.label);
-    btn.type = 'button';
-    btn.onclick = () => {
-      selected.clear();
-      for (const id of step.wrote) selected.add(id);
-      for (const [id, input] of inputs) input.checked = selected.has(id);
-      render();
-    };
-    presets.append(btn);
-  }
-
   let activeWeek = first;
+  let ladder = [];
   function render() {
     const key = runKey([...selected]);
     const week = runs.get(key) ?? first;
@@ -130,22 +158,51 @@ async function buildSixteen() {
       return li;
     }));
 
-    tableBody.replaceChildren(...ladder.map((row) => {
-      const tr = document.createElement('tr');
-      if (row.key === key) tr.className = 'active';
-      tr.append(make('td', '', row.label), make('td', '', row.free ? 'Not at all this week' : row.backText));
-      return tr;
-    }));
-
-    [...presets.children].forEach((btn, i) => btn.classList.toggle('active', ladder[i].key === key));
+    if (ladder.length) {
+      tableBody.replaceChildren(...ladder.map((row) => {
+        const tr = document.createElement('tr');
+        if (row.key === key) tr.className = 'active';
+        tr.append(make('td', '', row.label), make('td', '', row.free ? 'Not at all this week' : row.backText));
+        return tr;
+      }));
+      [...presets.children].forEach((btn, i) => btn.classList.toggle('active', ladder[i].key === key));
+    }
   }
 
   receiptBtn.onclick = () => {
-    if (activeWeek === first) printReceipt($('#receipt'), first);
-    else printReceipt($('#receipt'), first, { told: FOUR.filter((id) => !activeWeek.wrote?.includes(id)), ...activeWeek });
-    $('#proof').scrollIntoView({ behavior: 'smooth' });
+    const paper = $('#receipt');
+    if (activeWeek === first) printReceipt(paper, first, null, { backLink: true });
+    else {
+      const missingCount = FOUR.filter((id) => !activeWeek.wrote?.includes(id)).length;
+      printReceipt(paper, first, { told: [], unselectedCount: missingCount, ...activeWeek }, { backLink: true });
+    }
+    paper.classList.remove('flash');
+    void paper.offsetWidth;
+    paper.classList.add('flash');
+    paper.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // Paint initial state immediately from `first` so controls are visible on first frame, then load the 15 mixes in parallel.
+  render();
+  await Promise.all(allSubsets(FOUR).slice(1).map(async (subset) => {
+    const key = runKey(subset);
+    const week = await recorded(key).catch(() => recorded(key)).catch(() => null);
+    if (week) runs.set(key, week);
+  }));
+  if (runs.size >= 16) {
+    ladder = ladderOf(runs);
+    presets.replaceChildren(...ladder.map((step) => {
+      const btn = make('button', 'preset-btn', step.label);
+      btn.type = 'button';
+      btn.onclick = () => {
+        selected.clear();
+        for (const id of step.wrote) selected.add(id);
+        for (const [id, input] of inputs) input.checked = selected.has(id);
+        render();
+      };
+      return btn;
+    }));
+  }
   render();
 }
 buildSixteen();
@@ -282,23 +339,37 @@ function farewell({ wrote, told }, firstRun, secondRun) {
     : secrets.length ? `Mind who can open that Box folder: ${listed(secrets)} ${secrets.length === 1 ? 'is' : 'are'} in it now.` : '';
 }
 
+let starting = false;
 /** Runs a week from start to end. A live one is watched as it happens; the recorded one is replayed. */
 async function start({ live = false } = {}) {
+  if (starting) return;
+  starting = true;
   wake();
   $('#live-problem').textContent = '';
   let source = replay(first);
   if (live) {
+    $('#go').disabled = true;
+    $('#live').disabled = true;
+    $('#live-problem').textContent = 'Starting a real Sprite copy…';
     try {
       source = watch(await begin());
+      $('#live-problem').textContent = '';
     } catch (error) {
       $('#live-problem').textContent = error instanceof TypeError ? 'The live week could not start. The recorded one still works.' : error.message;
+      $('#go').disabled = false;
+      $('#live').disabled = false;
+      starting = false;
       return;
     }
+    $('#go').disabled = false;
+    $('#live').disabled = false;
   } else ready(first);
+  starting = false;
   stage.slowly();
   stage.clean();
   stage.told = [];
   stage.dated(live ? Date.now() : first.started, live);
+  body.remove('with-phone', 'print', 'toss');
   body.add('playing-week');
   document.body.dataset.scene = 'reading';
   stage.say(live ? 'Asking Box for your notes.' : '');
@@ -353,7 +424,7 @@ $('#sound').onclick = ({ currentTarget: button }) => {
 };
 
 // The parts that need the Sprite awake appear only if it answers.
-const now = await status();
+const now = await statusPromise;
 if (now?.live.left > 0) $('#live').hidden = false;
 if (now?.notes.left > 0) {
   $('#yours').hidden = false;

@@ -43,11 +43,14 @@ function firstWeek(week, jobs) {
 
 function weekAfter(week) {
   const [written, copied, gone, over, destroyed] = ['written', 'copied', 'gone', 'over', 'destroyed'].map((type) => one(week, type));
+  const missingNote = week.unselectedCount
+    ? `${inWords(week.unselectedCount)} still left out of notes`
+    : week.told?.length && `${inWords(week.told.length)} ${week.told.length === 1 ? 'is' : 'are'} yours to tell him`;
   return [
     written && ['Saved in your Box folder', written.file ? `${written.lines.length} ${written.lines.length === 1 ? 'line' : 'lines'}` : "didn't work", written.file ?? "Only the copy's notes had them"],
     copied && ['Copied the whole computer', time(copied), copied.name],
     gone && [`Ran ${gone.ran}`, 'gone again'],
-    over && without(over, week.told.length && `${inWords(week.told.length)} ${week.told.length === 1 ? 'is' : 'are'} yours to tell him`),
+    over && without(over, missingNote),
     week.asked && ['Asked the model', `${week.asked} times`, week.model],
     destroyed && ['Destroyed the copy', time(destroyed)],
   ].filter(Boolean);
@@ -56,7 +59,7 @@ function weekAfter(week) {
 const day = (week) => new Date(week.started).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const clock = (week) => moment(new Date(week.started).toISOString()).clock;
 
-export function printReceipt(paper, first, second) {
+export function printReceipt(paper, first, second, { backLink = false } = {}) {
   const list = (rows, week) => {
     const lines = make('dl', '');
     for (const [label, value, said, className = ''] of [...rows, ['The whole week', `${seconds(new Date(week.ended) - new Date(week.started))} s`, '', 'total']]) {
@@ -75,4 +78,9 @@ export function printReceipt(paper, first, second) {
     list(firstWeek(first, first.jobs), first),
   );
   if (second) paper.append(make('h3', '', 'And the week after'), make('p', 'when', `${day(second)}, ${clock(second)} UTC`), list(weekAfter(second), second));
+  if (backLink) {
+    const link = make('a', 'quiet-dark back-link', '↑ Back to all 16 runs');
+    link.href = '#sixteen';
+    paper.append(make('p', 'back-row', ''), link);
+  }
 }

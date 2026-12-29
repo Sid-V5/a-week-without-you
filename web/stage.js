@@ -77,9 +77,12 @@ export class Stage {
     return $(`.window[data-job="${job}"]`, this.picture);
   }
 
-  /** The jobs that are still dark. */
+  /** The jobs that are still dark (excluding jobs Keith never answered, which weren't tested). */
   open() {
-    return this.jobs.filter(({ id }) => this.window(id).classList.contains('dark'));
+    return this.jobs.filter(({ id }) => {
+      const cls = this.window(id).classList;
+      return cls.contains('dark') && !cls.contains('untested');
+    });
   }
 
   /** Every light on, and nothing on the walls. */
@@ -127,7 +130,10 @@ export class Stage {
 
   /** Your phone shows the real time until the practice week begins. */
   clock(day, time) {
-    $('.phone-day').textContent = day;
+    const shown = upright.matches
+      ? String(day).replace(/^(\w{3})\w+\s+(\d+)\s+(\w{3})\w*$/, '$1 $2 $3')
+      : day;
+    $('.phone-day').textContent = shown;
     $('.phone-clock').textContent = time;
   }
 
@@ -338,7 +344,7 @@ export class Stage {
     this.wipe();
     if (weekday !== this.weekday) await this.newDay();
     this.weekday = weekday;
-    this.clock(`${weekday} ${date}`, clock);
+    this.clock(upright.matches ? `${weekday.slice(0, 3)} ${date.replace(/(\w{3})\w+$/, '$1')}` : `${weekday} ${date}`, clock);
     this.say(`${part}. ${job.title}.`);
     this.window(job.id).classList.add('busy');
     this.sound('pop');
@@ -429,7 +435,7 @@ export class Stage {
     const paper = $('.sticky', window);
     this.hush();
     this.wipe();
-    window.setAttribute('class', 'window dark stuck');
+    window.setAttribute('class', event.why === 'no answer' ? 'window dark untested' : 'window dark stuck');
     paper.innerHTML = sticky(words ?? '?', Number(paper.dataset.tilt));
     this.sound('dark');
     this.say(words ? `${event.stuck.note} says “${words}”` : event.call ? 'Nothing in the notes about this one.' : 'Keith never answered about this one.');
@@ -494,21 +500,27 @@ export class Stage {
     await this.wait(800 * pace);
     const right = hits.find(({ opens }) => opens);
     const wrong = hits.filter((hit) => hit !== right);
-    for (const hit of wrong.slice(0, 2)) await this.tryOut(hit, pace);
+    for (const hit of wrong.slice(0, 2)) await this.tryOut(hit, pace, pinecone);
     if (wrong.length > 2) this.add(make('p', 'others', `And ${wrong.length - 2} more that didn't open it.`));
-    if (right) await this.tryOut(right, pace);
+    if (right) await this.tryOut(right, pace, pinecone);
     if (line) return;
     this.add(make('p', 'bubble', failed ? "Sorry, I couldn't look just now." : "I can't find it in anything you've told me."));
     await this.wait(2200);
   }
 
   /** One thing you said, and what the lock makes of it. */
-  async tryOut({ on, said, tried, opens }, pace) {
+  async tryOut({ on, said, tried, opens, words, meaning }, pace, pinecone) {
     const card = make('p', 'spoken');
-    const words = make('q', '');
+    const quote = make('q', '');
     const [from, to] = this.where(said, opens ?? tried[0]);
-    words.append('“', said.slice(0, from), make('mark', '', said.slice(from, to)), said.slice(to), '”');
-    card.append(make('small', '', `You, on ${moment(on).date}`), words);
+    quote.append('“', said.slice(0, from), make('mark', '', said.slice(from, to)), said.slice(to), '”');
+    card.append(make('small', '', `You, on ${moment(on).date}`), quote);
+    if (opens && pinecone && words && meaning) {
+      const rank = words > meaning
+        ? `Pinecone: #${words} by keywords → #${meaning} by meaning · lock opened`
+        : `Pinecone hybrid search (#${meaning} by meaning) · lock opened`;
+      card.append(make('span', 'rank-badge', rank));
+    }
     card.insertAdjacentHTML('beforeend', padlock);
     this.add(card);
     this.sound('sheet');
@@ -516,7 +528,7 @@ export class Stage {
     card.classList.add(opens ? 'open' : 'wrong');
     this.sound(opens ? 'unlock' : 'wrong');
     this.say(opens ? 'That opens the lock.' : `“${tried[0]}” doesn't open the lock.`);
-    await this.wait((opens ? 450 : 750) * pace);
+    await this.wait((opens ? 550 : 750) * pace);
   }
 
   /** Where in the line the thing it tried is. */

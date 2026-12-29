@@ -22,9 +22,9 @@
   <section id="stage" aria-label="A week without you">
     <header class="intro">
       <h1>A week without you</h1>
-      <div class="meet"><span id="face"></span><p class="lead">A family told its agent 244 things. It ran their week 16 times without them — only four lines were missing.</p></div>
-      <p>It copies its whole computer, runs <code>userdel -r you</code> on the copy, and leaves your brother-in-law Keith with your Box notes to see which day you have to come home.</p>
-      <p class="buttons"><button class="big" id="go" type="button">Delete me for a week</button> <button class="quiet" id="live" type="button" hidden>Run a new one, live</button> <a class="quiet" id="explore" href="#sixteen">See all 16 runs</a> <a class="quiet" id="write" href="#yours" hidden>Write him a note yourself</a></p>
+      <div class="meet"><span id="face"></span><p class="lead">244 things told to an agent. 16 real runs after <code>userdel -r you</code>. Four lines decided which day you come home.</p></div>
+      <p>It copies its whole Sprite, deletes you from the copy, and leaves Keith with your Box notes — while sensitive secrets stay out of shared files.</p>
+      <p class="buttons"><button class="big" id="go" type="button">Delete me for a week</button> <button class="quiet" id="live" type="button" hidden>Run a new one, live</button> <a class="quiet" id="explore" href="#sixteen">See all 16 runs</a> <a class="quiet" id="write" href="#yours" hidden>Try to fool Keith (live)</a></p>
       <p class="problem" id="live-problem" role="alert"></p>
     </header>
 
@@ -68,6 +68,7 @@
       <p class="eyebrow">244 things told to the agent · 16 recorded weeks · 4 missing lines</p>
       <h2>Four sentences decided the whole week.</h2>
       <p class="sixteen-lead">The made-up family told its agent 244 things over a year. We ran Keith's week 16 times — once for every combination of the four lines he rang about. Switch any line on or off to see which day you had to be back in these 16 runs.</p>
+      <p class="pinecone-callout" id="sixteen-pinecone" hidden></p>
       <div class="sixteen-grid">
         <div class="sixteen-controls">
           <div class="toggles" id="sixteen-toggles" role="group" aria-label="Choose which of the four missing lines are written in your Box notes"></div>
@@ -92,8 +93,9 @@
 
     <section id="yours" class="wide two" hidden>
       <div>
-        <h2>Now try your own house</h2>
-        <p>Keith is at your place this week. Pick a job only you know how to do, and write him the note you'd really leave.</p>
+        <h2>Try to fool Keith (live)</h2>
+        <p>Keith is at your place this week on the live Sprite. Pick a job only you know how to do, and write him the note you'd really leave — or try one of the quick traps below.</p>
+        <div class="note-presets" id="note-presets"></div>
         <form id="note" autocomplete="off">
           <label for="task">What does he have to do?</label>
           <select id="task" name="task"></select>
@@ -130,7 +132,7 @@
         <p>On 40 test voicemails, within three tries at each lock, the agent opened 31 without Pinecone and 39 with it (and the 40th on the fourth try). Without Pinecone it's fine for the wifi, but it finds the school's word for only one voicemail in ten within ten tries.</p>
         <h3>You decide what is written down</h3>
         <p>Each time, it asks you: save that line in Box, or tell Keith yourself? If you'd rather tell him yourself, I won't add it to your shared notes. It stays in your private history, which Keith never gets — so that window stays dark, and you know when to be back.</p>
-        <p class="links" id="links"></p>
+        <p class="links" id="links"><a href="https://CODE-ADDRESS">Read the code on GitHub</a></p>
       </div>
     </section>
   </div>
