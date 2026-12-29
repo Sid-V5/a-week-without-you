@@ -1,10 +1,11 @@
 import { face } from './art.js';
 import { begin, replay, status, watch } from './live.js';
 import { printReceipt } from './receipt.js';
+import { allSubsets, FOUR, ladderOf, runKey, summarizeRun } from './sixteen.js';
 import { snow } from './snow.js';
 import { prepare, setSound, sounds, wake } from './sound.js';
 import { Stage } from './stage.js';
-import { backBy, dayAndTime, inWords, listed, startsBig, startsSmall } from './words.js';
+import { backBy, dayAndTime, inWords, listed, moment, startsBig, startsSmall } from './words.js';
 import { yourHouse } from './yours.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -17,11 +18,14 @@ const fit = () => { $('meta[name="viewport"]').content = sideways.matches ? 'wid
 sideways.addEventListener('change', fit);
 fit();
 
+const cache = new Map();
 async function recorded(name) {
+  if (cache.has(name)) return cache.get(name);
   const answer = await fetch(`recorded/${name}/week.json`);
   if (!answer.ok) throw new Error(`There is no recorded week called ${name}.`);
   const week = await answer.json();
   for (const event of week.events) if (event.audio) event.file = `recorded/${name}/${event.audio}`;
+  cache.set(name, week);
   return week;
 }
 
@@ -36,6 +40,115 @@ $('#made').textContent = first.kind === 'real'
   : `The family is made up, and this is a rehearsal from ${day}.`;
 printReceipt($('#receipt'), first);
 snow($('#snow'));
+
+// ---------------------------------------------------------------- the 16 recorded weeks explorer
+
+async function buildSixteen() {
+  const runs = new Map([['first', first]]);
+  await Promise.all(allSubsets(FOUR).slice(1).map(async (subset) => {
+    const key = runKey(subset);
+    const week = await recorded(key).catch(() => null);
+    if (week) runs.set(key, week);
+  }));
+  if (runs.size < 16) return;
+
+  const selected = new Set();
+  const toggles = $('#sixteen-toggles');
+  const presets = $('#sixteen-presets');
+  const dayOut = $('#sixteen-day');
+  const metaOut = $('#sixteen-meta');
+  const winOut = $('#sixteen-windows');
+  const tableBody = $('#sixteen-table');
+  const noteOut = $('#sixteen-note');
+  const receiptBtn = $('#sixteen-receipt');
+
+  const questionByJob = new Map((first.questions ?? []).map((q) => [q.job, q]));
+  const jobById = new Map((first.jobs ?? []).map((j) => [j.id, j]));
+  const ladder = ladderOf(runs);
+
+  const inputs = new Map();
+  for (const id of FOUR) {
+    const job = jobById.get(id);
+    const q = questionByJob.get(id);
+    const label = make('label', 'toggle-card');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = id;
+    inputs.set(id, input);
+    const when = job ? dayAndTime(job.at) : '';
+    const line = q?.line ?? job?.title ?? id;
+    const head = make('span', 'toggle-head');
+    head.append(make('strong', '', job?.short ? `The ${job.short}` : id), make('em', '', when));
+    const quote = make('span', 'toggle-line', line);
+    const inner = make('span', 'toggle-copy');
+    inner.append(head, quote);
+    if (q?.inPerson) inner.append(make('small', 'toggle-secret', 'Sensitive — you may rather tell him in person'));
+    label.append(input, inner);
+    input.onchange = () => {
+      if (input.checked) selected.add(id);
+      else selected.delete(id);
+      render();
+    };
+    toggles.append(label);
+  }
+
+  for (const step of ladder) {
+    const btn = make('button', 'preset-btn', step.label);
+    btn.type = 'button';
+    btn.onclick = () => {
+      selected.clear();
+      for (const id of step.wrote) selected.add(id);
+      for (const [id, input] of inputs) input.checked = selected.has(id);
+      render();
+    };
+    presets.append(btn);
+  }
+
+  let activeWeek = first;
+  function render() {
+    const key = runKey([...selected]);
+    const week = runs.get(key) ?? first;
+    activeWeek = week;
+    const sum = summarizeRun(week);
+    dayOut.textContent = sum.free ? 'Not at all this week' : sum.backText;
+    dayOut.classList.toggle('free', sum.free);
+    const kindWord = sum.kind === 'real' ? 'Real Sprite run' : 'Rehearsal run';
+    const parts = [
+      `${sum.lit.length} of ${sum.total} jobs done from notes`,
+      sum.wrote.length ? `${sum.wrote.length} of 4 missing lines added` : 'no missing lines added',
+      kindWord,
+    ];
+    metaOut.textContent = parts.join(' · ');
+    noteOut.textContent = `Each mix ran once${sum.model ? ` (${sum.model})` : ''}.`;
+
+    winOut.replaceChildren(...(week.jobs ?? []).map((job) => {
+      const lit = sum.lit.includes(job.id);
+      const untested = sum.unanswered.includes(job.id);
+      const li = make('li', `mini-win ${lit ? 'lit' : untested ? 'untested' : 'dark'}`);
+      li.append(make('span', 'mini-day', moment(job.at).weekday.slice(0, 3)), make('b', '', job.short));
+      li.title = `${dayAndTime(job.at)} — ${job.title}: ${lit ? 'done' : untested ? 'not tested' : 'stuck'}`;
+      return li;
+    }));
+
+    tableBody.replaceChildren(...ladder.map((row) => {
+      const tr = document.createElement('tr');
+      if (row.key === key) tr.className = 'active';
+      tr.append(make('td', '', row.label), make('td', '', row.free ? 'Not at all this week' : row.backText));
+      return tr;
+    }));
+
+    [...presets.children].forEach((btn, i) => btn.classList.toggle('active', ladder[i].key === key));
+  }
+
+  receiptBtn.onclick = () => {
+    if (activeWeek === first) printReceipt($('#receipt'), first);
+    else printReceipt($('#receipt'), first, { told: FOUR.filter((id) => !activeWeek.wrote?.includes(id)), ...activeWeek });
+    $('#proof').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  render();
+}
+buildSixteen();
 
 /** Your agent asks something on your phone, with buttons for the answer. The likely one comes first. */
 async function ask(parts, choices) {
@@ -142,7 +255,7 @@ async function secondWeek(answers, live) {
 }
 
 /** The last words before you go: whether you can, and what he still doesn't know. */
-function farewell({ wrote, told }) {
+function farewell({ wrote, told }, firstRun, secondRun) {
   const open = stage.open();
   const mine = open.filter(({ id }) => told.includes(id));
   const jobs = listed(open.map(({ title }) => startsSmall(title)));
@@ -152,11 +265,21 @@ function farewell({ wrote, told }) {
       : [`You can go until ${back}.`, `${name} still can't ${jobs}.`];
   $('#go-then').textContent = go;
   $('#before-you-go').textContent = but;
-  const was = dayAndTime(backBy(first.jobs.filter(({ id }) => first.events.some(({ type, job }) => type === 'dark' && job === id))));
-  $('#before-that').textContent = wrote.length && was !== back ? `Before you saved ${wrote.length === 1 ? 'that line' : `those ${inWords(wrote.length)} lines`}, it was ${was}.` : '';
-  // It did say that it wouldn't leave those lying about.
-  const secrets = first.questions.filter(({ job, inPerson }) => inPerson && wrote.includes(job)).map(({ line }) => `the ${startsSmall(line.split(':')[0])}`);
-  $('#mind').textContent = secrets.length ? `Mind who can open that Box folder: ${listed(secrets)} ${secrets.length === 1 ? 'is' : 'are'} in it now.` : '';
+
+  const base = firstRun ?? first;
+  const firstDark = (base.jobs ?? first.jobs).filter(({ id }) => (base.events ?? []).some(({ type, job, why }) => type === 'dark' && job === id && why !== 'no answer'));
+  const was = firstDark.length && dayAndTime(backBy(firstDark));
+  const written = secondRun?.events?.find(({ type }) => type === 'written');
+  const savedInBox = !written || written.file !== null;
+  $('#before-that').textContent = wrote.length && was && was !== back
+    ? `Before ${savedInBox ? 'you saved' : 'adding'} ${wrote.length === 1 ? 'that line' : `those ${inWords(wrote.length)} lines`}, it was ${was}.`
+    : '';
+  // Never claim a line is in Box if saving to Box failed.
+  const questions = base.questions?.length ? base.questions : first.questions;
+  const secrets = questions.filter(({ job, inPerson }) => inPerson && wrote.includes(job)).map(({ line }) => `the ${startsSmall(line.split(':')[0])}`);
+  $('#mind').textContent = !savedInBox && wrote.length
+    ? "Box didn't save those lines just now, so they were only tested in the copy's notes."
+    : secrets.length ? `Mind who can open that Box folder: ${listed(secrets)} ${secrets.length === 1 ? 'is' : 'are'} in it now.` : '';
 }
 
 /** Runs a week from start to end. A live one is watched as it happens; the recorded one is replayed. */
@@ -189,14 +312,15 @@ async function start({ live = false } = {}) {
     stage.talk(true);
     await ask([bubble(whatNow(answers))], [[answers.wrote.length ? `Send ${name} back in` : 'So, can I go?', true]]);
   }
+  let after = null;
   if (answers.wrote.length) {
-    const after = await secondWeek(answers, live);
+    after = await secondWeek(answers, live);
     if (!after) return brokeOff();
     printReceipt($('#receipt'), { ...week, jobs: first.jobs }, { told: answers.told, ...after });
   }
   await stage.wait(700);
   body.remove('playing-week');
-  farewell(answers);
+  farewell(answers, week, after);
   await stage.leave();
 }
 
@@ -235,7 +359,4 @@ if (now?.notes.left > 0) {
   $('#yours').hidden = false;
   $('#write').hidden = false;
   yourHouse($('#note'));
-} else {
-  $('#next').textContent = 'See how it works';
-  $('#next').href = '#proof';
 }

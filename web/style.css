@@ -48,7 +48,7 @@ main { position: relative; }
 .intro .buttons { margin: 1.3em 0 1em; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .intro .problem { font-size: 16px; color: var(--note); }
 .intro .problem:empty { display: none; }
-.made { position: absolute; z-index: 3; left: 4vw; bottom: 2.2vh; max-width: 46em; font-size: clamp(15px, .82vw, 20px); color: var(--ink); }
+.made { position: absolute; z-index: 3; left: 4vw; bottom: 2.2vh; max-width: 46em; padding: 4px 12px; border-radius: 999px; background: #eaf2fcee; font-size: clamp(14px, .82vw, 19px); color: var(--ink); }
 body:not([data-scene="home"]) .made { visibility: hidden; }
 body:not([data-scene="home"]) .intro { opacity: 0; pointer-events: none; transform: translateY(-14px); visibility: hidden; transition: opacity .4s, transform .6s, visibility 0s .6s; }
 
@@ -150,8 +150,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 @keyframes wave { to { height: 14px; } }
 
 /* Your agent asking, on the same phone */
-.chat { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; flex: 1; padding: 2px; }
-.chat.more { mask-image: linear-gradient(#0000, #000 26px); }
+.chat { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; flex: 1; padding: 12px 4px 4px; }
+.chat.more { mask-image: linear-gradient(#0000, #000 14px); }
 .chat > :first-child { margin-top: auto; }
 .bubble { background: #232c5a; border-radius: 16px 16px 16px 5px; padding: 10px 13px; font-size: clamp(15.5px, 1.05vw, 26px); line-height: 1.33; animation: drop .35s cubic-bezier(.3, 1.4, .5, 1); }
 .bubble q { quotes: none; font-style: normal; color: var(--lamp); }
@@ -172,8 +172,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .choices .big { font-size: clamp(17px, 1vw, 25px); padding: .6em .8em .5em; text-align: center; }
 .choices .quiet { text-align: center; font-size: clamp(15.5px, .9vw, 22px); }
 
-.controls { position: absolute; z-index: 4; right: 3.4vw; bottom: 1.2vh; display: flex; gap: 22px; font-size: clamp(15px, .82vw, 20px); }
-[data-scene="home"] .controls .quiet, [data-scene="reading"] .controls .quiet, [data-scene="outro"] .controls .quiet { color: var(--ink); text-decoration-color: currentColor; }
+.controls { position: absolute; z-index: 4; right: 3.4vw; bottom: 1.6vh; display: flex; gap: 14px; font-size: clamp(14px, .82vw, 19px); }
+[data-scene="home"] .controls .quiet, [data-scene="reading"] .controls .quiet, [data-scene="outro"] .controls .quiet { color: var(--ink); background: #eaf2fcee; padding: 4px 12px; border-radius: 999px; text-decoration-color: currentColor; }
 .controls #skip { visibility: hidden; }
 .playing-week:not(.answering) .controls #skip { visibility: visible; }
 
@@ -263,8 +263,47 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
 .your-result strong { display: block; font-size: 24px; line-height: 1.2; margin-bottom: .3em; }
 .your-result .bubble { color: #fff; font-size: 18px; max-width: 430px; }
 
+/* The 16 recorded weeks: 244 things, 4 missing lines */
+.eyebrow { font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--red); margin-bottom: .4em; }
+.sixteen-lead { max-width: 46em !important; margin-bottom: 1.4em; font-size: 19px; }
+.sixteen-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(22px, 4vw, 52px); align-items: start; }
+.toggles { display: grid; gap: 12px; }
+.toggle-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; background: #fff; border: 2px solid #b9cae4; border-radius: 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.toggle-card:hover { border-color: var(--ink); }
+.toggle-card:has(input:checked) { border-color: var(--green); background: #eff9f5; box-shadow: 0 4px 14px #2f7d6b22; }
+.toggle-card input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--green); cursor: pointer; }
+.toggle-copy { display: grid; gap: 4px; }
+.toggle-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.toggle-head strong { font-size: 19px; color: var(--ink); }
+.toggle-head em { font-style: normal; font-size: 14px; font-weight: 700; color: #566192; white-space: nowrap; }
+.toggle-line { font-family: var(--hand); font-size: 21px; line-height: 1.15; color: #313c6b; }
+.toggle-secret { font-size: 13.5px; font-weight: 700; color: var(--red); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.preset-btn { padding: 7px 13px; border-radius: 999px; border: 2px solid #9db3d6; background: #fff; color: var(--ink); font-size: 14.5px; font-weight: 700; }
+.preset-btn:hover { border-color: var(--ink); }
+.preset-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sixteen-card { background: #fff; border: 2px solid #b9cae4; border-radius: 18px; padding: 24px 26px; box-shadow: 0 12px 28px #27325f1f; }
+.sixteen-kicker { font-size: 15px; font-weight: 700; color: #566192; }
+.sixteen-day { font-weight: 800; font-size: clamp(32px, 3.3vw, 48px); line-height: 1.05; color: var(--red); margin: .18em 0 .25em; font-variant-numeric: tabular-nums; }
+.sixteen-day.free { color: var(--green); }
+.sixteen-meta { font-size: 16px; color: #46507d; margin-bottom: 14px; }
+.mini-house { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
+.mini-win { padding: 7px 6px; border-radius: 8px; text-align: center; font-size: 13px; line-height: 1.15; border: 1.5px solid transparent; }
+.mini-win .mini-day { display: block; font-size: 11px; opacity: .78; text-transform: uppercase; }
+.mini-win.lit { background: #fff1b8; border-color: #e3bc4b; color: #4a3106; }
+.mini-win.dark { background: #26315e; border-color: #182147; color: #ffd0c9; }
+.mini-win.untested { background: #dce4f2; border-color: #9fb0cc; color: #46507d; }
+.ladder { width: 100%; border-collapse: collapse; font-size: 15.5px; margin-bottom: 14px; }
+.ladder th, .ladder td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #dde6f5; }
+.ladder th { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: #566192; }
+.ladder tr.active td { background: #fff6cf; font-weight: 800; color: var(--ink); }
+.sixteen-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.quiet-dark { color: var(--ink); font-weight: 700; font-size: 15.5px; text-decoration: underline; text-underline-offset: .25em; }
+.quiet-dark:hover { color: var(--red); }
+.sixteen-note { font-size: 14px; color: #566192; }
+
 /* What really happened, on a till receipt */
-.receipt { --tooth: 9px; width: min(100%, 430px); background: #fff; padding: 34px 26px 40px; font-size: 16px; line-height: 1.3; filter: drop-shadow(0 8px 14px #27325f33); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 95% 100%, 90% calc(100% - 9px), 85% 100%, 80% calc(100% - 9px), 75% 100%, 70% calc(100% - 9px), 65% 100%, 60% calc(100% - 9px), 55% 100%, 50% calc(100% - 9px), 45% 100%, 40% calc(100% - 9px), 35% 100%, 30% calc(100% - 9px), 25% 100%, 20% calc(100% - 9px), 15% 100%, 10% calc(100% - 9px), 5% 100%, 0 calc(100% - 9px)); }
+.receipt { --tooth: 9px; width: min(100%, 430px); background: #fff; padding: 34px 26px 40px; font-size: 16px; line-height: 1.3; cursor: default; filter: drop-shadow(0 8px 14px #27325f33); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 95% 100%, 90% calc(100% - 9px), 85% 100%, 80% calc(100% - 9px), 75% 100%, 70% calc(100% - 9px), 65% 100%, 60% calc(100% - 9px), 55% 100%, 50% calc(100% - 9px), 45% 100%, 40% calc(100% - 9px), 35% 100%, 30% calc(100% - 9px), 25% 100%, 20% calc(100% - 9px), 15% 100%, 10% calc(100% - 9px), 5% 100%, 0 calc(100% - 9px)); }
 .receipt h2 { font-size: 27px; margin: 0; }
 .receipt .when { margin: .2em 0 1.2em; }
 .receipt dl { margin: 0; }
@@ -362,7 +401,9 @@ form .big[disabled] { background: #d6dced; color: #5b668f; box-shadow: 0 5px 0 #
   .playing-week:not(.answering) .controls #skip { display: inline; }
   .ground { padding-top: 5vh; }
   .ground::before { display: none; }
-  .two { grid-template-columns: 1fr; }
+  .two, .sixteen-grid { grid-template-columns: 1fr; }
+  .mini-house { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sixteen-card { padding: 18px 16px; }
   .your-place { position: static; }
 }
 

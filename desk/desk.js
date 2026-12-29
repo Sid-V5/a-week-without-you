@@ -129,7 +129,7 @@ function drawHouse(jobs, windows) {
   }
   for (const window of place.querySelectorAll('.window')) {
     const { state, note } = windows?.[window.dataset.job] ?? { state: windows ? 'waiting' : 'home' };
-    window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'dark told', waiting: 'dark', dark: 'dark', busy: 'dark busy' }[state]}`);
+    window.setAttribute('class', `window ${{ home: '', lit: 'done', told: 'dark told', waiting: 'dark', dark: 'dark', untested: 'dark', busy: 'dark busy' }[state] ?? 'dark'}`);
     window.querySelector('.tag').innerHTML = note ? tag(note) : ''; // art.js escapes it
   }
 }

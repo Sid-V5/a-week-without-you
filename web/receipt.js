@@ -48,6 +48,7 @@ function weekAfter(week) {
     copied && ['Copied the whole computer', time(copied), copied.name],
     gone && [`Ran ${gone.ran}`, 'gone again'],
     over && without(over, week.told.length && `${inWords(week.told.length)} ${week.told.length === 1 ? 'is' : 'are'} yours to tell him`),
+    week.asked && ['Asked the model', `${week.asked} times`, week.model],
     destroyed && ['Destroyed the copy', time(destroyed)],
   ].filter(Boolean);
 }

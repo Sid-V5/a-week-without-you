@@ -24,6 +24,9 @@ test('being busy, broken or silent is not a refusal: it knocks once more and the
   assert.deepEqual(await box(t, { status: 500 }, {}), [false, 'answered 200', 2], 'and here it was let in after all');
   const silent = await listen(t, Object.assign(createServer((socket) => socket.resume()), { closeAllConnections() {} }));
   assert.deepEqual(await checkConnector('box', silent, 60), { type: 'check', what: 'box', refused: null, got: 'no answer' });
+  const etimedout = () => Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ETIMEDOUT' } }));
+  assert.deepEqual(await checkInternet('http://fly.io', 60, etimedout), { type: 'check', what: 'internet', refused: null, got: 'no answer' });
+  assert.deepEqual(await checkConnector('box', 'http://box', 60, etimedout), { type: 'check', what: 'box', refused: null, got: 'no answer' });
 });
 
 test('the internet: only Fly.io\'s own refusal, or no way there at all, counts as cut off', async (t) => {

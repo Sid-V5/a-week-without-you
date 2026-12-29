@@ -492,15 +492,17 @@ test('notes: gone from Box is gone here too, but a folder it can\'t reach leaves
 });
 
 test('report: left in Box, each time as a new version, and never read as a note', async (t) => {
-  const box = await fakeBox(t, { 'bins.txt': 'Bins.', [REPORT]: 'the one before' });
+  const box = await fakeBox(t, { 'bins.txt': 'Bins.' });
   const { desk: d, paths } = await desk(t, { box: createBox({ base: box.url }), practise: fakePractise(['wifi', 'bins']) });
   await d.startPractice();
   assert.ok((await finished(d)).lines.includes('I\'ve left "How the practice went.txt" in your Box folder.'));
   assert.match(box.text(REPORT), /^27 December: Keith managed 8 of 10\. Be back by Monday at 18:10\.\n\nStuck on:\n- Get back on the wifi\./);
   assert.equal(box.uploads.length, 1);
-  assert.match(box.uploads[0].url, /^\/upload\/files\/2\/content/);
+  assert.match(box.uploads[0].url, /^\/upload\/files\/content/);
   await d.startPractice();
   await finished(d);
+  assert.equal(box.uploads.length, 2);
+  assert.match(box.uploads[1].url, /^\/upload\/files\/2\/content/);
   assert.deepEqual(await readdir(paths.notes), ['bins.txt']);
 });
 
@@ -517,7 +519,7 @@ test('report: says why in each case, and gives no answer away', () => {
     ],
     questions: [{ job: 'a', on: '2026-02-02', said: 'it is pelican', line: 'Wifi: pelican' }],
   };
-  assert.equal(reportOf(week, TODAY), `27 December: Keith managed 1 of 5. Be back by Monday at 09:00.
+  assert.equal(reportOf(week, TODAY), `27 December: Keith managed 1 of 4 tested (1 not tested). Be back by Monday at 09:00.
 
 Stuck on:
 - Job a. wifi.txt says "you know this one!"
@@ -530,7 +532,7 @@ Not really tested, because he never got back to me:
 You've already told me the answer to one of these. Open your desk and I'll ask whether to write it down.
 `);
   // What you'll tell him yourself is a name on a list and nothing more, and it isn't asked about again.
-  assert.equal(reportOf(week, TODAY, new Set(['a', 'e'])), `27 December: Keith managed 1 of 5. Be back by Monday at 09:00.
+  assert.equal(reportOf(week, TODAY, new Set(['a', 'e'])), `27 December: Keith managed 1 of 4 tested (1 not tested). Be back by Monday at 09:00.
 
 Stuck on:
 - Job b. He found nothing about it in your notes.
@@ -555,6 +557,42 @@ test('the verdict: when you have to be back, whatever order the jobs are in', ()
   assert.equal(verdict(week(['late']), new Set(['late'])), 'Keith managed 2 of 3. Be back by Thursday at 15:15, or tell him one thing before you go.');
   assert.equal(verdict({ ...week([]), events: [{ type: 'lit', job: 'fine' }] }), 'It stopped early, after 1 of 3 jobs.');
   assert.deepEqual(windowsOf(week(['late', 'early']).events, new Set(['early', 'fine'])), { late: { state: 'dark' }, early: { state: 'told' }, fine: { state: 'lit', note: undefined } });
+
+  // Untested jobs ("no answer") must never decide when you have to be back.
+  const onlyOne = { standin: { name: 'Keith' }, jobs: [{ id: 'a', title: 'Job a', at: '2027-01-04T09:00' }], events: [{ type: 'dark', job: 'a', why: 'no answer' }] };
+  assert.equal(verdict(onlyOne), 'None of the 1 job was tested because Keith never answered.');
+  assert.deepEqual(windowsOf(onlyOne.events), { a: { state: 'untested' } });
+  const mixed = {
+    standin: { name: 'Keith' }, jobs,
+    events: [
+      { type: 'dark', job: 'early', why: 'no answer' },
+      { type: 'dark', job: 'late', why: 'called' },
+      { type: 'lit', job: 'fine' },
+    ],
+  };
+  assert.equal(verdict(mixed), 'Keith managed 1 of 2 tested (1 not tested). Be back by Thursday at 15:15.');
+});
+
+test('report: never overwrites a user-owned How the practice went.txt in Box, but updates our own', async (t) => {
+  const b = await fakeBox(t, { [REPORT]: 'My own personal diary notes — do not overwrite!' });
+  const box = createBox({ base: b.url });
+  const ran = { started: '2026-12-27T10:00:00Z', standin: { name: 'Keith' }, jobs: [{ id: 'a', title: 'Job a', at: '2027-01-04T09:00' }], events: [{ type: 'lit', job: 'a' }], questions: [] };
+  const { desk: d } = await desk(t, { box, practise: async () => ran });
+  await d.startPractice();
+  await finished(d);
+  assert.equal(b.text(REPORT), 'My own personal diary notes — do not overwrite!');
+  assert.ok(d.progress().lines.some((line) => /didn't write, so I left it alone/.test(line)));
+
+  // When no user file exists yet, we write our own and can update it on later practices.
+  const b2 = await fakeBox(t, {});
+  const box2 = createBox({ base: b2.url });
+  const { desk: d2 } = await desk(t, { box: box2, practise: async () => ran });
+  await d2.startPractice();
+  await finished(d2);
+  assert.match(b2.text(REPORT), /Keith managed 1 of 1/);
+  await d2.startPractice();
+  await finished(d2);
+  assert.match(b2.text(REPORT), /Keith managed 1 of 1/);
 });
 
 test('progress: a search that broke, a silent Keith and a door that nobody answered are each called what they are', () => {

@@ -2,11 +2,21 @@
 
 ![A snowy house at night. Four of its ten windows are dark, each with a useless note on it. Outside there is a gap in the shape of a person.](web/share.png)
 
-**Could Keith, your brother-in-law, run your house from your notes? He means well.**
+**The family told its agent 244 things. It ran their week 16 times without them, and only four sentences were missing from their notes.**
 
-This agent finds out. It copies its whole [Sprite](https://sprites.dev) and does the ten jobs a house needs in a week. Then it deletes you from the copy, and Keith has to do them, with the notes from your Box folder and nothing else.
+This agent copies its whole [Sprite](https://sprites.dev) and does the ten jobs a house needs in a week. Then it runs `userdel -r you` on the copy, and leaves your brother-in-law Keith to run the house from your Box folder alone.
 
-**With you there, all 10 jobs get done. Without you, 6, and you'd have to be back by Monday at 18:10.** What Keith needed for the other four was never in the notes.
+In these 16 recorded runs — one for every mix of the four lines Keith rang about — writing each line down moves the day you have to come home:
+
+| Written down | You have to be back by (in these 16 runs) |
+|---|---|
+| Nothing more | Monday at 18:10 |
+| The wifi | Tuesday at 19:30 |
+| And the engineer | Thursday at 15:15 |
+| And the school | Sunday at 09:00 |
+| And the safe | not at all this week |
+
+**With you there, all 10 jobs get done. Without you, 6, and you'd have to be back by Monday at 18:10.** Each mix ran once, and you can toggle all 16 combinations on the page.
 
 **[Watch it happen](https://DEMO-ADDRESS)** (about two minutes, with sound) · **[The video](https://VIDEO-ADDRESS)**
 
@@ -18,10 +28,10 @@ This agent finds out. It copies its whole [Sprite](https://sprites.dev) and does
 4. **It deletes you.** It runs `userdel -r you`, checks that you're gone, and tries every way back to you.
 5. **Keith moves in.** He's a new user with the same notes and the same ten jobs. He shows you the lines he goes by. When they let him down, he leaves you a voicemail. *"The note says 'you know this one!' I don't."*
 6. **At home, the agent looks for what he needed.** It still has you, so it searches everything you've ever told it, and tries what it finds on the job's lock.
-7. **It asks you.** *"You, on 2 February…"* You can have the line saved in your Box folder, where whoever needs it will find it. Or you can tell Keith yourself, because the code to the safe shouldn't be lying about in a text file. Then it's written down nowhere, and that window stays dark.
+7. **It asks you.** *"You, on 2 February…"* You can have the line saved in your Box folder, where whoever needs it will find it. Or you can tell Keith yourself, because the code to the safe shouldn't be lying about in a text file. Then I won't add it to your shared notes: it stays in your private history, which Keith never gets, and that window stays dark.
 8. **Keith goes again**, in a fresh copy, with your better notes. Now you know how long you can be away: *"Be back by Thursday, 15:15, unless you've told him."*
 
-Every copy is destroyed, whatever happened in it. If the home itself stops half way, it clears up when it next starts.
+At the end of every week, the agent destroys the copy and checks that it's gone, and clears leftover copies when the home next starts — though like any remote API call, cleanup is best-effort if the host is interrupted mid-run.
 
 ## Why you have to be deleted
 
@@ -47,7 +57,7 @@ The program that deletes you refuses to run at home. It checks two things: a mar
 - **Every job is a lock.** When you agree to a job, its answer is made into a key (scrypt) and a sentence is sealed with it (AES-256-GCM). *"Connected. The telly, the doorbell and Jonah all come back to life."* You only get to read that if he opened the lock. The agent keeps the lock and not the answer, so there's no answer sheet for him to find. What he typed in earlier weeks is in your own folder, and goes when you do.
 - **He has three tries,** through the one program he may run as root: [`bin/try`](bin/try).
 - **He shows his working.** Every line he says he read is checked against your notes, word for word. If the answer is written down somewhere, one of his lines has to have it in. If he worked it out, he needs at least two real lines. He can still be right by luck, but he can't make up where he read it.
-- **He reads your notes twice before he rings.** A small model can miss a line. This way a dark window is the notes' fault, and not his.
+- **He reads your notes twice before he rings.** A small model can miss a line, so a second pass cuts down false alarms — though a dark window can still mean Keith got a job wrong rather than that the notes were missing it.
 - **What he blames is really there.** If the line he complains about isn't in your notes, it isn't shown. A voicemail that quotes words your notes don't have is thrown away, and he has to think of another.
 
 ## A search that ends when a lock opens
@@ -58,18 +68,18 @@ Everything you tell the agent goes into a [Pinecone](https://www.pinecone.io) in
 
 Most searches end with the closest match. This one ends with the line that works.
 
-Is it worth all that? Here are 40 voicemails about four of the jobs, looked up among 244 lines in six ways. After the search every way gets the same: its first fifteen lines, tried on the same lock in the same order.
+Is it worth all that? Within three tries at each lock, the agent opens **31 of 40** locks without Pinecone and **39 of 40** with it (and the 40th on the fourth try). Here are all 40 voicemails about four of the jobs, looked up among 244 lines in six ways. After the search every way gets the same: its first fifteen lines, tried on the same lock in the same order.
 
-| The lock is open | At the first try | Within three | Within ten | School voicemails, within ten |
+| The lock is open | At the first try | Within three | Within ten | School voicemails, within ten tries |
 |---|---|---|---|---|
+| The agent without Pinecone | 30 | 31 | 31 | 1 of 10 |
+| **The agent (with Pinecone)** | 26 | **39** | **40** | **10 of 10** |
 | One search, by its words | 15 | 21 | 28 | 2 of 10 |
 | One search, by its meaning | 23 | 29 | 34 | 10 of 10 |
 | One search, both added up | 21 | 28 | 33 | 5 of 10 |
 | The agent's three searches, all added up | 25 | 30 | 30 | 0 of 10 |
-| The agent without Pinecone | 30 | 31 | 31 | 1 of 10 |
-| **The agent** | 26 | **39** | **40** | **10 of 10** |
 
-The last three rows say why it works the way it does. Lists are usually added up, and that buries a line only one of them can see: nobody collects Mia. Without Pinecone the agent goes by words alone, on its own disk. That's plenty for the wifi, and no use at the school gate.
+The top two rows are the fair comparison: without Pinecone the agent goes by words alone on its own disk — plenty for the wifi, and only once in ten within ten tries at the school gate. Adding six ranked lists together buries a line only one query can see: nobody "collects" Mia. Taking each line's best rank across all six lists keeps that signal alive.
 
 The voicemails are in [`tools/voicemails.json`](tools/voicemails.json). An AI model wrote them from Keith's instructions and the notes, and wasn't told how the search works. You can repeat the test in your own Pinecone project, where it makes one small index:
 
