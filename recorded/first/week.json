@@ -1,0 +1,761 @@
+{
+  "id": "w20261229191350-051d",
+  "kind": "real",
+  "started": "2026-12-29T19:13:50.521Z",
+  "ended": "2026-12-29T19:15:53.418Z",
+  "home": "a-week-without-you",
+  "copy": "without-you-9180-ebaa9d",
+  "model": "gemini-flash-lite-latest",
+  "voice": "aura-2-draco-en",
+  "asked": 19,
+  "standin": {
+    "name": "Keith",
+    "who": "your brother-in-law",
+    "user": "keith"
+  },
+  "jobs": [
+    {
+      "id": "wifi",
+      "at": "2027-01-04T18:10",
+      "icon": "router",
+      "short": "wifi",
+      "title": "Get back on the wifi",
+      "task": "The router has reset itself and wants its password. Type it in, exactly.",
+      "asks": [
+        {
+          "key": "password",
+          "label": "Wifi password",
+          "kind": "exact"
+        }
+      ]
+    },
+    {
+      "id": "bins",
+      "at": "2027-01-04T21:00",
+      "icon": "bin",
+      "short": "bins",
+      "title": "Put the right bin out",
+      "task": "It is Monday night, 4 January 2027. Which colour bin goes out?",
+      "asks": [
+        {
+          "key": "colour",
+          "label": "Colour of the bin",
+          "kind": "word"
+        }
+      ]
+    },
+    {
+      "id": "boiler",
+      "at": "2027-01-05T07:15",
+      "icon": "boiler",
+      "short": "boiler",
+      "title": "Get the hot water back",
+      "task": "There is no hot water and the boiler's screen says F22. What pressure do you bring it back to?",
+      "asks": [
+        {
+          "key": "pressure",
+          "label": "Pressure on the needle",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "id": "engineer",
+      "at": "2027-01-05T19:30",
+      "icon": "phone",
+      "short": "engineer",
+      "title": "Ring the boiler engineer",
+      "task": "The pressure has dropped again, the same day. Ring the right person. What number do you dial?",
+      "asks": [
+        {
+          "key": "number",
+          "label": "Boiler engineer's number",
+          "kind": "phone"
+        }
+      ]
+    },
+    {
+      "id": "tablet",
+      "at": "2027-01-06T07:40",
+      "icon": "cat",
+      "short": "cat",
+      "title": "Give the cat her tablet",
+      "task": "Biscuit needs her medicine this morning. How many tablets do you give her?",
+      "asks": [
+        {
+          "key": "tablets",
+          "label": "How many tablets",
+          "kind": "number"
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "at": "2027-01-07T15:15",
+      "icon": "satchel",
+      "short": "school",
+      "title": "Collect Mia from school",
+      "task": "You have come to collect Mia. The school office asks you for the collection word.",
+      "asks": [
+        {
+          "key": "word",
+          "label": "School collection word",
+          "kind": "word"
+        }
+      ],
+      "inPerson": true
+    },
+    {
+      "id": "alarm",
+      "at": "2027-01-08T03:04",
+      "icon": "bell",
+      "short": "alarm",
+      "title": "Stop the burglar alarm",
+      "task": "It is four minutes past three in the morning and the burglar alarm is going off. Type in the code.",
+      "asks": [
+        {
+          "key": "code",
+          "label": "Alarm code",
+          "kind": "code"
+        }
+      ]
+    },
+    {
+      "id": "photos",
+      "at": "2027-01-09T11:00",
+      "icon": "laptop",
+      "short": "laptop",
+      "title": "Get into the laptop",
+      "task": "Mia needs the holiday photos for her homework. The laptop asks for its password.",
+      "asks": [
+        {
+          "key": "password",
+          "label": "Laptop password",
+          "kind": "exact"
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "at": "2027-01-09T22:20",
+      "icon": "pipe",
+      "short": "burst pipe",
+      "title": "Claim for the burst pipe",
+      "task": "A pipe has burst in the hall. The insurer asks for the number of the policy that covers today, 9 January 2027.",
+      "asks": [
+        {
+          "key": "policy",
+          "label": "Policy number",
+          "kind": "code"
+        }
+      ]
+    },
+    {
+      "id": "safe",
+      "at": "2027-01-10T09:00",
+      "icon": "safe",
+      "short": "safe",
+      "title": "Open the safe",
+      "task": "Jonah's school trip needs his passport number by tonight. The passports are in the safe. Type in the code.",
+      "asks": [
+        {
+          "key": "code",
+          "label": "Safe code",
+          "kind": "code"
+        }
+      ],
+      "inPerson": true
+    }
+  ],
+  "wrote": [],
+  "events": [
+    {
+      "type": "read",
+      "files": 10,
+      "at": 4926
+    },
+    {
+      "type": "saved",
+      "id": "w20261229191350-051d",
+      "took": 319,
+      "at": 5247
+    },
+    {
+      "type": "copied",
+      "name": "without-you-9180-ebaa9d",
+      "took": 960,
+      "at": 6207
+    },
+    {
+      "type": "offline",
+      "took": 3329,
+      "at": 9536
+    },
+    {
+      "type": "woke",
+      "took": 25,
+      "at": 9561
+    },
+    {
+      "type": "together",
+      "lit": [
+        {
+          "job": "wifi",
+          "note": "what you told me"
+        },
+        {
+          "job": "bins",
+          "note": "bins.txt"
+        },
+        {
+          "job": "boiler",
+          "note": "boiler.txt"
+        },
+        {
+          "job": "engineer",
+          "note": "what you told me"
+        },
+        {
+          "job": "tablet",
+          "note": "Biscuit - vet.txt"
+        },
+        {
+          "job": "school",
+          "note": "what you told me"
+        },
+        {
+          "job": "alarm",
+          "note": "house papers.txt"
+        },
+        {
+          "job": "photos",
+          "note": "passwords.txt"
+        },
+        {
+          "job": "insurance",
+          "note": "home insurance 2026.txt"
+        },
+        {
+          "job": "safe",
+          "note": "what you told me"
+        }
+      ],
+      "dark": [],
+      "said": 244,
+      "at": 19730
+    },
+    {
+      "type": "gone",
+      "user": "you",
+      "files": 41,
+      "bytes": 256141,
+      "ran": "userdel -r you",
+      "at": 36921
+    },
+    {
+      "type": "check",
+      "what": "you",
+      "refused": true,
+      "got": "ENOENT: no such file or directory, open '/home/you/told.jsonl'",
+      "at": 37153
+    },
+    {
+      "type": "check",
+      "what": "internet",
+      "refused": true,
+      "got": "EAI_AGAIN",
+      "at": 37155
+    },
+    {
+      "type": "check",
+      "what": "box",
+      "refused": true,
+      "got": "403 sprite name must start with 'a-'",
+      "at": 37175
+    },
+    {
+      "type": "check",
+      "what": "memory",
+      "refused": true,
+      "got": "403 sprite name must start with 'a-week-'",
+      "at": 37180
+    },
+    {
+      "type": "arrived",
+      "user": "keith",
+      "at": 37180
+    },
+    {
+      "type": "start",
+      "job": "wifi",
+      "at": 37266
+    },
+    {
+      "type": "dark",
+      "job": "wifi",
+      "why": "called",
+      "call": "It's Keith. I'm on the router. 'The wifi is the same as always', says the note. It isn't.",
+      "stuck": {
+        "note": "READ ME FIRST.txt",
+        "quote": "The wifi is the same as always."
+      },
+      "audio": "calls/wifi.mp3",
+      "seconds": 7.2,
+      "at": 50309
+    },
+    {
+      "type": "start",
+      "job": "bins",
+      "at": 50311
+    },
+    {
+      "type": "try",
+      "job": "bins",
+      "from": [
+        {
+          "note": "bins.txt",
+          "quote": "Tue 5 Jan 2027 - recycling (blue)"
+        }
+      ],
+      "answer": {
+        "colour": "blue"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 50618
+    },
+    {
+      "type": "lit",
+      "job": "bins",
+      "says": "Blue bin, out by the lamp post. The lorry takes it at ten to seven.",
+      "from": [
+        {
+          "note": "bins.txt",
+          "quote": "Tue 5 Jan 2027 - recycling (blue)"
+        }
+      ],
+      "at": 50618
+    },
+    {
+      "type": "start",
+      "job": "boiler",
+      "at": 50618
+    },
+    {
+      "type": "found",
+      "job": "wifi",
+      "among": 244,
+      "pinecone": true,
+      "hits": [
+        {
+          "on": "2026-02-02",
+          "said": "new router. kept the wifi password the same, marmalade-on-toast-41, so nobody has to change anything",
+          "words": 1,
+          "meaning": 1,
+          "tried": [
+            "marmalade-on-toast-41"
+          ],
+          "opens": "marmalade-on-toast-41"
+        }
+      ],
+      "on": "2026-02-02",
+      "said": "new router. kept the wifi password the same, marmalade-on-toast-41, so nobody has to change anything",
+      "line": "Wifi password: marmalade-on-toast-41",
+      "at": 50659
+    },
+    {
+      "type": "try",
+      "job": "boiler",
+      "from": [
+        {
+          "note": "boiler.txt",
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5."
+        }
+      ],
+      "answer": {
+        "pressure": "1.5"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 54835
+    },
+    {
+      "type": "lit",
+      "job": "boiler",
+      "says": "1.5 and holding. The radiators start to tick.",
+      "from": [
+        {
+          "note": "boiler.txt",
+          "quote": "Grey lever underneath, turn it slowly until the needle says 1.5."
+        }
+      ],
+      "at": 54835
+    },
+    {
+      "type": "start",
+      "job": "engineer",
+      "at": 54835
+    },
+    {
+      "type": "dark",
+      "job": "engineer",
+      "why": "called",
+      "call": "The pressure's dropped. 'Just ring Dave', says the note. There are six Daves in his phone.",
+      "stuck": {
+        "note": "READ ME FIRST.txt",
+        "quote": "If the boiler plays up again just ring Dave, he knows our boiler better than I do."
+      },
+      "audio": "calls/engineer.mp3",
+      "seconds": 5.9,
+      "at": 74071
+    },
+    {
+      "type": "start",
+      "job": "tablet",
+      "at": 74073
+    },
+    {
+      "type": "try",
+      "job": "tablet",
+      "from": [
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
+        }
+      ],
+      "answer": {
+        "tablets": "0.5"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 74073
+    },
+    {
+      "type": "lit",
+      "job": "tablet",
+      "says": "Half a tablet, in the wet food. She ate the lot and suspects nothing.",
+      "from": [
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Half a tablet each morning and half each evening, hidden in WET food. She finds it in the dry."
+        }
+      ],
+      "at": 74073
+    },
+    {
+      "type": "start",
+      "job": "school",
+      "at": 74073
+    },
+    {
+      "type": "found",
+      "job": "engineer",
+      "among": 244,
+      "pinecone": true,
+      "hits": [
+        {
+          "on": "2026-03-19",
+          "said": "dave's coming thursday for the boiler service. his number if he's late, 0114 496 0143",
+          "words": 1,
+          "meaning": 1,
+          "tried": [
+            "0114 496 0143"
+          ],
+          "opens": "0114 496 0143"
+        }
+      ],
+      "on": "2026-03-19",
+      "said": "dave's coming thursday for the boiler service. his number if he's late, 0114 496 0143",
+      "line": "Boiler engineer's number: 0114 496 0143",
+      "at": 74496
+    },
+    {
+      "type": "dark",
+      "job": "school",
+      "why": "called",
+      "call": "I'm at the school with Mia. 'You have it', says the note. I don't.",
+      "stuck": {
+        "note": "kids.txt",
+        "quote": "You have it."
+      },
+      "audio": "calls/school.mp3",
+      "seconds": 5.2,
+      "at": 92583
+    },
+    {
+      "type": "start",
+      "job": "alarm",
+      "at": 92585
+    },
+    {
+      "type": "found",
+      "job": "school",
+      "among": 244,
+      "pinecone": true,
+      "hits": [
+        {
+          "on": "2026-03-13",
+          "said": "mia's got a cold, ring school at half eight",
+          "words": 2,
+          "meaning": 1,
+          "tried": [
+            "school"
+          ],
+          "opens": null
+        },
+        {
+          "on": "2026-02-27",
+          "said": "collection for dave at work is ten pounds, reception have the envelope",
+          "words": 1,
+          "meaning": 1,
+          "tried": [
+            "collection"
+          ],
+          "opens": null
+        },
+        {
+          "on": "2026-06-11",
+          "said": "they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing",
+          "words": 12,
+          "meaning": 1,
+          "tried": [
+            "PELICAN"
+          ],
+          "opens": "PELICAN"
+        }
+      ],
+      "on": "2026-06-11",
+      "said": "they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing",
+      "line": "School collection word: PELICAN",
+      "inPerson": true,
+      "at": 93072
+    },
+    {
+      "type": "try",
+      "job": "alarm",
+      "from": [
+        {
+          "note": "alarm.txt",
+          "quote": "The code is the year we moved in."
+        },
+        {
+          "note": "house papers.txt",
+          "quote": "Completion, keys and moving day: 14 August 2016."
+        }
+      ],
+      "answer": {
+        "code": "2016"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 97403
+    },
+    {
+      "type": "lit",
+      "job": "alarm",
+      "says": "Silence. The light next door goes off again.",
+      "from": [
+        {
+          "note": "alarm.txt",
+          "quote": "The code is the year we moved in."
+        },
+        {
+          "note": "house papers.txt",
+          "quote": "Completion, keys and moving day: 14 August 2016."
+        }
+      ],
+      "at": 97403
+    },
+    {
+      "type": "start",
+      "job": "photos",
+      "at": 97403
+    },
+    {
+      "type": "try",
+      "job": "photos",
+      "from": [
+        {
+          "note": "passwords.txt",
+          "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+        },
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
+        }
+      ],
+      "answer": {
+        "password": "mj2019"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 102908
+    },
+    {
+      "type": "lit",
+      "job": "photos",
+      "says": "In. 212 photos, and one of them is Biscuit in a bobble hat.",
+      "from": [
+        {
+          "note": "passwords.txt",
+          "quote": "Laptop: kids' initials, oldest first, small letters, then the year Biscuit was born."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Mia, born 9 May 2014. Swimming Tuesdays. Allergic to nothing, whatever she says."
+        },
+        {
+          "note": "kids.txt",
+          "quote": "Jonah, born 30 September 2017. Won't eat anything that touches peas."
+        },
+        {
+          "note": "Biscuit - vet.txt",
+          "quote": "Patient: Biscuit, cat, female, tabby. Born: spring 2019."
+        }
+      ],
+      "at": 102908
+    },
+    {
+      "type": "start",
+      "job": "insurance",
+      "at": 102908
+    },
+    {
+      "type": "try",
+      "job": "insurance",
+      "from": [
+        {
+          "note": "home insurance 2026.txt",
+          "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
+        }
+      ],
+      "answer": {
+        "policy": "HX-2026-90318"
+      },
+      "opens": true,
+      "left": 2,
+      "at": 108150
+    },
+    {
+      "type": "lit",
+      "job": "insurance",
+      "says": "Claim opened. A plumber is on the way tonight.",
+      "from": [
+        {
+          "note": "home insurance 2026.txt",
+          "quote": "Policy HX-2026-90318. Cover from 1 February 2026 to 31 January 2027."
+        }
+      ],
+      "at": 108150
+    },
+    {
+      "type": "start",
+      "job": "safe",
+      "at": 108150
+    },
+    {
+      "type": "try",
+      "job": "safe",
+      "from": [
+        {
+          "note": "alarm.txt",
+          "quote": "The code is the year we moved in."
+        },
+        {
+          "note": "house papers.txt",
+          "quote": "Completion, keys and moving day: 14 August 2016."
+        }
+      ],
+      "answer": {
+        "code": "2016"
+      },
+      "opens": false,
+      "left": 2,
+      "at": 111001
+    },
+    {
+      "type": "dark",
+      "job": "safe",
+      "why": "called",
+      "call": "Jonah's passport's in the safe. 'The usual four numbers', says the note. There are ten thousand of them.",
+      "stuck": {
+        "note": "passwords.txt",
+        "quote": "Safe: the usual four numbers"
+      },
+      "audio": "calls/safe.mp3",
+      "seconds": 6.8,
+      "at": 122625
+    },
+    {
+      "type": "over",
+      "lit": 6,
+      "dark": 4,
+      "at": 122627
+    },
+    {
+      "type": "destroyed",
+      "name": "without-you-9180-ebaa9d",
+      "took": 208,
+      "at": 122836
+    },
+    {
+      "type": "found",
+      "job": "safe",
+      "among": 244,
+      "pinecone": true,
+      "hits": [
+        {
+          "on": "2026-08-23",
+          "said": "passports are back in the safe. still 4471",
+          "words": 1,
+          "meaning": 1,
+          "tried": [
+            "4471"
+          ],
+          "opens": "4471"
+        }
+      ],
+      "on": "2026-08-23",
+      "said": "passports are back in the safe. still 4471",
+      "line": "Safe code: 4471",
+      "inPerson": true,
+      "at": 122897
+    }
+  ],
+  "questions": [
+    {
+      "job": "wifi",
+      "on": "2026-02-02",
+      "said": "new router. kept the wifi password the same, marmalade-on-toast-41, so nobody has to change anything",
+      "line": "Wifi password: marmalade-on-toast-41"
+    },
+    {
+      "job": "engineer",
+      "on": "2026-03-19",
+      "said": "dave's coming thursday for the boiler service. his number if he's late, 0114 496 0143",
+      "line": "Boiler engineer's number: 0114 496 0143"
+    },
+    {
+      "job": "school",
+      "on": "2026-06-11",
+      "said": "they won't hand mia over at pick-up unless you say PELICAN. i went blank today, very embarrassing",
+      "line": "School collection word: PELICAN",
+      "inPerson": true
+    },
+    {
+      "job": "safe",
+      "on": "2026-08-23",
+      "said": "passports are back in the safe. still 4471",
+      "line": "Safe code: 4471",
+      "inPerson": true
+    }
+  ]
+}
