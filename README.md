@@ -18,7 +18,7 @@ In these 16 recorded runs — one for every mix of the four lines Keith rang abo
 
 **With you there, all 10 jobs get done. Without you, 6, and you'd have to be back by Monday at 18:10.** Each mix ran once, and you can toggle all 16 combinations on the page.
 
-**[Watch it happen](https://DEMO-ADDRESS)** (about two minutes, with sound) · **[The video](https://VIDEO-ADDRESS)**
+**[Watch it happen](https://a-week-without-you-canti.sprites.app)** (about two minutes, with sound)
 
 ## One week, start to finish
 
@@ -139,7 +139,7 @@ You need a Fly.io account, a Box folder with your notes in it as `.txt` files, a
 3. **Move in.** In a shell on the Sprite, get the code and run the installer, which makes the user called `you`. The number is the one at the end of your Box folder's address.
 
    ```bash
-   sudo git clone https://CODE-ADDRESS /opt/week
+   sudo git clone https://github.com/Sid-V5/a-week-without-you /opt/week
    ```
 
    ```bash
